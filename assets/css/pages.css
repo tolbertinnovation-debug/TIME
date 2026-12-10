@@ -823,7 +823,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
 .to-top:hover { background: var(--olive-deep); color: var(--white); }
 .to-top svg { width: 22px; height: 22px; }
-@media (max-width: 760px) { .to-top { left: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); width: 44px; height: 44px; } }
+/* On phones the bottom action bar is always there; the back-to-top arrow would only sit on the text. */
+@media (max-width: 760px) { .to-top { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { transform: none; transition: none; }

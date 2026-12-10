@@ -2,7 +2,7 @@
 
 import { audit } from "@/lib/audit";
 import { CHAT_MAX, CHAT_PER_MINUTE } from "@/lib/chat-text";
-import { chatPlace } from "@/lib/class-chat";
+import { announceChat, chatPlace } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
@@ -30,6 +30,8 @@ export async function sendChatAction(classId: string, body: string, replyToId?: 
   // A reply must answer a message in this same room.
   const reply = replyToId ? await prisma.classChatMessage.findFirst({ where: { id: replyToId, classId, hiddenAt: null }, select: { id: true } }) : null;
   await prisma.classChatMessage.create({ data: { classId, authorId: p.user.id, body: text, replyToId: reply?.id ?? null } });
+  // Everyone in the class receives it: a notification, and the count on Messages in the menu.
+  await announceChat(classId, p.user.id, p.user.name, text);
   return { ok: true };
 }
 

@@ -91,3 +91,47 @@ test("new messages show on the home page, and nobody outside the class can enter
   assert.equal(api.status(), 403);
   await rita.context().close();
 });
+
+test("everyone in the class receives a chat message, even with the room closed", async () => {
+  const ben = await as(ctx, PEOPLE.ben, DESK);
+  await ben.goto(`${URL_BASE}/dashboard`);
+  const room = await ben.locator(".agenda-chat").getAttribute("href");
+  // Ben catches up, then leaves the room.
+  await ben.goto(`${URL_BASE}${room}`);
+  await ben.locator(".room-log").waitFor();
+  await ben.goto(`${URL_BASE}/notifications`);
+
+  const ama = await as(ctx, PEOPLE.ama, DESK);
+  await ama.goto(`${URL_BASE}${room}`);
+  for (const text of ["Who has the slides from Tuesday?", "Found them, thanks!"]) {
+    await ama.fill("#chat-input", text);
+    await ama.press("#chat-input", "Enter");
+    await ama.locator(`.room-msg.mine:has-text("${text}")`).waitFor();
+  }
+  await ama.context().close();
+
+  // Ben: a count on Messages in the menu, one notification (not one per message), and the room in his inbox.
+  await ben.goto(`${URL_BASE}/notifications`);
+  assert.match(await ben.locator('.navbar a[href="/messages"] .count').textContent(), /^2\s*unread$/);
+  assert.equal(await ben.locator('article:has-text("New messages in the QuickBooks class chat")').count(), 1);
+  await ben.locator('article:has-text("New messages in the QuickBooks class chat"):has-text("Ama Kollie: Who has the slides")').waitFor();
+  await ben.goto(`${URL_BASE}/messages`);
+  const entry = ben.locator('.inbox li.unread:has-text("QuickBooks class chat")');
+  assert.match(await entry.textContent(), /Ama: Found them, thanks!/);
+  await entry.locator("a").click();
+  await ben.locator('.room-msg:has-text("Found them, thanks!")').waitFor();
+
+  // Opening the room is reading it: the count and the notification clear.
+  await ben.goto(`${URL_BASE}/messages`);
+  assert.equal(await ben.locator('.navbar a[href="/messages"] .count').count(), 0);
+  assert.equal(await ben.locator('.inbox li.unread:has-text("QuickBooks class chat")').count(), 0);
+  await ben.goto(`${URL_BASE}/notifications`);
+  assert.equal(await ben.locator('article:has-text("New messages in the QuickBooks class chat"):has(.pill:has-text("New"))').count(), 0);
+
+  // The lecturer received it too.
+  const leo = await as(ctx, PEOPLE.lecturer, DESK);
+  await leo.goto(`${URL_BASE}/notifications`);
+  await leo.locator('article:has-text("New messages in the QuickBooks class chat")').first().waitFor();
+  await leo.context().close();
+  await ben.context().close();
+});

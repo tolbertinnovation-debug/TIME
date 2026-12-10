@@ -11,6 +11,7 @@ import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { isStaff } from "@/lib/message-rules";
 import { unreadMessageCount } from "@/lib/messages";
+import { unreadChatTotal } from "@/lib/class-chat";
 import { SUGGESTIONS } from "@/lib/staff-assistant";
 import { StaffAssistant } from "@/components/staff-assistant";
 import { getCurrentUser } from "@/lib/session";
@@ -39,7 +40,11 @@ function initials(name: string) {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   const [unread, unreadMessages] = user
-    ? await Promise.all([prisma.notification.count({ where: { userId: user.id, readAt: null } }), unreadMessageCount(user.id)])
+    ? await Promise.all([
+      prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+      // Private messages and new messages in the person's class chats.
+      Promise.all([unreadMessageCount(user.id), unreadChatTotal(user)]).then(([a, b]) => a + b),
+    ])
     : [0, 0];
   return (
     <html lang="en" className={`${body.variable} ${display.variable} ${blackletter.variable}`}>

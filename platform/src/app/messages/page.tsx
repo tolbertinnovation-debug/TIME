@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { conversationName } from "@/lib/message-rules";
 import { requireUser } from "@/lib/session";
+import { myRooms } from "@/lib/class-chat";
 
 export const metadata = { title: "Messages" };
 
@@ -21,6 +22,7 @@ function initials(name: string) {
 
 export default async function Messages({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
+  const rooms = await myRooms(user);
   const rows = await prisma.conversationMember.findMany({
     where: { userId: user.id, conversation: { messages: { some: {} } } },
     orderBy: { conversation: { lastAt: "desc" } },
@@ -42,13 +44,33 @@ export default async function Messages({ searchParams }: { searchParams: Promise
           <h1>Messages</h1>
           <Link className="btn" href="/messages/new"><Icon name="plus" size={18} />New message</Link>
         </div>
-        <p className="muted">Private conversations on TIME Learning. Only the people in a conversation can read it.</p>
+        <p className="muted">Your class chats and private conversations. Only the people in a conversation can read it.</p>
         <Notices params={await searchParams} />
       </div>
+      {rooms.length > 0 && (
+        <section className="stack" aria-labelledby="rooms-h">
+          <h2 id="rooms-h">Class chats</h2>
+          <ul className="inbox" aria-label="Class chats">
+            {rooms.map((r) => (
+              <li key={r.classId} className={r.unread ? "unread" : undefined}>
+                <Link href={`/classroom/${r.classId}`}>
+                  <span className="avatar group" aria-hidden="true"><Icon name="users" size={18} /></span>
+                  <span className="inbox-text">
+                    <span className="inbox-top"><strong>{r.title} class chat</strong>{r.last && <time className="small muted" dateTime={r.last.at.toISOString()} title={formatDateTime(r.last.at)}>{when(r.last.at)}</time>}</span>
+                    <span className="inbox-last small">{r.last ? `${r.last.mine ? "You" : r.last.author.split(" ")[0]}: ${r.last.body.replace(/\s+/g, " ").slice(0, 140)}` : `${r.label} · No messages yet`}</span>
+                  </span>
+                  {r.unread > 0 && <span className="count">{r.unread > 99 ? "99+" : r.unread}<span className="skip"> new</span></span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {rooms.length > 0 && <h2>Private conversations</h2>}
       {rows.length === 0 ? (
         <div className="card empty stack">
           <Icon name="chat" size={36} />
-          <p><strong>No messages yet.</strong></p>
+          <p><strong>{rooms.length ? "No private conversations yet." : "No messages yet."}</strong></p>
           <p className="muted">Start a conversation with a lecturer, a class or the TIME office.</p>
           <div><Link className="btn" href="/messages/new">Write a message</Link></div>
         </div>

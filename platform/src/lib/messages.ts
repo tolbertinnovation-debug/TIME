@@ -1,5 +1,5 @@
 // Messages: private conversations between people on the platform.
-// Students write to the staff of their classes and to the registrar and finance offices; lecturers and
+// Students write to each other, to the staff of their classes and to the registrar and finance offices; lecturers and
 // facilitators write to all staff and to the students in their classes; the office writes to anyone.
 // Staff can also write to a whole class or a whole group of staff in one go.
 import { Prisma } from "@/generated/prisma/client";
@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import {
   directKey,
   isOffice,
+  isStaff,
   isTeaching,
   ROLE_GROUPS,
   roleGroupsFor,
@@ -39,10 +40,12 @@ function contactFilter(user: CurrentUser, classIds: string[]): Prisma.UserWhereI
   if (isTeaching(user.role)) {
     return { ...base, OR: [{ role: { not: "STUDENT" } }, { enrolments: { some: { status: "ACTIVE", classId: { in: classIds } } } }] };
   }
-  // A student: the lecturers and facilitators of their classes, and the registrar and finance offices.
+  // A student: other students, at TIME's every school, unless either has blocked the other; the
+  // lecturers and facilitators of their classes; and the registrar and finance offices.
   return {
     ...base,
     OR: [
+      { role: "STUDENT", blocking: { none: { blockedId: user.id } }, blockedBy: { none: { blockerId: user.id } } },
       { role: { in: [...STUDENT_OFFICE_ROLES] } },
       { role: { in: ["LECTURER", "FACILITATOR"] }, classStaff: { some: { class: { enrolments: { some: { userId: user.id, status: "ACTIVE" } } } } } },
     ],
@@ -60,7 +63,9 @@ export async function contactsFor(user: CurrentUser): Promise<Contact[]> {
     orderBy: { name: "asc" },
     select: { id: true, name: true, role: true, studentNumber: true },
   });
-  return people.map((p) => ({ id: p.id, name: p.name, detail: `${ROLE_LABEL[p.role as Role]}${p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
+  // Student numbers are for staff; students see only each other's role.
+  const numbers = isStaff(user.role);
+  return people.map((p) => ({ id: p.id, name: p.name, detail: `${ROLE_LABEL[p.role as Role]}${numbers && p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
 }
 
 export async function groupsFor(user: CurrentUser): Promise<Group[]> {
@@ -158,4 +163,11 @@ export async function postToEach(authorId: string, recipientIds: string[], body:
 
 export async function unreadMessageCount(userId: string): Promise<number> {
   return (await prisma.conversationMember.aggregate({ where: { userId, unread: { gt: 0 } }, _sum: { unread: true } }))._sum.unread ?? 0;
+}
+
+// Which of these people this person may write to.
+export async function writableAmong(user: CurrentUser, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await prisma.user.findMany({ where: { AND: [contactFilter(user, await teachingClassIds(user)), { id: { in: ids } }] }, select: { id: true } });
+  return new Set(rows.map((r) => r.id));
 }

@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { changePasswordAction, updatePhoneAction } from "@/app/account-actions";
+import { removePhotoAction, saveProfileAction } from "@/app/profile-actions";
+import { PhotoPicker } from "@/components/photo-picker";
+import { prisma } from "@/lib/db";
+import { BIO_MAX, COUNTY_MAX } from "@/lib/people-rules";
 import { Notices } from "@/components/notice";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { ROLE_LABEL } from "@/lib/permissions";
@@ -10,12 +14,35 @@ export const metadata = { title: "Your account" };
 
 export default async function AccountSettings({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
+  const me = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { bio: true, county: true } });
   return (
     <div className="stack lg" style={{ maxWidth: 560 }}>
       <div className="stack">
         <h1>Your account</h1>
         <Notices params={await searchParams} />
       </div>
+
+      <section className="card stack" aria-labelledby="profile-h">
+        <div className="row between">
+          <h2 id="profile-h">Your profile</h2>
+          <Link href={`/people/${user.id}`}>See your profile</Link>
+        </div>
+        <p className="small muted">Your photo and a few words about you, for students and staff across TIME.</p>
+        <PhotoPicker name={user.name} photo={user.photo ?? null} />
+        {user.photo && <form action={removePhotoAction}><button className="btn ghost sm" type="submit">Remove photo</button></form>}
+        <form className="form" action={saveProfileAction}>
+          <div className="field">
+            <label htmlFor="bio">About me</label>
+            <textarea id="bio" name="bio" rows={3} maxLength={BIO_MAX} defaultValue={me.bio ?? ""} placeholder="For example: I teach in Kakata and I am studying for my C-Certificate. I like football and maths." />
+            <p className="small muted">Up to {BIO_MAX} characters. Please do not share your phone number or address here.</p>
+          </div>
+          <div className="field">
+            <label htmlFor="county">County</label>
+            <input id="county" name="county" type="text" maxLength={COUNTY_MAX} defaultValue={me.county ?? ""} autoComplete="address-level1" placeholder="e.g. Margibi" />
+          </div>
+          <div><button className="btn" type="submit">Save profile</button></div>
+        </form>
+      </section>
 
       <section className="card stack" aria-labelledby="details-h">
         <h2 id="details-h">Your details</h2>

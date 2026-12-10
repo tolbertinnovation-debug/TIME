@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ clas
   const since = raw && !Number.isNaN(Date.parse(raw)) ? new Date(raw) : undefined;
   const now = new Date();
   const [messages, cls] = await Promise.all([
-    chatItems(classId, since),
+    chatItems(classId, user.id, since),
     prisma.courseClass.findUnique({ where: { id: classId }, select: { chatLocked: true } }),
   ]);
   // Someone with the room open has seen what arrived.

@@ -1,12 +1,12 @@
 "use server";
 
 import { audit } from "@/lib/audit";
+import type { ChatResult } from "@/lib/chat-items";
 import { CHAT_MAX, CHAT_PER_MINUTE } from "@/lib/chat-text";
 import { announceChat, chatPlace } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
-export type ChatResult = { ok: true } | { error: string };
 
 async function place(classId: unknown) {
   const user = await getCurrentUser();

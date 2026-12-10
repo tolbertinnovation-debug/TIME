@@ -39,7 +39,7 @@ test("a lecturer and a student write to each other, and unread messages are coun
   await ama.context().close();
 });
 
-test("a student writes only to their class staff and the office, not to other students", async () => {
+test("a student writes to other students, their class staff and the office, but not straight to leadership", async () => {
   const ama = await as(ctx, PEOPLE.ama, DESK);
   await ama.goto(`${URL_BASE}/learn/${classId}`);
   await ama.click('a:has-text("Message your lecturer")');
@@ -47,16 +47,16 @@ test("a student writes only to their class staff and the office, not to other st
   assert.equal(await ama.locator("fieldset:has-text('Or a whole group')").count(), 0, "students cannot write to groups");
   const people = await ama.locator(".picker-list strong").allInnerTexts();
   assert.ok(people.includes(PEOPLE.registrar.name));
-  assert.ok(!people.includes(PEOPLE.ben.name), "another student is not offered");
+  assert.ok(people.includes(PEOPLE.ben.name), "other students are offered");
   assert.ok(!people.includes(PEOPLE.dean.name), "leadership is reached through the office");
 
-  // Even a tampered form cannot reach another student.
-  const [ben] = await testDb('SELECT id FROM "user" WHERE email = $1', [PEOPLE.ben.email]);
-  await ama.evaluate((id) => { const i = document.createElement("input"); i.type = "hidden"; i.name = "to"; i.value = id; document.querySelector("form.form").append(i); }, ben.id);
-  await ama.fill("#body", "Hi Ben");
+  // Even a tampered form cannot reach someone a student may not write to.
+  const [dean] = await testDb('SELECT id FROM "user" WHERE email = $1', [PEOPLE.dean.email]);
+  await ama.evaluate((id) => { const i = document.createElement("input"); i.type = "hidden"; i.name = "to"; i.value = id; document.querySelector("form.form").append(i); }, dean.id);
+  await ama.fill("#body", "Hi Dora");
   await submit(ama, 'button:has-text("Send message")');
   await ama.locator('.notice.error:has-text("You cannot write to one of the people you chose")').waitFor();
-  assert.equal(await ama.inputValue("#body"), "Hi Ben", "what was written is kept");
+  assert.equal(await ama.inputValue("#body"), "Hi Dora", "what was written is kept");
   await ama.context().close();
 });
 

@@ -21,6 +21,12 @@ You can see everything and step in anywhere. Use that power sparingly: each offi
 
 You can open any class as its lecturer would: lessons, sessions, attendance, assessments and the gradebook. Use this to help a lecturer or to cover an absence.
 
+## Community and reported people
+
+- The TIME Community chat is open to every account. Administrators, the registrar and leadership can remove messages, pin one, and pause the room (**Only staff can write**); finance can also post announcements. Removals, pauses and announcements are recorded in the activity log.
+- **Reported people** shows what students and staff reported. Suspend an account under **Accounts** if someone keeps causing harm.
+- Profile photos are stored in the database (a small JPEG, at most 200 KB each) and served only to signed-in people.
+
 ## Routine checks
 
 | When | Check |

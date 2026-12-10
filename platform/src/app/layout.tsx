@@ -12,6 +12,8 @@ import { prisma } from "@/lib/db";
 import { isStaff } from "@/lib/message-rules";
 import { unreadMessageCount } from "@/lib/messages";
 import { unreadChatTotal } from "@/lib/class-chat";
+import { communityUnread } from "@/lib/community";
+import { Avatar } from "@/components/avatar";
 import { SUGGESTIONS } from "@/lib/staff-assistant";
 import { StaffAssistant } from "@/components/staff-assistant";
 import { getCurrentUser } from "@/lib/session";
@@ -31,21 +33,16 @@ export const viewport: Viewport = { themeColor: "#435e25", width: "device-width"
 // TIME's public website, linked from the footer so students can find their way back.
 const WEBSITE = "https://tolbertinnovation-debug.github.io/TIME/";
 
-// "Ama Kollie" -> "AK", for the round badge beside a person's name.
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
-}
-
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  const [unread, unreadMessages] = user
+  const [unread, unreadMessages, unreadCommunity] = user
     ? await Promise.all([
       prisma.notification.count({ where: { userId: user.id, readAt: null } }),
       // Private messages and new messages in the person's class chats.
       Promise.all([unreadMessageCount(user.id), unreadChatTotal(user)]).then(([a, b]) => a + b),
+      communityUnread(user.id),
     ])
-    : [0, 0];
+    : [0, 0, 0];
   return (
     <html lang="en" className={`${body.variable} ${display.variable} ${blackletter.variable}`}>
       <body>
@@ -62,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {user ? (
               <div className="account">
                 <Link className="who" href="/account/settings" title="Your account">
-                  <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+                  <Avatar name={user.name} photo={user.photo} className="avatar" />
                   <span className="who-text"><span className="who-name">{user.name}</span><span className="who-role">{ROLE_LABEL[user.role]}</span></span>
                 </Link>
                 <form action={signOutAction}><button className="btn ghost sm signout" type="submit"><Icon name="signout" size={16} /><span className="signout-text">Sign out</span></button></form>
@@ -88,6 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <NavLink href="/catalogue"><Icon name="grid" />Programs</NavLink>
                 {can(user.role, "admin.area") && <NavLink href="/admin"><Icon name="shield" />Administration</NavLink>}
                 <NavLink href="/help"><Icon name="help" />Help</NavLink>
+                <NavLink href="/community"><Icon name="globe" />Community{unreadCommunity > 0 ? <span className="count">{unreadCommunity > 99 ? "99+" : unreadCommunity}<span className="skip"> new</span></span> : null}</NavLink>
                 <NavLink href="/messages"><Icon name="chat" />Messages{unreadMessages > 0 ? <span className="count">{unreadMessages}<span className="skip"> unread</span></span> : null}</NavLink>
                 <NavLink href="/notifications"><Icon name="bell" />Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
               </nav>

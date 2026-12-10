@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
 import { signOutAction } from "@/app/actions";
+import { Icon } from "@/components/icons";
 import { NavLink } from "@/components/nav-link";
 import { OfflineSupport } from "@/components/offline";
 import { can, ROLE_LABEL } from "@/lib/permissions";
@@ -53,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
                   <span className="who-text"><span className="who-name">{user.name}</span><span className="who-role">{ROLE_LABEL[user.role]}</span></span>
                 </Link>
-                <form action={signOutAction}><button className="btn ghost sm" type="submit">Sign out</button></form>
+                <form action={signOutAction}><button className="btn ghost sm signout" type="submit"><Icon name="signout" size={16} /><span className="signout-text">Sign out</span></button></form>
               </div>
             ) : (
               <nav className="nav nav-public" aria-label="Main">
@@ -66,17 +67,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {user && (
             <div className="navbar">
               <nav className="wrap nav" aria-label="Main">
-                <NavLink href="/dashboard">Home</NavLink>
-                {can(user.role, "classes.apply") && <NavLink href="/my-classes">My classes</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/fees">Fees</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/certificates">Certificates</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/apply">Apply</NavLink>}
-                {can(user.role, "finance.view") && <NavLink href="/finance">Finance</NavLink>}
-                {(user.role === "LECTURER" || user.role === "FACILITATOR") && <NavLink href="/teach">My classes</NavLink>}
-                <NavLink href="/catalogue">Programs</NavLink>
-                {can(user.role, "admin.area") && <NavLink href="/admin">Administration</NavLink>}
-                <NavLink href="/help">Help</NavLink>
-                <NavLink href="/notifications">Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
+                <NavLink href="/dashboard"><Icon name="home" />Home</NavLink>
+                {can(user.role, "classes.apply") && <NavLink href="/my-classes"><Icon name="book" />My classes</NavLink>}
+                {can(user.role, "classes.apply") && <NavLink href="/fees"><Icon name="wallet" />Fees</NavLink>}
+                {can(user.role, "classes.apply") && <NavLink href="/certificates"><Icon name="award" />Certificates</NavLink>}
+                {can(user.role, "classes.apply") && <NavLink href="/apply"><Icon name="pen" />Apply</NavLink>}
+                {can(user.role, "finance.view") && <NavLink href="/finance"><Icon name="chart" />Finance</NavLink>}
+                {(user.role === "LECTURER" || user.role === "FACILITATOR") && <NavLink href="/teach"><Icon name="board" />My classes</NavLink>}
+                <NavLink href="/catalogue"><Icon name="grid" />Programs</NavLink>
+                {can(user.role, "admin.area") && <NavLink href="/admin"><Icon name="shield" />Administration</NavLink>}
+                <NavLink href="/help"><Icon name="help" />Help</NavLink>
+                <NavLink href="/notifications"><Icon name="bell" />Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
               </nav>
             </div>
           )}
@@ -84,9 +85,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main"><div className="wrap"><OfflineSupport signedIn={Boolean(user)} />{children}</div></main>
         <footer className="site-footer no-print">
           <div className="wrap footer-inner">
-            <div>
-              <strong>Technical Institute for Many Empowerment (TIME) Inc.</strong>
-              <p>Mid-Liberia Christian School System, Ben&apos;s Town Community, Marshall Education District, Margibi County, Liberia</p>
+            <div className="footer-brand">
+              <Image src="/logo.png" alt="" width={44} height={44} />
+              <div>
+                <strong>Technical Institute for Many Empowerment (TIME) Inc.</strong>
+                <p>Mid-Liberia Christian School System, Ben&apos;s Town Community, Marshall Education District, Margibi County, Liberia</p>
+              </div>
             </div>
             <nav className="footer-links" aria-label="Footer">
               <a href={WEBSITE}>TIME Inc. website</a>
@@ -94,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user && <Link href="/help">Help</Link>}
             </nav>
           </div>
+          <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span></div>
         </footer>
       </body>
     </html>

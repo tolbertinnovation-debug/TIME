@@ -1,0 +1,34 @@
+// Small line icons drawn for TIME Learning (24 × 24, stroked in the current text colour).
+// They are decoration only: every icon sits beside a text label, so screen readers skip them.
+const PATHS = {
+  home: ["M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
+  book: ["M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14", "M8 7h8M8 11h6"],
+  wallet: ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z", "M16.5 14.5h.01"],
+  award: ["M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12z", "m8.5 14 -1.5 7 5-3 5 3-1.5-7"],
+  pen: ["M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z", "M14 7l3 3"],
+  chart: ["M3 21h18", "M6 17v-5M11 17V7M16 17v-8M21 17V4"],
+  board: ["M3 4h18v12H3z", "M12 16v4M8 21h8", "M7 9l3 3 3-3 4 3"],
+  grid: ["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],
+  shield: ["M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z", "m9 12 2 2 4-4"],
+  help: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M9.6 9.2a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4", "M12 17h.01"],
+  bell: ["M6 17v-6a6 6 0 1 1 12 0v6l1.5 2h-15z", "M10 21a2 2 0 0 0 4 0"],
+  calendar: ["M4 6h16v15H4z", "M4 10h16M8 3v5M16 3v5"],
+  clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"],
+  play: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "m10 8.5 5 3.5-5 3.5z"],
+  check: ["M20 6 9 17l-5-5"],
+  layers: ["m12 3 9 5-9 5-9-5z", "m3 13 9 5 9-5"],
+  users: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M2 21a7 7 0 0 1 14 0", "M16 3.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 4 7"],
+  inbox: ["M3 13h5l2 3h4l2-3h5", "M5 5h14l2 8v6H3v-6z"],
+  signout: ["M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4", "M10 17l5-5-5-5M15 12H3"],
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg className={className ? `icon ${className}` : "icon"} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {PATHS[name].map((d) => <path key={d} d={d} />)}
+    </svg>
+  );
+}

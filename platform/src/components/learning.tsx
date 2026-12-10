@@ -22,6 +22,15 @@ export function LessonBody({ text }: { text: string }) {
   );
 }
 
+// The course's overall percentage as a ring (the bar below shows online and practical work).
+export function ProgressRing({ percent }: { percent: number }) {
+  return (
+    <div className="ring" style={{ "--p": percent } as React.CSSProperties} role="img" aria-label={`${percent}% complete`}>
+      <span aria-hidden="true"><strong>{percent}%</strong><small>complete</small></span>
+    </div>
+  );
+}
+
 export function ProgressBar({ progress }: { progress: Progress }) {
   const total = progress.onlineTotal + progress.practicalTotal;
   const pct = (n: number) => (total ? `${(n / total) * 100}%` : "0%");

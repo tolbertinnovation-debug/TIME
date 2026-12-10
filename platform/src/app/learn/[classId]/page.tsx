@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { KindPill, ProgressBar } from "@/components/learning";
+import { Icon } from "@/components/icons";
+import { KindPill, ProgressBar, ProgressRing } from "@/components/learning";
 import { requestAppealAction } from "@/app/assessment-actions";
 import { Notices } from "@/components/notice";
 import { SaveForOffline } from "@/components/offline";
@@ -39,15 +40,25 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
     <div className="stack lg">
       <div className="stack">
         <p className="small"><Link href="/my-classes">My classes</Link></p>
-        <h1>{cls.course.title}</h1>
-        <p className="muted">{cls.intake.name} · {TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+        <header className="hero hero-compact">
+          <div className="hero-text">
+            <p className="hero-date"><Icon name="book" size={16} />{cls.intake.name}</p>
+            <h1>{cls.course.title}</h1>
+            <p>{TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+          </div>
+        </header>
         <Notices params={await searchParams} />
       </div>
 
       <section className="card stack" aria-labelledby="progress-h">
-        <div className="row between"><h2 id="progress-h">Your progress</h2><strong>{summary.percent}%</strong></div>
-        <ProgressBar progress={summary} />
-        <p className="small muted">Attendance: {att === null ? "not recorded yet" : `${att}% of sessions`}</p>
+        <div className="progress-head">
+          <ProgressRing percent={summary.percent} />
+          <div className="stack" style={{ gap: 8, flex: 1, minWidth: 0 }}>
+            <h2 id="progress-h">Your progress</h2>
+            <ProgressBar progress={summary} />
+            <p className="small muted">Attendance: {att === null ? "not recorded yet" : `${att}% of sessions`}</p>
+          </div>
+        </div>
         <div className="row">
           {next && <Link className="btn" href={`/learn/${classId}/${next.id}`}>Continue: {next.title}</Link>}
           <Link className="btn ghost" href={`/discussion/${classId}`}>Class discussion</Link>

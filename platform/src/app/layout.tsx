@@ -66,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             ) : (
               <nav className="nav nav-public" aria-label="Main">
+                <NavLink href="/catalogue">Courses</NavLink>
                 <NavLink href="/verify">Check a certificate</NavLink>
                 <NavLink href="/sign-in">Sign in</NavLink>
                 <NavLink href="/sign-up">Create account</NavLink>

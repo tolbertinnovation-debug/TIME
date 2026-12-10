@@ -152,6 +152,10 @@ model School {
 model Program {
   id      String   @id // slug, e.g. "c-certificate"
   title   String
+  short   String?
+  summary String?
+  learn   String[] @default([]) // what the program develops, one line each
+  page    String? // the program's page on the TIME website, e.g. "programs-diploma.html"
   sort    Int      @default(0)
   courses Course[]
 
@@ -176,6 +180,7 @@ model Course {
   installments      Int           @default(1)
   deliveryMode      DeliveryMode
   deliveryConfirmed Boolean       @default(false)
+  lecturer          String? // as published on the website, where known
   active            Boolean       @default(true)
   sort              Int           @default(0)
   classes           CourseClass[]

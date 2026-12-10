@@ -32,14 +32,15 @@ async function emptyTestDatabase() {
   await client.end();
 }
 
-export function useApp() {
+// extraEnv: settings only this test file's app needs (for example, a stand-in for an outside service).
+export function useApp(extraEnv = {}) {
   const ctx = {};
   before(async () => {
     await emptyTestDatabase();
     run("npx", ["prisma", "migrate", "deploy"]);
     run("npx", ["tsx", "prisma/seed.ts"]);
     run("npx", ["tsx", "scripts/create-admin.ts"], { ADMIN_NAME: ADMIN.name, ADMIN_EMAIL: ADMIN.email, ADMIN_PASSWORD: ADMIN.password });
-    ctx.server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { cwd: ROOT, env, stdio: "ignore" });
+    ctx.server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { cwd: ROOT, env: { ...env, ...extraEnv }, stdio: "ignore" });
     for (let i = 0; i < 60; i++) {
       try { if ((await fetch(`${URL_BASE}/sign-in`)).ok) break; } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 500));

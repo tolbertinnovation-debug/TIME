@@ -1,13 +1,17 @@
 /* TIME Assistant: a small chat helper for the website. Common questions are answered from
    approved answers in data/assistant.json; anything else is looked up in
    data/assistant-knowledge.json, which holds every section of every public page; what it
-   still can't answer goes to a real person on WhatsApp. Loaded by main.js the first time a
-   visitor opens the chat. Messages never leave the browser unless the visitor taps a
-   WhatsApp or contact link. */
+   still can't answer is sent to Grandpa AI through the TIME Learning portal (which holds the
+   key and gives Grandpa AI the approved answers as facts), and a real person on WhatsApp is
+   always offered. Loaded by main.js the first time a visitor opens the chat. Only questions
+   the approved answers and website cannot answer leave the browser. */
 (function () {
   "use strict";
 
   var WHATSAPP = "https://wa.me/231888901848";
+  var AI_URL = "https://time-learning.vercel.app/api/assistant";
+  var AI_FOR = ["fallback", "not-listed"];
+  var AI_WAIT = 30000;
   var STORE = "time-assistant";
   var MAX_SAVED = 40;
   var STOP = ("a an the and or of to for in on at is are am be do does did can could i me my we you your it its " +
@@ -251,6 +255,7 @@
     else {
       if (msg.head) { var head = el("p", "chat-msg-head"); head.appendChild(el("strong", "", msg.head)); box.appendChild(head); }
       msg.lines.forEach(function (line) { box.appendChild(el("p", "", line)); });
+      if (msg.ai) box.appendChild(el("p", "chat-ai-note", "Answered by Grandpa AI. It can make mistakes, so check important details with us."));
     }
     if (msg.links && msg.links.length) {
       var list = el("ul", "chat-links");
@@ -274,6 +279,40 @@
   }
   function add(msg) { history.push(msg); render(msg); save(); }
 
+  // The last few turns before this question, so Grandpa AI understands a follow-up.
+  function recent() {
+    return history.slice(-7, -1).map(function (m) {
+      return { role: m.who === "user" ? "user" : "assistant", text: (m.who === "user" ? m.text : m.lines.join(" ")).slice(0, 600) };
+    }).filter(function (m) { return m.text.trim(); });
+  }
+
+  // Asks Grandpa AI through the portal; resolves with its answer, or null when it can't help now.
+  function askAI(question) {
+    if (!AI_URL || !window.fetch || navigator.onLine === false) return Promise.resolve(null);
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = controller && setTimeout(function () { controller.abort(); }, AI_WAIT);
+    return fetch(AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question, history: recent() }),
+      signal: controller ? controller.signal : undefined,
+      credentials: "omit"
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && typeof d.answer === "string" && d.answer.trim() ? d.answer : null; })
+      .catch(function () { return null; })
+      .then(function (a) { clearTimeout(timer); return a; });
+  }
+
+  function thinking() {
+    var box = el("div", "chat-msg bot chat-thinking");
+    box.setAttribute("role", "status");
+    box.appendChild(el("span", "sr-only", "The assistant is thinking"));
+    for (var i = 0; i < 3; i++) box.appendChild(el("span", "chat-dot"));
+    log.appendChild(box);
+    log.scrollTop = log.scrollHeight;
+    return box;
+  }
+
   function ask(question) {
     question = question.trim().slice(0, 300);
     if (!question) return;
@@ -281,7 +320,21 @@
     // The website text may still be downloading; answer once it is ready (or has failed).
     return knowReady.then(function () {
       var reply = answer(question);
-      add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links });
+      if (AI_FOR.indexOf(reply.intent) === -1) {
+        add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links });
+        return;
+      }
+      // Not in the approved answers or on the website: ask Grandpa AI, and keep a person one tap away.
+      var dots = thinking();
+      return askAI(question).then(function (text) {
+        dots.remove();
+        if (!text) { add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links }); return; }
+        add({
+          who: "bot", ai: true,
+          lines: text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean),
+          links: [{ label: "Ask a person on WhatsApp", href: whatsapp(question), live: true }]
+        });
+      });
     });
   }
 
@@ -338,7 +391,7 @@
       input.focus();
     });
 
-    var note = el("p", "chat-note", "Your messages stay in this browser unless you send them to us on WhatsApp. ");
+    var note = el("p", "chat-note", "Questions our own answers can't cover are answered by Grandpa AI. Please don't type passwords or personal details. ");
     var privacy = el("a", "", "Privacy");
     privacy.href = "privacy.html";
     note.appendChild(privacy);
@@ -386,6 +439,8 @@
       });
     },
     answer: function (question) { return answer(question); },
+    // For tests and tools: where to send questions for Grandpa AI (null: never).
+    _ai: function (url) { AI_URL = url; },
     // For tests and tools: use already-loaded data instead of downloading it.
     _use: function (answers, knowledge) { data = answers; know = knowledge ? prepare(knowledge) : null; knowReady = Promise.resolve(); }
   };

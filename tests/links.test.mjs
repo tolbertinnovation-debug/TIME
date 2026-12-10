@@ -68,7 +68,7 @@ test('public pages declare a Content Security Policy that only allows the site i
     const csp = read(file).match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
     assert.ok(csp, `${file} has a CSP`);
     assert.match(csp, /script-src 'self';/, `${file} allows no inline or third-party scripts`);
-    assert.match(csp, /connect-src 'self' https:\/\/formsubmit\.co;/);
+    assert.match(csp, /connect-src 'self' https:\/\/formsubmit\.co https:\/\/time-learning\.vercel\.app;/);
     assert.match(csp, /object-src 'none'/);
     assert.match(read(file), /<meta name="referrer" content="strict-origin-when-cross-origin">/);
   }

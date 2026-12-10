@@ -274,7 +274,11 @@ export function build() {
   programs = replaceBetween(programs, '<!-- courses:start', '<!-- courses:end -->', courseTabs(cat))
     .replace(/<script type="application\/ld\+json" id="course-data">[\s\S]*?<\/script>/, courseData(cat))
     .replace(/<li><strong>\d+\+?<\/strong><span>programs<\/span><\/li>\s*<li><strong>\d+\+?<\/strong><span>certificate &amp; diploma courses<\/span><\/li>/, facts(cat));
-  return { 'data/catalogue.json': json, 'programs.html': programs, 'course.html': coursePage(cat, programs) };
+  // The home page's course count.
+  const index = readFileSync(join(ROOT, 'index.html'), 'utf8').replace(
+    /<span data-count="\d+">\d+<\/span>(?:<span class="plus">\+<\/span>)?(<\/div><div class="stat-label">Certificate &amp; diploma courses)/,
+    `<span data-count="${cat.courses.length}">${cat.courses.length}</span>$1`);
+  return { 'data/catalogue.json': json, 'programs.html': programs, 'course.html': coursePage(cat, programs), 'index.html': index };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

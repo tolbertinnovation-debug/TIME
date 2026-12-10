@@ -113,8 +113,9 @@ test("everyone in the class receives a chat message, even with the room closed",
   // Ben: a count on Messages in the menu, one notification (not one per message), and the room in his inbox.
   await ben.goto(`${URL_BASE}/notifications`);
   assert.match(await ben.locator('.navbar a[href="/messages"] .count').textContent(), /^2\s*unread$/);
-  assert.equal(await ben.locator('article:has-text("New messages in the QuickBooks class chat")').count(), 1);
-  await ben.locator('article:has-text("New messages in the QuickBooks class chat"):has-text("Ama Kollie: Who has the slides")').waitFor();
+  const unreadNotice = ben.locator('article:has(.pill:has-text("New")):has-text("New messages in the QuickBooks class chat")');
+  assert.equal(await unreadNotice.count(), 1, "one notice for the room, not one per message");
+  assert.match(await unreadNotice.textContent(), /Ama Kollie: Who has the slides/);
   await ben.goto(`${URL_BASE}/messages`);
   const entry = ben.locator('.inbox li.unread:has-text("QuickBooks class chat")');
   assert.match(await entry.textContent(), /Ama: Found them, thanks!/);

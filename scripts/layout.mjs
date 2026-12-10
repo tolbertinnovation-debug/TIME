@@ -11,7 +11,7 @@ export const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // this line and run `npm run layout`.
 export const PORTAL_URL = 'https://time-learning.vercel.app';
 // Pages that should highlight a different main-menu item than their own.
-export const MENU_PAGE = {};
+export const MENU_PAGE = { 'course.html': 'programs.html' };
 
 // Each region runs from its opening tag to its closing marker.
 const REGIONS = [

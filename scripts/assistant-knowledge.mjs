@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, pages } from './layout.mjs';
-import { DATA as PROGRAMS } from './programs.mjs';
+import { catalogue, fee, MODES } from './catalogue.mjs';
 
 const OUT = join(ROOT, 'data/assistant-knowledge.json');
 const SKIP = new Set(['404.html', 'offline.html', 'search.html']);
@@ -77,9 +77,19 @@ export function buildKnowledge() {
     const html = readFileSync(join(ROOT, file), 'utf8');
     passages.push(...pagePassages(file, html));
   }
-  const courses = PROGRAMS.flatMap((p) => p.courses.map((c) => ({
-    n: c.detail ? `${c.name} (${c.detail})` : c.name, g: p.short, u: `${p.file}#courses`, ...(c.lecturer ? { l: c.lecturer } : {}),
-  })));
+  // One entry per course, with the facts the chat gives when a question names it.
+  const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const cat = catalogue();
+  const courses = cat.courses.map((c) => {
+    const p = cat.programs.find((x) => x.id === c.program_id);
+    const k = c.next_cohorts[0];
+    return {
+      n: c.title, g: p.short, u: `course.html#${c.id}`,
+      f: [`Fee: ${fee(c)}.`, `Length: ${c.duration}.`, `Next start: ${day(k.start_date)}${k.register_by ? ` (register by ${day(k.register_by)})` : ''}.`,
+        `Taught: ${MODES[c.delivery_mode].label.toLowerCase()}${c.delivery_confirmed ? '' : ' (planned)'}.`],
+      ...(c.lecturer ? { l: c.lecturer } : {}),
+    };
+  });
   return JSON.stringify({ version: 1, passages, courses }) + '\n';
 }
 

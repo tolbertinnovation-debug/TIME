@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, pages } from './layout.mjs';
-import { DATA as PROGRAMS } from './programs.mjs';
+import { DATA as PROGRAMS, courseId } from './programs.mjs';
 
 const OUT = join(ROOT, 'assets/search-index.json');
 const SKIP = new Set(['404.html', 'offline.html', 'search.html']);
@@ -33,7 +33,7 @@ export function buildIndex() {
   }
   for (const p of PROGRAMS) {
     for (const c of p.courses) {
-      entries.push({ type: 'course', url: `${p.file}#courses`, title: c.detail ? `${c.name} (${c.detail})` : c.name,
+      entries.push({ type: 'course', url: `course.html#${courseId(p, c.name)}`, title: c.detail ? `${c.name} (${c.detail})` : c.name,
         description: `${p.name.replace(/"/g, '“')}. ${p.summary}${c.lecturer ? ` Lecturer: ${c.lecturer}.` : ''}`, headings: [p.short], text: '' });
     }
   }

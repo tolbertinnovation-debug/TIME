@@ -196,16 +196,16 @@
 
   function answer(question) {
     var qterms = terms(question), match = matchIntent(question), intent = match && match.intent;
-    if (!intent || COURSE_INTENTS.indexOf(intent.id) !== -1) {
-      var course = findCourse(question, qterms);
-      if (course) {
-        var line = data.course.replace("{course}", course.n).replace("{program}", course.g.replace(/ (Programs|Areas)$/, ""));
-        return {
-          lines: course.l ? [line, "Lecturer: " + course.l + "."] : [line],
-          links: [{ label: "See the course", href: course.u }, { label: "Fees", href: "admissions.html#fees" }],
-          intent: "course"
-        };
-      }
+    var course = findCourse(question, qterms);
+    // A course named in full ("the QuickBooks fee") is answered with that course's own facts.
+    var named = course && padded(question).indexOf(padded(course.n.replace(/ \(.*\)$/, ""))) !== -1;
+    if (course && (named || !intent || COURSE_INTENTS.indexOf(intent.id) !== -1)) {
+      var line = data.course.replace("{course}", course.n).replace("{program}", course.g.replace(/ (Programs|Areas)$/, ""));
+      return {
+        lines: [line].concat(course.f || [], course.l ? ["Lecturer: " + course.l + "."] : []),
+        links: [{ label: "See the course", href: course.u }, { label: "How to apply", href: "admissions.html#apply" }],
+        intent: "course"
+      };
     }
     // Words the matched topic doesn't explain ("when was TIME *founded*?") mean the question may be
     // about something more specific; look for it in the topic's own answer, then on the website.
@@ -461,6 +461,12 @@
         build();
         show();
       });
+    },
+    // Opens the chat (if it is closed) and asks a question for the visitor, e.g. from a course page.
+    askAbout: function (question, button) {
+      var ready = panel ? Promise.resolve() : this.open(button);
+      launcher = launcher || button;
+      return ready.then(function () { if (panel.hidden) show(); return ask(question); });
     },
     answer: function (question) { return answer(question); },
     // For tests and tools: where to send questions for Grandpa AI (null: never).

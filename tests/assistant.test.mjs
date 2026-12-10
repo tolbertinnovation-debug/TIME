@@ -118,6 +118,58 @@ test('questions it cannot answer go to a live WhatsApp chat with the question fi
   await page.close();
 });
 
+const AI_URL = 'https://time-learning.vercel.app/api/assistant';
+
+test('questions the website cannot answer go to Grandpa AI, labelled, with WhatsApp one tap away', async () => {
+  const page = await openChat();
+  const sent = [];
+  await page.route(AI_URL, (route) => {
+    sent.push(JSON.parse(route.request().postData()));
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ answer: 'Nursing is not offered at TIME Inc. right now.\n\nAsk us on WhatsApp about new programs.' }),
+    });
+  });
+  // Approved answers never leave the browser.
+  await page.click('.chat-quick button:has-text("Fees")');
+  await page.fill('#chat-q', 'Do you offer nursing?');
+  await page.click('.chat-send');
+  const reply = lastReply(page);
+  await reply.locator('.chat-ai-note').waitFor();
+  assert.equal(sent.length, 1, 'only the unanswered question was sent');
+  assert.equal(sent[0].question, 'Do you offer nursing?');
+  assert.ok(sent[0].history.length >= 2 && sent[0].history.every((h) => ['user', 'assistant'].includes(h.role)), 'recent turns go along');
+  assert.equal(await reply.locator('p').count(), 3, 'two paragraphs and the Grandpa AI note');
+  assert.match(await reply.textContent(), /Nursing is not offered[\s\S]*Answered by Grandpa AI/);
+  assert.match(await reply.locator('a.chat-live').getAttribute('href'), /^https:\/\/wa\.me\/231888901848\?text=.*nursing/);
+  assert.equal(await page.locator('.chat-thinking').count(), 0, 'the thinking dots are gone');
+  assert.match(await page.locator('.chat-note').textContent(), /Grandpa AI/);
+  await page.close();
+});
+
+test('when Grandpa AI cannot answer, the chat still offers WhatsApp', async () => {
+  const page = await openChat();
+  await page.route(AI_URL, (route) => route.fulfill({ status: 429, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"reason":"busy"}' }));
+  await page.fill('#chat-q', 'Do you offer nursing?');
+  await page.click('.chat-send');
+  await lastReply(page).locator('a.chat-live').waitFor();
+  assert.equal(await lastReply(page).locator('.chat-ai-note').count(), 0);
+  assert.equal((await lastReply(page).locator('a.chat-live').textContent()).trim(), 'Chat live on WhatsApp');
+  await page.close();
+});
+
+test('the chat shows Grandpa AI answers as text, never as HTML', async () => {
+  const page = await openChat();
+  await page.route(AI_URL, (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ answer: '<img src=x onerror="window.hacked=1">' }) }));
+  await page.fill('#chat-q', 'Do you offer nursing?');
+  await page.click('.chat-send');
+  await lastReply(page).locator('.chat-ai-note').waitFor();
+  assert.equal(await lastReply(page).locator('img').count(), 0);
+  assert.equal(await page.evaluate(() => window.hacked), undefined);
+  await page.close();
+});
+
 test('the official Mobile Money number is the same on every page and in the chat', async () => {
   const number = '0888 901 848', name = 'Philip V. Saywrayne';
   for (const file of ['donate.html', 'admissions.html', 'faq.html']) {

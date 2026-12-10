@@ -73,3 +73,13 @@ You do not need to set `BETTER_AUTH_URL` on Vercel: the platform uses the live a
 | `ENOENT ... data/catalogue.json` | Switch on "Include files outside the root directory in the Build Step" (Settings, General, Root Directory). |
 | `For a new account set ADMIN_NAME and an ADMIN_PASSWORD` | `ADMIN_EMAIL` does not match any account. Sign up on the platform with that email first (step 4). |
 | An error during "Updating the database tables" | Check that `DATABASE_URL_UNPOOLED` exists under Environment Variables, then redeploy. |
+
+## Website chat: Grandpa AI (optional)
+
+The chat on the public website answers from TIME's approved answers first. Questions those cannot answer go to Grandpa AI through this platform, which keeps the key; the website never sees it.
+
+1. In the Grandpa AI developer page, make or buy a key (it starts with `gpa_`).
+2. In Vercel, open `time-learning`, then **Settings**, **Environment Variables**. Add `GRANDPA_API_KEY` with the key as its value, for **Production** only. Never paste the key anywhere else.
+3. Redeploy (**Deployments**, the latest one, **Redeploy**). The chat uses Grandpa AI from then on.
+
+Without the key, or when Grandpa AI is busy or its credit is used up, the chat offers WhatsApp as before. Each visitor may ask 6 questions in 10 minutes and 25 a day, and the whole website 400 a day (`LIMITS` in `src/lib/assistant.ts`). Check the key's credit on the Grandpa AI developer page.

@@ -835,3 +835,17 @@ model Refund {
   @@index([status])
   @@map("refund")
 }
+
+// ---- The website chat's questions to Grandpa AI. Only a one-way code for the visitor and the time are
+// kept, to share out the daily allowance fairly: never the question, the answer or the visitor's address.
+// Rows older than two days are removed as new questions come in. ----
+
+model AssistantQuestion {
+  id        String   @id @default(cuid())
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@index([visitor, createdAt])
+  @@index([createdAt])
+  @@map("assistant_question")
+}

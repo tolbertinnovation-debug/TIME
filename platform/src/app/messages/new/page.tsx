@@ -5,6 +5,7 @@ import { PeoplePicker } from "@/components/messages";
 import { Notices } from "@/components/notice";
 import { GROUP_MAX, isStaff, MESSAGE_MAX } from "@/lib/message-rules";
 import { contactsFor, groupsFor } from "@/lib/messages";
+import { STUDENT_RECIPIENT_MAX } from "@/lib/people-rules";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "New message" };
@@ -26,7 +27,7 @@ export default async function NewMessage({ searchParams }: { searchParams: Promi
         <p className="muted">
           {staff
             ? "Write to one person, several people, a whole class or a group of staff."
-            : "Write to the lecturers and facilitators of your classes, or to the registrar and finance offices."}
+            : `Write to classmates and students from any TIME school (up to ${STUDENT_RECIPIENT_MAX} at once), to the lecturers and facilitators of your classes, or to the registrar and finance offices.`}
         </p>
         <Notices params={params} />
       </div>
@@ -48,14 +49,12 @@ export default async function NewMessage({ searchParams }: { searchParams: Promi
             </div>
           </fieldset>
         )}
-        {staff && (
-          <fieldset className="stack">
-            <legend>When it goes to more than one person</legend>
-            <label className="check"><input type="radio" name="mode" value="separate" defaultChecked /><span><strong>Separate messages.</strong> Each person gets it privately and replies only to you. Best for a class or a reminder.</span></label>
-            <label className="check"><input type="radio" name="mode" value="group" /><span><strong>One group conversation.</strong> Everyone sees every reply. Up to {GROUP_MAX} people.</span></label>
-            <div className="field"><label htmlFor="title">Group name (for a group conversation)</label><input id="title" name="title" type="text" maxLength={80} placeholder="For example: QuickBooks lecturers" /></div>
-          </fieldset>
-        )}
+        <fieldset className="stack">
+          <legend>When it goes to more than one person</legend>
+          <label className="check"><input type="radio" name="mode" value="separate" defaultChecked={staff} /><span><strong>Separate messages.</strong> Each person gets it privately and replies only to you.{staff ? " Best for a class or a reminder." : ""}</span></label>
+          <label className="check"><input type="radio" name="mode" value="group" defaultChecked={!staff} /><span><strong>One group conversation.</strong> Everyone sees every reply. Up to {staff ? GROUP_MAX : STUDENT_RECIPIENT_MAX + 1} people.</span></label>
+          <div className="field"><label htmlFor="title">Group name (for a group conversation)</label><input id="title" name="title" type="text" maxLength={80} placeholder={staff ? "For example: QuickBooks lecturers" : "For example: QuickBooks study group"} /></div>
+        </fieldset>
         <div className="field">
           <label htmlFor="body">Message</label>
           <textarea id="body" name="body" required maxLength={MESSAGE_MAX} rows={7} defaultValue={body} />

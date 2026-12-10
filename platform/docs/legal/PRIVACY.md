@@ -18,12 +18,14 @@ This notice explains what the Technical Institute for Many Empowerment (TIME) In
 | Information | Where it comes from |
 |---|---|
 | **Account:** your name, your email address and/or phone number (either can be used to sign in), and your password in a scrambled form that nobody can read | You, when you create an account |
+| **Profile:** your photo (if you add one), what you write in **About me**, and your county | You |
+| **Safety:** the students you block, and reports you make about someone (with the chat message you reported) | You |
 | **Application and enrolment:** your county, the class you applied to, your student number, and any request to withdraw or defer | You and the Registrar |
 | **Learning:** lessons you completed, practical work signed off and by whom, attendance at sessions | You, your lecturer and your facilitator |
 | **Assessment:** your answers and work handed in, marks, feedback, results and any appeal | You and your lecturer |
 | **Fees:** what you were charged, payments you reported with their amount, method and reference, receipts, any request for more time to pay, and any refund with its reason and reference | You and the Finance Office |
 | **Certificates:** the certificate issued to you, its number and date, and whether it has been revoked | TIME |
-| **Messages:** your posts in class discussions, your requests to the help desk and the replies, private messages you send or receive in **Messages** (only the people in a conversation can read it), and what you write in your class chat (read by your class: its students, lecturers and facilitators) | You, TIME staff and the people you write to |
+| **Messages:** your posts in class discussions, your requests to the help desk and the replies, private messages you send or receive in **Messages** (only the people in a conversation can read it), and what you write in your class chat (read by your class: its students, lecturers and facilitators) and in the TIME Community chat (read by everyone with an account) | You, TIME staff and the people you write to |
 | **Course evaluations:** your ratings and comments about a course. These are stored without your name or any link to you; TIME records only that you handed one in | You |
 | **Sponsorship:** who sponsors you, and whether and when you agreed to share your progress | The Registrar and you |
 | **Activity record:** what you did on the platform and when, for example signing in, handing in work or reporting a payment | Recorded automatically |
@@ -55,6 +57,8 @@ Within TIME, each role sees only what it needs:
 | Academic leadership | Results, certificates, lessons under review, and the activity record. |
 | System administrators | Everything, in order to run the platform and help when something goes wrong. |
 | Your classmates | Your name on posts you make in the class discussion and on messages you write in the class chat. |
+| Everyone with an account on the platform | Your profile: your name, role, photo, **About me**, county, and the TIME schools and courses you study or teach; and what you write in the TIME Community chat. Not your student number, email, phone, fees or marks. |
+| The registrar, leadership and administrators | Reports made about you or by you. The person reported is not told who reported them. |
 
 Outside TIME:
 
@@ -94,6 +98,8 @@ No system is perfectly secure. If your information is exposed in a way that coul
 | Academic record: enrolment, results, certificates | [Permanently, so that your certificate can always be verified] |
 | Fee and payment records | [7 years] after the payment |
 | Work handed in, discussion posts, class chat, help requests and private messages | [2 years] after the class ends |
+| Profile photo and **About me** | Until you remove them or your account is closed |
+| TIME Community messages and reports about people | [2 years] |
 | Activity record and sign-in details | [3 years] |
 | An account that never enrolled in a class | [2 years] after the last sign-in |
 

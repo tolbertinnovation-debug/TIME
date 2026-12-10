@@ -51,6 +51,10 @@ export const CAPABILITIES = {
   "records.view": ["ADMIN", "REGISTRAR", "LEADERSHIP"],
   // Read a class's full gradebook to review results before they are published
   "results.review": ["LEADERSHIP", "ADMIN"],
+  // Look into reported people, and remove messages, pin and pause the TIME Community chat
+  "people.moderate": ["ADMIN", "REGISTRAR", "LEADERSHIP"],
+  // Post an announcement in the TIME Community, which notifies everyone
+  "community.announce": ["ADMIN", "REGISTRAR", "LEADERSHIP", "FINANCE"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

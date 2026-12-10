@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { photoUrl } from "@/lib/people-rules";
 import { can, isRole, seesApprovals, type Capability, type Role } from "@/lib/permissions";
 
-export type CurrentUser = { id: string; name: string; email: string; phone: string | null; role: Role };
+export type CurrentUser = { id: string; name: string; email: string; phone: string | null; role: Role; photo?: string | null };
 
 // The signed-in person, read fresh from the database so a role change or suspension applies at once.
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -13,7 +14,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
   if (!user || user.status !== "ACTIVE" || !isRole(user.role)) return null;
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role, photo: photoUrl(user.id, user.photoAt) };
 });
 
 export async function requireUser(): Promise<CurrentUser> {

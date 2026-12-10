@@ -47,6 +47,10 @@ model User {
   // Given once, when the person is first enrolled, e.g. "TIME-2027-0001"
   studentNumber String?    @unique
   county        String?
+  // "About me", written by the person and shown on their profile.
+  bio           String?
+  // When the person last changed their profile photo; empty when they have none. The photo is in user_photo.
+  photoAt       DateTime?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -73,6 +77,14 @@ model User {
   messagesSent     ConversationMessage[]
   classChat        ClassChatMessage[]
   classChatReads   ClassChatRead[]
+  photo            UserPhoto?
+  blocking         UserBlock[]        @relation("blocker")
+  blockedBy        UserBlock[]        @relation("blocked")
+  reportsMade      PersonReport[]     @relation("reporter")
+  reportsAbout     PersonReport[]     @relation("reported")
+  reportsHandled   PersonReport[]     @relation("handler")
+  community        CommunityMessage[]
+  communityRead    CommunityRead?
 
   @@map("user")
 }
@@ -937,4 +949,77 @@ model ClassChatRead {
   @@id([classId, userId])
   @@index([userId])
   @@map("class_chat_read")
+}
+
+// A person's profile photo: a small square JPEG made on their phone or computer before it is sent.
+model UserPhoto {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  @@map("user_photo")
+}
+
+// A student who does not want to hear from another student any more.
+model UserBlock {
+  blockerId String
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_block")
+}
+
+// Someone told the TIME office about a person's behaviour, for the office to look into.
+model PersonReport {
+  id          String    @id @default(cuid())
+  reporterId  String?
+  reporter    User?     @relation("reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reportedId  String
+  reported    User      @relation("reported", fields: [reportedId], references: [id], onDelete: Cascade)
+  reason      String
+  // The chat message that was reported, copied so it stays on record even if it is removed.
+  quote       String?
+  handledAt   DateTime?
+  handledById String?
+  handledBy   User?     @relation("handler", fields: [handledById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([handledAt, createdAt])
+  @@index([reportedId])
+  @@map("person_report")
+}
+
+// The TIME Community: one chat for every student and staff member, where the office also posts announcements.
+model CommunityMessage {
+  id           String             @id @default(cuid())
+  authorId     String?
+  author       User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body         String
+  // An announcement from the TIME office: everyone is notified, and it is pinned at the top.
+  announcement Boolean            @default(false)
+  replyToId    String?
+  replyTo      CommunityMessage?  @relation("communityReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      CommunityMessage[] @relation("communityReplies")
+  pinnedAt     DateTime?
+  hiddenAt     DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([authorId, createdAt])
+  @@map("community_message")
+}
+
+model CommunityRead {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime
+
+  @@map("community_read")
 }

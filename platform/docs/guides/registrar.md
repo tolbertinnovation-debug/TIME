@@ -42,6 +42,11 @@ A student can open an account with a phone number instead of an email. Find them
 - **Help desk** shows students' requests about accounts, classes and technical problems. Reply there; the student is notified.
 - **Sponsors:** add a sponsor, link their students, and produce a progress report. A student appears in a report only if they have agreed to share their progress.
 
+## Community, announcements and reported people
+
+- **Community** in the menu is the chat room for everyone at TIME. Tick **Post as an announcement** to pin a message at the top and notify everyone (for example a term date or a closure). You can **Pin**, **Remove** any message, and tick **Only staff can write** to pause students.
+- **Administration**, **Reported people** lists students' and staff reports about someone, with the chat message they reported. Talk to the people involved, then **Mark as dealt with**. To stop someone using the platform, ask an administrator to suspend the account.
+
 ## What you cannot do
 
 Change roles, confirm payments, approve results or issue certificates. Those belong to administrators, Finance and academic leadership.

@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { unreadMessageCount } from "@/lib/messages";
 import { chatUnread } from "@/lib/class-chat";
+import { latestAnnouncements } from "@/lib/community";
 import { prisma } from "@/lib/db";
 import { formatUsd, WARN_DAYS } from "@/lib/fees";
 import { feeStatuses } from "@/lib/fees-data";
@@ -44,6 +45,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ]);
   // New class chat messages, for the classes the person can open.
   const chat = await chatUnread(user.id, [...learning.filter((c) => c.hasAccess).map((c) => c.classId), ...teaching.map((c) => c.classId)]);
+  // The latest TIME announcement from the last two weeks, and a nudge to add a photo.
+  const [announcement] = await latestAnnouncements(1);
+  const freshAnnouncement = announcement && Date.now() - announcement.createdAt.getTime() < 14 * 86_400_000 ? announcement : null;
   const paused = fees.filter((f) => !f.hasAccess);
   const dueSoon = fees.filter((f) => f.state === "OWING" && f.daysLeft !== null && f.daysLeft <= WARN_DAYS);
   return (
@@ -64,6 +68,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {unread > 0 && <p className="notice info" role="status">You have {unread} unread {unread === 1 ? "notification" : "notifications"}. <Link href="/notifications">Read {unread === 1 ? "it" : "them"}</Link>.</p>}
         {myRequest && <p className="notice info" role="status">Your staff access request is waiting for an administrator's decision.</p>}
       </div>
+      {freshAnnouncement && (
+        <section className="card announce-card" aria-labelledby="announce-h">
+          <p className="room-announce" id="announce-h"><Icon name="megaphone" size={16} />Announcement{freshAnnouncement.author ? ` from ${freshAnnouncement.author.name}` : ""}</p>
+          <p className="profile-bio">{freshAnnouncement.body.length > 400 ? `${freshAnnouncement.body.slice(0, 400)}…` : freshAnnouncement.body}</p>
+          <p><Link href="/community">Open the TIME Community</Link></p>
+        </section>
+      )}
+      {!user.photo && (
+        <section className="card nudge" aria-labelledby="nudge-h">
+          <span className="nudge-icon" aria-hidden="true"><Icon name="camera" size={22} /></span>
+          <div className="grow">
+            <h2 id="nudge-h">Add your photo</h2>
+            <p className="small muted">Help classmates and students across TIME recognise you, and say a few words about yourself.</p>
+          </div>
+          <Link className="btn sm" href="/account/settings">Set up your profile</Link>
+        </section>
+      )}
       {learning.length > 0 && <StudentHome classes={learning} chat={chat} />}
       {teaching.length > 0 && <TeachingHome classes={teaching} marks={user.role === "LECTURER"} chat={chat} />}
       <div className="grid">
@@ -71,6 +92,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ? <Link className="tile" href="/my-classes"><b>{myEnrolments}</b><span>{myEnrolments === 1 ? "class" : "classes"} you are enrolled in</span></Link>
           : <Link className="tile" href="/apply"><b>Apply</b><span>to join a class in the next intake</span></Link>)}
         {teaches && <Link className="tile" href="/teach"><b>{myTeaching}</b><span>{myTeaching === 1 ? "class" : "classes"} assigned to you</span></Link>}
+        <Link className="tile" href="/community"><b>Community</b><span>chat with students and staff across TIME</span></Link>
+        <Link className="tile" href="/people"><b>People</b><span>find classmates and students from other schools</span></Link>
         <Link className="tile" href="/catalogue"><b>{courseCount}</b><span>courses across TIME's schools and programs</span></Link>
         {types.length > 0 && <Link className="tile" href="/admin/approvals"><b>{pendingCount}</b><span>{pendingCount === 1 ? "request is" : "requests are"} waiting for a decision</span></Link>}
         {can(user.role, "admin.area") && <Link className="tile" href="/admin"><b>Administration</b><span>accounts, approvals and the activity log</span></Link>}

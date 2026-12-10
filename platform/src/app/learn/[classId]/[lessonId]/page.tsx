@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { completeLessonAction } from "@/app/learning-actions";
+import { Icon } from "@/components/icons";
 import { KindPill, LessonBody } from "@/components/learning";
 import { Notices } from "@/components/notice";
 import { LessonVideo } from "@/components/video";
@@ -29,14 +30,18 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
     <article className="stack lg">
       <div className="stack">
         <p className="small"><Link href={`/learn/${classId}`}>{cls.course.title}</Link> · {lesson.module.title}</p>
-        <h1>{lesson.title}</h1>
-        <p className="row"><KindPill kind={lesson.kind} />{lesson.minutes ? <span className="muted small">{lesson.minutes} min</span> : null}</p>
+        <header className="lesson-head">
+          <p className="eyebrow">Lesson {position} of {all.length}</p>
+          <h1>{lesson.title}</h1>
+          <p className="row"><KindPill kind={lesson.kind} />{lesson.minutes ? <span className="muted small lesson-time"><Icon name="clock" size={15} />{lesson.minutes} min</span> : null}{progress ? <span className="pill ok"><Icon name="check" size={13} />Completed</span> : null}</p>
+          <div className="lesson-track" aria-hidden="true"><i style={{ width: `${Math.round((position / Math.max(all.length, 1)) * 100)}%` }} /></div>
+        </header>
         <Notices params={await searchParams} />
       </div>
       {video && <LessonVideo embedUrl={youtubeEmbedUrl(video)} watchUrl={lesson.videoUrl!} title={lesson.title} />}
-      <LessonBody text={lesson.body} />
+      <div className="lesson-paper"><LessonBody text={lesson.body} /></div>
       {lesson.resourceUrl && <p><a className="btn ghost" href={lesson.resourceUrl} target="_blank" rel="noopener noreferrer">Open the notes, slides or audio for this lesson</a></p>}
-      <div className="card stack" style={{ maxWidth: 520 }}>
+      <div className="card stack lesson-done">
         {progress ? (
           <p className="notice ok">{lesson.kind === "PRACTICAL" ? `Signed off by ${progress.signedOffBy?.name ?? "TIME staff"} on ${formatDate(progress.completedAt)}.` : `You completed this lesson on ${formatDate(progress.completedAt)}.`}</p>
         ) : lesson.kind === "PRACTICAL" ? (

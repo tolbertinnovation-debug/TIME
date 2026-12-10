@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { realEmail } from "@/lib/phone";
 import { StudentHome, TeachingHome } from "@/components/home";
+import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { prisma } from "@/lib/db";
 import { formatUsd, WARN_DAYS } from "@/lib/fees";
@@ -10,6 +11,13 @@ import { can, ROLE_LABEL, visibleApprovalTypes } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Home" };
+
+// Liberia keeps GMT all year.
+function greeting(now: Date) {
+  const hour = now.getUTCHours();
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+const TODAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Monrovia" });
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
@@ -36,8 +44,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <div className="stack lg">
       <div className="stack">
-        <h1>Welcome, {user.name.split(" ")[0]}</h1>
-        <p className="muted">You are signed in as <strong>{ROLE_LABEL[user.role]}</strong>.</p>
+        <header className="hero">
+          <div className="hero-text">
+            <p className="hero-date"><Icon name="calendar" size={16} />{TODAY.format(new Date())}</p>
+            <h1>{greeting(new Date())}, {user.name.split(" ")[0]}</h1>
+            <p>You are signed in as <strong>{ROLE_LABEL[user.role]}</strong>.</p>
+          </div>
+        </header>
         {params.notice === "not-allowed" && <p className="notice error" role="alert">Your role does not allow you to open that page.</p>}
         <Notices params={params} />
         {paused.length > 0 && <p className="notice error" role="alert">You owe {formatUsd(paused.reduce((n, f) => n + f.balanceCents, 0))} and cannot open {paused.length === 1 ? "a class" : "some classes"} yet. <Link href="/fees">See your fees</Link>.</p>}

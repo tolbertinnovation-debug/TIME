@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { postAnnouncementAction } from "@/app/teaching-actions";
+import { Icon } from "@/components/icons";
 import { TeachNav } from "@/components/learning";
 import { Notices } from "@/components/notice";
 import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
@@ -37,8 +38,13 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
     <div className="stack lg">
       <div className="stack">
         <p className="small"><Link href={access === "ADMIN" ? `/admin/classes/${id}` : "/teach"}>{access === "ADMIN" ? "Class administration" : "My classes"}</Link></p>
-        <h1>{cls.course.title}</h1>
-        <p className="muted">{cls.intake.name} · {TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+        <header className="hero hero-compact">
+          <div className="hero-text">
+            <p className="hero-date"><Icon name="board" size={16} />{cls.intake.name}</p>
+            <h1>{cls.course.title}</h1>
+            <p>{TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+          </div>
+        </header>
         <TeachNav classId={id} access={access} />
         <Notices params={await searchParams} />
       </div>

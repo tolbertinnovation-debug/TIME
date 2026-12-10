@@ -523,20 +523,53 @@
 
   // TIME Assistant: the chat code and answers download only when a visitor first opens it
   var chatButton = document.querySelector(".chat-launcher");
+  function withAssistant(use) {
+    if (window.TIMEAssistant) { use(window.TIMEAssistant); return; }
+    if (chatButton.getAttribute("aria-busy")) return;
+    chatButton.setAttribute("aria-busy", "true");
+    var fail = function () { window.location.href = "contact.html"; };
+    var script = document.createElement("script");
+    script.src = chatButton.getAttribute("data-assistant");
+    script.onload = function () {
+      Promise.resolve(use(window.TIMEAssistant)).catch(fail).then(function () { chatButton.removeAttribute("aria-busy"); });
+    };
+    script.onerror = fail;
+    document.body.appendChild(script);
+  }
   if (chatButton) {
     chatButton.addEventListener("click", function () {
-      if (window.TIMEAssistant) { window.TIMEAssistant.open(chatButton); return; }
-      if (chatButton.getAttribute("aria-busy")) return;
-      chatButton.setAttribute("aria-busy", "true");
-      var fail = function () { window.location.href = "contact.html"; };
-      var script = document.createElement("script");
-      script.src = chatButton.getAttribute("data-assistant");
-      script.onload = function () {
-        window.TIMEAssistant.open(chatButton).catch(fail).then(function () { chatButton.removeAttribute("aria-busy"); });
-      };
-      script.onerror = fail;
-      document.body.appendChild(script);
+      withAssistant(function (a) { return a.open(chatButton); });
     });
+    // "Ask TIME about this course" and similar buttons put their question to the assistant.
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest && e.target.closest("[data-ask]");
+      if (!btn) return;
+      withAssistant(function (a) { return a.askAbout(btn.getAttribute("data-ask"), chatButton); });
+    });
+  }
+
+  // Course page: with a #course-id, show just that course; otherwise the full list.
+  var coursePage = document.getElementById("course-page");
+  if (coursePage) {
+    var allTitle = document.title;
+    var intro = document.getElementById("course-intro");
+    var allIntro = intro.textContent;
+    var showCourse = function () {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var one = id && document.getElementById(id);
+      if (one && !one.classList.contains("course-detail")) one = null;
+      coursePage.classList.toggle("single", !!one);
+      coursePage.querySelectorAll(".course-detail").forEach(function (a) { a.classList.toggle("current", a === one); });
+      coursePage.querySelectorAll(".course-school").forEach(function (s) { s.classList.toggle("current", !!one && s.contains(one)); });
+      coursePage.querySelector(".course-back").hidden = !one;
+      var name = one && one.querySelector("h2").textContent;
+      document.title = one ? name + " | TIME Inc. Liberia" : allTitle;
+      document.getElementById("course-title").textContent = one ? name : "Courses: fees, dates and how to apply";
+      intro.textContent = one ? one.querySelector(".eyebrow").textContent : allIntro;
+      if (one) { one.classList.add("in"); window.scrollTo(0, 0); }
+    };
+    window.addEventListener("hashchange", showCourse);
+    showCourse();
   }
 
   // Countdown to a deadline (Fees & Admissions hero). The date stays visible without JavaScript.

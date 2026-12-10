@@ -25,12 +25,18 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   const applied = await prisma.courseClass.findMany({ where: { id: { in: requests.map((r) => String((r.payload as { classId?: unknown }).classId)) } }, include: { course: true, intake: true } });
   const label = new Map(applied.map((c) => [c.id, classLabel(c)]));
   const programs = [...new Map(available.map((c) => [c.course.program.id, c.course.program.title]))];
+  // Coming from a course page (/apply?course=...): choose that course's first open class.
+  const params = await searchParams;
+  const wanted = typeof params.course === "string" ? params.course : "";
+  const chosen = available.find((c) => c.course.id === wanted);
+  const wantedTitle = wanted && !chosen ? open.find((c) => c.course.id === wanted)?.course.title ?? (await prisma.course.findUnique({ where: { id: wanted }, select: { title: true } }))?.title : undefined;
   return (
     <div className="stack lg" style={{ maxWidth: 720 }}>
       <div className="stack">
         <h1>Apply to a class</h1>
         <p className="muted">Applying is free. The registrar reviews each application, and you will see the result on this page.</p>
-        <Notices params={await searchParams} />
+        <Notices params={params} />
+        {wantedTitle && <p className="notice">No class of {wantedTitle} is open for you to apply to right now. You can apply to another class below, or <a href="/catalogue">browse the courses</a>.</p>}
       </div>
       {available.length === 0 ? (
         <p className="card">{open.length === 0 ? "No classes are taking applications right now. Check again soon, or contact the TIME admissions office." : "You have applied to, or are enrolled in, every class that is open."}</p>
@@ -38,7 +44,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
         <form className="card form" action={applyAction}>
           <div className="field">
             <label htmlFor="classId">Class</label>
-            <select id="classId" name="classId" required defaultValue="">
+            <select id="classId" name="classId" required defaultValue={chosen?.id ?? ""}>
               <option value="" disabled>Choose a class</option>
               {programs.map(([pid, title]) => (
                 <optgroup key={pid} label={title}>

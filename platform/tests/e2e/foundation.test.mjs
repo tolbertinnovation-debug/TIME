@@ -8,7 +8,7 @@ const joe = { name: "Joseph Toe", email: "joe@example.test", password: "student-
 
 test("signed-out visitors are sent to sign in", async () => {
   const page = await person(ctx);
-  for (const path of ["/dashboard", "/admin", "/admin/activity", "/catalogue"]) {
+  for (const path of ["/dashboard", "/admin", "/admin/activity"]) {
     await page.goto(URL_BASE + path);
     assert.equal(new URL(page.url()).pathname, "/sign-in", path);
   }
@@ -48,8 +48,8 @@ test("the catalogue lists TIME's four schools and 41 courses", async () => {
   const page = await person(ctx);
   await signIn(page, ama);
   await page.goto(`${URL_BASE}/catalogue`);
-  assert.equal(await page.locator("details.school").count(), 4);
-  assert.equal(await page.locator("details.school li").count(), 41);
+  assert.equal(await page.locator(".school-head").count(), 4);
+  assert.equal(await page.locator(".course-card").count(), 41);
   await page.context().close();
 });
 

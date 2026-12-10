@@ -7,10 +7,11 @@ import { prisma } from "../src/lib/db";
 type CatalogueCourse = {
   id: string; title: string; school_id: string; program_id: string; program: string;
   duration: string | null; tuition_usd: number | null; installments: number | null;
-  delivery_mode: "online" | "blended" | "on-campus"; delivery_confirmed: boolean;
+  delivery_mode: "online" | "blended" | "on-campus"; delivery_confirmed: boolean; lecturer?: string | null;
   next_cohorts?: { register_by: string | null; start_date: string }[];
 };
-type Catalogue = { schools: { id: string; title: string; short: string; blurb: string }[]; courses: CatalogueCourse[] };
+type CatalogueProgram = { id: string; title: string; short: string; summary: string; learn: string[]; page: string };
+type Catalogue = { schools: { id: string; title: string; short: string; blurb: string }[]; programs?: CatalogueProgram[]; courses: CatalogueCourse[] };
 
 const MODE = { online: "ONLINE", blended: "BLENDED", "on-campus": "ON_CAMPUS" } as const;
 
@@ -24,14 +25,17 @@ async function main() {
   }
   const programs = new Map<string, string>();
   for (const c of cat.courses) if (!programs.has(c.program_id)) programs.set(c.program_id, c.program);
+  const about = new Map((cat.programs ?? []).map((p) => [p.id, p]));
   for (const [sort, [id, title]] of [...programs].entries()) {
-    await prisma.program.upsert({ where: { id }, create: { id, title, sort }, update: { title, sort } });
+    const p = about.get(id);
+    const data = { title, sort, short: p?.short ?? null, summary: p?.summary ?? null, learn: p?.learn ?? [], page: p?.page ?? null };
+    await prisma.program.upsert({ where: { id }, create: { id, ...data }, update: data });
   }
   for (const [sort, c] of cat.courses.entries()) {
     const data = {
       title: c.title, schoolId: c.school_id, programId: c.program_id, duration: c.duration,
       tuitionUsd: c.tuition_usd, installments: c.installments ?? 1,
-      deliveryMode: MODE[c.delivery_mode], deliveryConfirmed: c.delivery_confirmed, sort,
+      deliveryMode: MODE[c.delivery_mode], deliveryConfirmed: c.delivery_confirmed, lecturer: c.lecturer ?? null, sort,
     };
     await prisma.course.upsert({ where: { id: c.id }, create: { id: c.id, ...data }, update: data });
   }

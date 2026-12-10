@@ -18,10 +18,9 @@ test('program page course lists match the Programs page', () => {
   const programs = read('programs.html');
   for (const p of DATA) {
     assert.ok(programs.includes(`href="${p.file}"`), `programs.html links to ${p.file}`);
-    if (p.panel === 'cohort-1') continue; // Cohort #1 lives on its own page (data/programs.json is the source)
-    const start = programs.indexOf(`id="${p.panel}"`);
+    const start = programs.indexOf(`id="${p.panel === 'cohort-1' ? 'p-sped' : p.panel}"`);
     const list = programs.slice(programs.indexOf('<ul class="course-list">', start), programs.indexOf('</ul>', start));
-    const onPage = [...list.matchAll(/<li><span class="n">\d+<\/span><span>([^<]*)/g)].map((m) => decode(m[1]));
+    const onPage = [...list.matchAll(/<li><span class="n">\d+<\/span><span><a href="course\.html#[^"]+">([^<]*)<\/a>/g)].map((m) => decode(m[1]));
     assert.deepEqual(p.courses.map((c) => c.name), onPage, p.slug);
   }
 });
@@ -80,10 +79,10 @@ test('the search icon on the Books page opens search, and books open straight to
   }
 });
 
-test('search finds courses first and links to their program page', async () => {
+test('search finds courses first and links to the course', async () => {
   const page = await search('quickbooks');
   const first = page.locator('#search-results li').first();
-  assert.equal(await first.locator('a').getAttribute('href'), 'programs-diploma.html#courses');
+  assert.equal(await first.locator('a').getAttribute('href'), 'course.html#diploma--quickbooks');
   assert.equal(await first.locator('mark').first().textContent(), 'QuickBooks');
   assert.match(await page.locator('#search-status').textContent(), /results? for/);
   await page.close();

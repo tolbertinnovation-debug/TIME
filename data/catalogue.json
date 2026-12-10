@@ -46,6 +46,83 @@
       ]
     }
   ],
+  "programs": [
+    {
+      "id": "c-certificate",
+      "title": "“C” Certificate in Elementary Education",
+      "short": "“C” Certificate: Elementary",
+      "summary": "Prepares elementary teachers in core subject areas and professional pedagogy.",
+      "learn": [
+        "Teaching methods for each subject area",
+        "Lesson planning and classroom management",
+        "Assessment of learners' progress",
+        "Professional ethics and educational leadership"
+      ],
+      "page": "programs-c-certificate.html"
+    },
+    {
+      "id": "science-lab",
+      "title": "“C” Certificate: Lab Training for Senior High Science Teachers",
+      "short": "“C” Certificate: Senior High Science",
+      "summary": "Hands-on laboratory training and teaching methods for science teachers.",
+      "learn": [
+        "Hands-on laboratory practice in your subject",
+        "Teaching methods for science lessons",
+        "Classroom management and assessment",
+        "Professional ethics for teachers",
+        "Supervised teaching practice during a two-month internship"
+      ],
+      "page": "programs-science-lab.html"
+    },
+    {
+      "id": "skills",
+      "title": "Other Skills Courses",
+      "short": "Other Skills Areas",
+      "summary": "Foundational academic and administrative skills for teachers, students and school staff.",
+      "learn": [
+        "Clear, correct written English",
+        "Planning, carrying out and presenting research",
+        "Keeping accurate school records"
+      ],
+      "page": "programs-skills.html"
+    },
+    {
+      "id": "professional",
+      "title": "Professional Certificate Programs",
+      "short": "Professional Certificates",
+      "summary": "Community health, safety, counseling and ethics for practitioners and community workers.",
+      "learn": [
+        "Practical skills you can use in your community or workplace",
+        "Up-to-date knowledge in your chosen specialist area",
+        "Professional ethics for practitioners"
+      ],
+      "page": "programs-professional.html"
+    },
+    {
+      "id": "diploma",
+      "title": "Diploma Programs",
+      "short": "Diploma Programs",
+      "summary": "Career-building diplomas in education, finance, leadership, ministry and media.",
+      "learn": [
+        "Skills employers and organizations need",
+        "Leadership and management in your field",
+        "Practical tools such as QuickBooks and monitoring and evaluation"
+      ],
+      "page": "programs-diploma.html"
+    },
+    {
+      "id": "special-education",
+      "title": "Special Education Support Training (Cohort #1)",
+      "short": "Special Education Support Training",
+      "summary": "A 10-week program delivered through 60% online and 40% in-person instruction.",
+      "learn": [
+        "School leadership, policy and decision-making",
+        "Project planning, research and communication skills",
+        "Health care management and drug dispensing principles"
+      ],
+      "page": "programs-special-education.html"
+    }
+  ],
   "courses": [
     {
       "id": "c-certificate--mathematics-and-integrated-science",

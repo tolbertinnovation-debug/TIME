@@ -871,3 +871,31 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .mode-badge.proposed { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .mode-badge.proposed::after { content: " · planned"; font-weight: 600; }
 .mode-legend { margin: 26px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.9; }
+
+/* Course page (course.html): every course, or one course when the address ends in #course-id */
+.course-hero { padding-bottom: 40px; }
+.course-page { padding-top: 34px; padding-bottom: 60px; }
+.course-back { margin: 0 0 18px; font-weight: 600; }
+.course-school { margin-top: 28px; }
+.course-school-h { font-size: 1.3rem; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+.course-detail { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 26px; margin: 0 0 18px; scroll-margin-top: 90px; }
+.course-detail h2 { font-size: 1.35rem; margin: 4px 0 8px; }
+.course-detail .eyebrow { margin: 0; }
+.course-detail .lead { font-size: 1rem; margin: 0 0 16px; }
+.course-detail-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start; }
+.course-facts { margin: 0; display: grid; gap: 0; }
+.course-facts > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.course-facts dt { font-weight: 700; color: var(--muted); font-size: .9rem; }
+.course-facts dd { margin: 0; }
+.course-learn h3 { font-size: 1rem; margin: 6px 0 8px; }
+.course-detail .btn-row { margin-top: 20px; }
+.course-list li a { color: inherit; text-decoration: none; font-weight: 600; }
+.course-list li a:hover, .course-list li a:focus-visible { color: var(--red); text-decoration: underline; }
+.course-page.single .course-school:not(.current), .course-page.single .course-detail:not(.current), .course-page.single .course-school-h { display: none; }
+.course-page.single .course-detail { padding: 30px; box-shadow: 0 10px 30px rgba(20, 30, 20, .06); }
+.course-page.single .course-detail h2, .course-page.single .course-detail > .eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) {
+  .course-detail { padding: 20px; }
+  .course-detail-grid { grid-template-columns: 1fr; }
+  .course-facts > div { grid-template-columns: 1fr; gap: 2px; }
+}

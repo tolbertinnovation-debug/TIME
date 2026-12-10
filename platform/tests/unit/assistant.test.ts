@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   WEBSITE_ORIGIN,
@@ -5,8 +6,10 @@ import {
   askSchema,
   cleanAnswer,
   clientIp,
-  factsText,
+  factBlocks,
   messagesFor,
+  pack,
+  websiteText,
   visitorCode,
 } from "../../src/lib/assistant";
 
@@ -45,17 +48,52 @@ describe("website assistant", () => {
   });
 
   it("gives Grandpa AI the approved answers as facts, and ends with the visitor's question", () => {
-    const facts = factsText({ intents: [{ id: "fees", answer: ["Fees:", "Application fee US$15."] }, { id: "empty", answer: [] }] });
-    expect(facts).toBe("[fees]\nFees:\nApplication fee US$15.");
+    const facts = { intents: [{ id: "fees", answer: ["Fees:", "Application fee US$15."] }, { id: "empty", answer: [] }] };
+    expect(factBlocks(facts)).toEqual(["[fees]\nFees:\nApplication fee US$15."]);
     const messages = messagesFor(
       askSchema.parse({ question: "Can I pay in parts?", history: [{ role: "user", text: "Fees?" }, { role: "assistant", text: "US$15." }, { role: "user", text: "dup" }] }),
       facts,
+      null,
     );
-    expect(messages[0].role).toBe("system");
-    expect(messages[0].content).toContain("Application fee US$15.");
     expect(messages[0].content).toMatch(/Never guess or invent fees/);
-    expect(messages.slice(1).map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(messages[1]).toEqual({ role: "system", content: "Official facts from TIME Inc.:\n[fees]\nFees:\nApplication fee US$15." });
+    expect(messages.slice(2).map((m) => m.role)).toEqual(["user", "assistant", "user"]);
     expect(messages.at(-1)!.content).toBe("Can I pay in parts?");
+  });
+
+  it("packs blocks into messages under the size limit", () => {
+    expect(pack(["a".repeat(60), "b".repeat(30), "c".repeat(30)], 100)).toEqual(["a".repeat(60) + "\n\n" + "b".repeat(30), "c".repeat(30)]);
+    expect(pack(["x".repeat(150)], 100)).toEqual(["x".repeat(100)]);
+  });
+
+  // The real approved answers and website text, with the longest allowed conversation.
+  const real = {
+    facts: JSON.parse(readFileSync(new URL("../../../data/assistant.json", import.meta.url), "utf8")),
+    knowledge: JSON.parse(readFileSync(new URL("../../../data/assistant-knowledge.json", import.meta.url), "utf8")),
+  };
+  const long = askSchema.parse({
+    question: "What does the diploma in early childhood education cost, and when can I start?".padEnd(300, "?"),
+    history: Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", text: "word ".repeat(120) })),
+  });
+
+  it("stays within Grandpa AI's limits with the real website data", () => {
+    const messages = messagesFor(long, real.facts, real.knowledge);
+    for (const m of messages) expect(m.content.length).toBeLessThanOrEqual(8000);
+    expect(messages.reduce((n, m) => n + m.content.length, 0)).toBeLessThanOrEqual(24000);
+    expect(messages.length).toBeLessThanOrEqual(40);
+    expect(messages.at(-1)!.role).toBe("user");
+    const all = messages.map((m) => m.content).join("\n");
+    expect(all).toContain("US$15"); // the fees answer is included in full
+    expect(all).toContain("January 4, 2027");
+  });
+
+  it("adds the parts of the website that match the question", () => {
+    const text = websiteText(real.knowledge, "Who founded TIME Inc. and where is the campus?");
+    expect(text.length).toBeLessThanOrEqual(7800);
+    expect(text).toMatch(/^Courses on offer:/);
+    expect(text).toContain("From the website:");
+    expect(text).toMatch(/[Ff]ound/);
+    expect(websiteText(null, "anything")).toBe("");
   });
 
   it("shows the answer as plain text", () => {

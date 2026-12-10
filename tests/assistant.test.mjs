@@ -143,8 +143,50 @@ test('questions the website cannot answer go to Grandpa AI, labelled, with Whats
   assert.equal(await reply.locator('p').count(), 3, 'two paragraphs and the Grandpa AI note');
   assert.match(await reply.textContent(), /Nursing is not offered[\s\S]*Answered by Grandpa AI/);
   assert.match(await reply.locator('a.chat-live').getAttribute('href'), /^https:\/\/wa\.me\/231888901848\?text=.*nursing/);
+  assert.equal(await reply.locator('a[href="admissions.html#apply"]').count(), 1, 'how to apply is offered');
   assert.equal(await page.locator('.chat-thinking').count(), 0, 'the thinking dots are gone');
   assert.match(await page.locator('.chat-note').textContent(), /Grandpa AI/);
+  await page.close();
+});
+
+test('while Grandpa AI writes, a typing bubble shows and a second question waits', async () => {
+  const page = await openChat();
+  let release;
+  const held = new Promise((r) => { release = r; });
+  let calls = 0;
+  await page.route(AI_URL, async (route) => {
+    calls++;
+    await held;
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ answer: 'Thank you for asking.' }) });
+  });
+  await page.fill('#chat-q', 'Do you offer nursing?');
+  await page.click('.chat-send');
+  const bubble = page.locator('.chat-thinking');
+  await bubble.waitFor();
+  assert.equal(await bubble.getAttribute('role'), 'status');
+  assert.match(await bubble.textContent(), /TIME Assistant is typing/);
+  assert.equal(await page.locator('.chat-send').isDisabled(), true);
+  await page.click('.chat-quick button:has-text("Fees")', { force: true });
+  release();
+  await page.locator('.chat-ai-note').waitFor();
+  assert.equal(await page.locator('.chat-thinking').count(), 0);
+  assert.equal(await page.locator('.chat-send').isDisabled(), false);
+  assert.equal(calls, 1);
+  assert.equal(await page.locator('.chat-msg.user').count(), 1, 'the second question was not sent while waiting');
+  await page.close();
+});
+
+test('website-based answers are written by Grandpa AI, with the page to read more', async () => {
+  const page = await openChat();
+  const question = 'What is your vision?';
+  const local = await page.evaluate((q) => window.TIMEAssistant.answer(q), question);
+  assert.equal(local.intent, 'site', 'answered from website text');
+  await page.route(AI_URL, (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ answer: 'Our vision is to help every learner reach their God-given potential.' }) }));
+  await page.fill('#chat-q', question);
+  await page.click('.chat-send');
+  await lastReply(page).locator('.chat-ai-note').waitFor();
+  const first = local.links.find((l) => !l.live);
+  assert.equal(await lastReply(page).locator(`a[href="${first.href}"]`).count(), 1, 'the matching page is linked');
   await page.close();
 });
 

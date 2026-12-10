@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 export const WEBSITE_ORIGIN = "https://tolbertinnovation-debug.github.io";
-export const FACTS_URL = "https://tolbertinnovation-debug.github.io/TIME/data/assistant.json";
+export const DATA_URL = "https://tolbertinnovation-debug.github.io/TIME/data/";
 export const GRANDPA_URL = "https://libgrandpaai.com/v1";
 
 // How much one visitor (and the whole website) may ask, so a busy day or a misuse cannot run up the bill.
@@ -40,38 +40,108 @@ export function clientIp(headers: Headers): string {
   return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-type Facts = {
+export type Facts = {
   intents?: { id?: string; answer?: string[] }[];
-  fallback?: string;
+};
+export type Knowledge = {
+  passages?: { u: string; p: string; h: string; t: string }[];
+  courses?: { n: string; g: string; l?: string; u?: string }[];
 };
 
-// The approved answers, as one plain list of facts for the instructions.
-export function factsText(facts: Facts): string {
-  const blocks = (facts.intents ?? [])
+// Grandpa AI takes at most 8,000 characters in one message and 24,000 in a request; these leave room.
+export const MESSAGE_MAX = 7800;
+export const REQUEST_MAX = 23000;
+
+// The approved answers, one block per topic.
+export function factBlocks(facts: Facts | null): string[] {
+  return (facts?.intents ?? [])
     .filter((i) => Array.isArray(i.answer) && i.answer.length)
     .map((i) => `[${i.id ?? "topic"}]\n${i.answer!.join("\n")}`);
-  return blocks.join("\n\n").slice(0, 14000);
 }
 
-export function instructions(facts: string): string {
+// Packs blocks into as few messages as possible, each under the size limit.
+export function pack(blocks: string[], max = MESSAGE_MAX): string[] {
+  const out: string[] = [];
+  let current = "";
+  for (const raw of blocks) {
+    const block = raw.length > max ? raw.slice(0, max) : raw;
+    if (current && current.length + 2 + block.length > max) { out.push(current); current = ""; }
+    current = current ? `${current}\n\n${block}` : block;
+  }
+  if (current) out.push(current);
+  return out;
+}
+
+const STOP = new Set(("the and for are you your can how what when where which who why with from this that have has does did " +
+  "about want would like need know tell please there their them they our out any all get give time inc into will also more " +
+  "than then just much many some very was were been being here hello thanks thank").split(" "));
+
+function terms(text: string): string[] {
+  const words = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) ?? [];
+  return [...new Set(words.filter((w) => w.length > 2 && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ing|es|s)$/, "") : w)))];
+}
+
+// The courses, then the parts of the website that best match the question, within one message.
+export function websiteText(knowledge: Knowledge | null, query: string, max = MESSAGE_MAX): string {
+  if (!knowledge) return "";
+  const courses = (knowledge.courses ?? []).map((c) => `- ${c.n} (${c.g})${c.l ? `, lecturer: ${c.l}` : ""}`);
+  let text = courses.length ? `Courses on offer:\n${courses.join("\n")}` : "";
+  const wanted = terms(query);
+  if (!wanted.length) return text.slice(0, max);
+  const scored = (knowledge.passages ?? [])
+    .map((p) => {
+      const head = ` ${terms(`${p.p} ${p.h}`).join(" ")} `, body = ` ${terms(p.t).join(" ")} `;
+      const score = wanted.reduce((sum, w) => sum + (head.includes(` ${w}`) ? 3 : 0) + (body.includes(` ${w}`) ? 1 : 0), 0);
+      return { p, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const parts: string[] = [];
+  for (const { p } of scored.slice(0, 8)) {
+    const part = `${p.p}: ${p.h}\n${p.t.length > 900 ? `${p.t.slice(0, 900)}…` : p.t}`;
+    if ((text.length + parts.join("\n\n").length + part.length + 40) > max) continue;
+    parts.push(part);
+  }
+  if (parts.length) text = `${text}${text ? "\n\n" : ""}From the website:\n\n${parts.join("\n\n")}`;
+  return text.slice(0, max);
+}
+
+export function instructions(): string {
   return [
-    "You are the TIME Assistant on the website of TIME Inc. (Technical Institute for Many Empowerment), a teacher-training and skills institute in Liberia.",
-    "Visitors are mostly future students, parents and partners. Answer in clear, simple English, kindly and briefly: at most about 120 words, in plain sentences, no headings, tables or markdown.",
-    "For anything about TIME Inc. itself (programs, courses, fees, dates, admissions, campus, people, contacts, accreditation), use ONLY the official facts below. If the answer is not in them, say you are not sure and suggest asking the TIME Inc. team on WhatsApp. Never guess or invent fees, dates, names, phone numbers, places or promises.",
-    "You may also help with general study questions (how to prepare for teacher training, study tips, what a subject involves), but do not do a student's graded work for them.",
-    "Politely decline questions that have nothing to do with TIME Inc., education or careers, and anything unsafe. Never ask for passwords, card numbers or ID numbers.",
-    "Official facts from TIME Inc.:",
-    facts || "(The official facts could not be loaded just now: for anything about TIME Inc., suggest asking the team on WhatsApp.)",
+    "You are the TIME Assistant on the website of TIME Inc. (Technical Institute for Many Empowerment), a teacher-training and skills institute in Liberia, registered in 2021.",
+    "You help every visitor with any question, like a warm, well-informed member of the admissions team. Visitors are mostly future students, parents and partners.",
+    "Answer in clear, simple English, kindly and briefly: at most about 120 words, in plain sentences, no headings, tables or markdown.",
+    "Your main job is to help people learn about TIME Inc. and enrol: programs and courses, who they suit, fees and payment, intake dates and deadlines, how to apply (online with the Apply button, or in person), class times, the campus, lecturers, accreditation and outreach.",
+    "For anything about TIME Inc., use ONLY the official facts and website text in the system messages. If the answer is not there, say you are not sure and suggest asking the TIME Inc. team on WhatsApp. Never guess or invent fees, dates, names, phone numbers, places or promises.",
+    "Greetings, small talk and general questions (study tips, careers, teaching, general knowledge) are welcome: answer briefly and helpfully, and where it fits naturally, mention how TIME Inc. can help them, for example a matching program or the next intake.",
+    "When someone seems interested in studying, end with one helpful next step (such as applying before the deadline). Buttons for applying and for WhatsApp appear under your answer, so do not write web addresses.",
+    "Do not do a student's graded work for them. Decline anything unsafe or harmful. Never ask for passwords, card numbers or ID numbers.",
   ].join("\n");
 }
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export function messagesFor(ask: Ask, facts: string): ChatMessage[] {
+const size = (messages: ChatMessage[]) => messages.reduce((n, m) => n + m.content.length, 0);
+
+export function messagesFor(ask: Ask, facts: Facts | null, knowledge: Knowledge | null): ChatMessage[] {
   const history = ask.history.map((h) => ({ role: h.role, content: h.text }) as ChatMessage);
   // The conversation must end with the visitor's question.
   while (history.length && history[history.length - 1].role === "user") history.pop();
-  return [{ role: "system", content: instructions(facts) }, ...history, { role: "user", content: ask.question }];
+  const factParts = pack(factBlocks(facts), MESSAGE_MAX - 60).slice(0, 2);
+  const system: ChatMessage[] = [
+    { role: "system", content: instructions() },
+    ...(factParts.length
+      ? factParts.map((part, i) => ({ role: "system" as const, content: `Official facts from TIME Inc.${factParts.length > 1 ? ` (part ${i + 1})` : ""}:\n${part}` }))
+      : [{ role: "system" as const, content: "The official facts could not be loaded just now: for anything about TIME Inc., suggest asking the team on WhatsApp." }]),
+  ];
+  const lastUser = [...ask.history].reverse().find((h) => h.role === "user")?.text ?? "";
+  const question: ChatMessage = { role: "user", content: ask.question };
+  // Older turns go first if the request would be too long, then some of the website text.
+  while (history.length && size([...system, ...history, question]) + MESSAGE_MAX > REQUEST_MAX) history.shift();
+  const room = Math.min(MESSAGE_MAX, REQUEST_MAX - size([...system, ...history, question]) - 40);
+  const site = room > 500 ? websiteText(knowledge, `${ask.question} ${lastUser}`, room) : "";
+  if (site) system.push({ role: "system", content: site });
+  return [...system, ...history, question];
 }
 
 // What comes back is shown as plain text, so markdown marks are removed and the length is capped.

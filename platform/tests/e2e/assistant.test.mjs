@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
-import { URL_BASE, useApp } from "./helpers.mjs";
+import { ADMIN, as, DESK, person, signUp, URL_BASE, useApp } from "./helpers.mjs";
 
 const STAND_IN = 3112;
 const WEBSITE = "http://localhost:4000";
@@ -41,7 +41,7 @@ const standIn = createServer((req, res) => {
 before(() => new Promise((resolve) => standIn.listen(STAND_IN, resolve)));
 after(() => new Promise((resolve) => standIn.close(resolve)));
 
-useApp({
+const ctxApp = useApp({
   GRANDPA_API_KEY: "gpa_test_key",
   GRANDPA_API_URL: `http://localhost:${STAND_IN}/v1`,
   ASSISTANT_DATA_URL: `http://localhost:${STAND_IN}/data/`,
@@ -102,4 +102,38 @@ test("says 'busy' when Grandpa AI's credit is used up, and limits each visitor",
   assert.equal(received.length, before + 1);
   // Someone else can still ask.
   assert.equal((await ask({ question: "Where is the campus?" }, { ip: "41.86.7.8" })).status, 200);
+});
+
+test("staff get an assistant inside the platform that knows their work and drafts messages; students do not", async () => {
+  const admin = await as(ctxApp, ADMIN, DESK);
+  await admin.goto(`${URL_BASE}/dashboard`);
+  await admin.click(".sa-launch");
+  await admin.click('.sa-suggest button >> nth=0');
+  await admin.locator('.sa-msg.bot p:has-text("Evening classes depend on the program")').waitFor();
+  const sent = received.at(-1).body.messages;
+  assert.match(sent[0].content, /System administrator/);
+  assert.ok(sent.some((m) => m.content.startsWith("How TIME Learning works")), "the platform guide goes along");
+  assert.ok(sent.some((m) => /^What is waiting for this person right now:[\s\S]*Unread messages: 0/.test(m.content)), "and a summary of their work");
+  assert.ok(!JSON.stringify(sent).includes(ADMIN.email), "no email address is sent");
+
+  await admin.click('.sa-tool:has-text("Send as a message")');
+  await admin.waitForURL(/\/messages\/new\?body=/);
+  assert.match(await admin.inputValue("#body"), /Evening classes depend on the program/);
+
+  // When Grandpa AI cannot answer, the assistant says so kindly.
+  mode = "credit";
+  await admin.click(".sa-launch");
+  await admin.fill("#sa-input", "How do I reset a password?");
+  await admin.press("#sa-input", "Enter");
+  await admin.locator('.sa-error:has-text("try again in a few minutes")').waitFor();
+  mode = "ok";
+  assert.deepEqual(admin.problems, []);
+  await admin.context().close();
+
+  const student = await person(ctxApp);
+  await signUp(student, { name: "Sia Student", email: "sia@example.test", password: "student-password-9" });
+  await student.goto(`${URL_BASE}/dashboard`);
+  await student.locator("h1").waitFor();
+  assert.equal(await student.locator(".sa-launch").count(), 0);
+  await student.context().close();
 });

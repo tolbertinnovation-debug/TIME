@@ -6,6 +6,7 @@ import { Notices } from "@/components/notice";
 import { SaveForOffline } from "@/components/offline";
 import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { requireEnrolment } from "@/lib/class-access";
+import { chatUnread } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { canEvaluate } from "@/lib/evaluation";
@@ -17,7 +18,7 @@ export const metadata = { title: "Class" };
 
 export default async function LearnClass({ params, searchParams }: { params: Promise<{ classId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { classId } = await params;
-  const { enrolment, cls } = await requireEnrolment(classId);
+  const { user, enrolment, cls } = await requireEnrolment(classId);
   const [modules, progress, sessions, attendance, announcements, assessments, result, appeal, recordings] = await Promise.all([
     // Students only ever see published lessons.
     prisma.module.findMany({ where: { courseId: cls.courseId }, orderBy: { sort: "asc" }, include: { lessons: { where: { status: "PUBLISHED" }, orderBy: { sort: "asc" } } } }),
@@ -31,6 +32,11 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
     prisma.approvalRequest.findFirst({ where: { type: "GRADE_APPEAL", status: "PENDING", payload: { path: ["enrolmentId"], equals: enrolment.id } } }),
     prisma.classSession.findMany({ where: { classId, recordingUrl: { not: null } }, orderBy: { startsAt: "desc" }, take: 20 }),
   ]);
+  // The class's lecturers and facilitators, for "Message your lecturer".
+  const staff = await prisma.classStaff.findMany({ where: { classId, user: { status: "ACTIVE" } }, orderBy: { role: "asc" }, select: { userId: true, role: true } });
+  const lecturers = staff.filter((s) => s.role === "LECTURER");
+  const chatOpen = enrolment.status === "ACTIVE";
+  const chatNew = chatOpen ? (await chatUnread(user.id, [classId])).get(classId) ?? 0 : 0;
   const done = new Set(progress.map((p) => p.lessonId));
   const lessons = modules.flatMap((m) => m.lessons);
   const summary = summarise(lessons, done);
@@ -45,6 +51,12 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
             <p className="hero-date"><Icon name="book" size={16} />{cls.intake.name}</p>
             <h1>{cls.course.title}</h1>
             <p>{TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+            {(chatOpen || lecturers.length > 0) && (
+              <p className="hero-actions">
+                {chatOpen && <Link className="btn light-solid sm" href={`/classroom/${classId}`}><Icon name="users" size={16} />Class chat{chatNew > 0 && <span className="count">{chatNew > 99 ? "99+" : chatNew}<span className="skip"> new</span></span>}</Link>}
+                {lecturers.length > 0 && <Link className="btn light sm" href={`/messages/new?${lecturers.map((l) => `to=${l.userId}`).join("&")}`}><Icon name="chat" size={16} />Message your lecturer</Link>}
+              </p>
+            )}
           </div>
         </header>
         <Notices params={await searchParams} />

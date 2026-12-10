@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/db";
 import {
   DATA_URL,
-  GRANDPA_URL,
   LIMITS,
+  STAFF_PREFIX,
   allowedOrigin,
+  askGrandpa,
   askSchema,
-  cleanAnswer,
   clientIp,
   messagesFor,
   visitorCode,
@@ -75,7 +75,8 @@ export async function POST(request: Request) {
   const [recent, today, everyone] = await Promise.all([
     prisma.assistantQuestion.count({ where: { visitor, createdAt: { gte: new Date(now - 10 * MINUTE) } } }),
     prisma.assistantQuestion.count({ where: { visitor, createdAt: { gte: new Date(now - 1440 * MINUTE) } } }),
-    prisma.assistantQuestion.count({ where: { createdAt: { gte: new Date(now - 1440 * MINUTE) } } }),
+    // Staff questions inside the platform have their own limits and do not use up the website's share.
+    prisma.assistantQuestion.count({ where: { createdAt: { gte: new Date(now - 1440 * MINUTE) }, NOT: { visitor: { startsWith: STAFF_PREFIX } } } }),
   ]);
   if (recent >= LIMITS.perTenMinutes || today >= LIMITS.perDay || everyone >= LIMITS.websitePerDay) {
     return reply(origin, 429, { reason: "busy" });
@@ -84,34 +85,9 @@ export async function POST(request: Request) {
   // Old rows are only needed for the limits above.
   await prisma.assistantQuestion.deleteMany({ where: { createdAt: { lt: new Date(now - 2 * 1440 * MINUTE) } } });
 
-  try {
-    const res = await fetch(`${process.env.GRANDPA_API_URL || GRANDPA_URL}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "grandpa-ai",
-        messages: messagesFor(
-          parsed.data,
-          await websiteData<Facts>("assistant.json"),
-          await websiteData<Knowledge>("assistant-knowledge.json"),
-        ),
-        max_tokens: 400,
-        temperature: 0.3,
-        grandpa: { persona: "general", language: "english" },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      // The error code (never the key) goes to the server log, to tell "credit used up" from an outage.
-      console.error("Grandpa AI:", res.status, data?.error?.code ?? "");
-      return reply(origin, 502, { reason: res.status === 429 ? "busy" : "unavailable" });
-    }
-    const answer = cleanAnswer(data?.choices?.[0]?.message?.content);
-    if (!answer) return reply(origin, 502, { reason: "unavailable" });
-    return reply(origin, 200, { answer });
-  } catch (error) {
-    console.error("Grandpa AI:", error instanceof Error ? error.name : "error");
-    return reply(origin, 502, { reason: "unavailable" });
-  }
+  const result = await askGrandpa(
+    messagesFor(parsed.data, await websiteData<Facts>("assistant.json"), await websiteData<Knowledge>("assistant-knowledge.json")),
+  );
+  if ("answer" in result) return reply(origin, 200, { answer: result.answer });
+  return reply(origin, 502, { reason: result.reason === "busy" ? "busy" : "unavailable" });
 }

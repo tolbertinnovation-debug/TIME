@@ -69,6 +69,10 @@ model User {
   supportMessages  SupportMessage[]
   sessionsCreated  ClassSession[]
   announcements    Announcement[]
+  conversations    ConversationMember[]
+  messagesSent     ConversationMessage[]
+  classChat        ClassChatMessage[]
+  classChatReads   ClassChatRead[]
 
   @@map("user")
 }
@@ -233,6 +237,10 @@ model CourseClass {
   assessments   Assessment[]
   posts         Post[]
   evaluations   CourseEvaluation[]
+  chat          ClassChatMessage[]
+  chatReads     ClassChatRead[]
+  // While locked, only the class's staff can write in the class chat (for example during an exam).
+  chatLocked    Boolean            @default(false)
 
   @@unique([courseId, intakeId, track])
   @@index([intakeId])
@@ -848,4 +856,85 @@ model AssistantQuestion {
   @@index([visitor, createdAt])
   @@index([createdAt])
   @@map("assistant_question")
+}
+
+// ---- Messages: private conversations between people on the platform ----
+
+model Conversation {
+  id          String                @id @default(cuid())
+  // A group conversation's name. A conversation between two people has none.
+  title       String?
+  // For a conversation between exactly two people: their two ids in order, so they always share one.
+  directKey   String?               @unique
+  createdAt   DateTime              @default(now())
+  // When the latest message was sent, for ordering the inbox.
+  lastAt      DateTime              @default(now())
+  members     ConversationMember[]
+  messages    ConversationMessage[]
+
+  @@map("conversation")
+}
+
+model ConversationMember {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Messages from others this person has not opened yet.
+  unread         Int          @default(0)
+
+  @@id([conversationId, userId])
+  @@index([userId, unread])
+  @@map("conversation_member")
+}
+
+model ConversationMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String?
+  author         User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body           String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("conversation_message")
+}
+
+// ---- Class chat: one chat room per class, for its students and staff ----
+
+model ClassChatMessage {
+  id        String             @id @default(cuid())
+  classId   String
+  class     CourseClass        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  // The message this one answers, shown as a short quote above it.
+  replyToId String?
+  replyTo   ClassChatMessage?  @relation("chatReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ClassChatMessage[] @relation("chatReplies")
+  // Set by the lecturer: shown at the top of the room.
+  pinnedAt  DateTime?
+  // Removed by its author or the lecturer. The text is kept for the record but no longer shown.
+  hiddenAt  DateTime?
+  createdAt DateTime           @default(now())
+  // Changes when a message is pinned or removed, so open rooms pick up the change.
+  updatedAt DateTime           @updatedAt
+
+  @@index([classId, createdAt])
+  @@index([classId, updatedAt])
+  @@map("class_chat_message")
+}
+
+model ClassChatRead {
+  classId    String
+  class      CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_chat_read")
 }

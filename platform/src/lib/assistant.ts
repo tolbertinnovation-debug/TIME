@@ -11,6 +11,9 @@ export const GRANDPA_URL = "https://libgrandpaai.com/v1";
 
 // How much one visitor (and the whole website) may ask, so a busy day or a misuse cannot run up the bill.
 export const LIMITS = { perTenMinutes: 6, perDay: 25, websitePerDay: 400 };
+// Staff using the assistant inside the platform are counted separately, by account.
+export const STAFF_LIMITS = { perTenMinutes: 20, perDay: 120 };
+export const STAFF_PREFIX = "staff:";
 
 export const askSchema = z.object({
   question: z.string().trim().min(2).max(300),
@@ -145,7 +148,7 @@ export function messagesFor(ask: Ask, facts: Facts | null, knowledge: Knowledge 
 }
 
 // What comes back is shown as plain text, so markdown marks are removed and the length is capped.
-export function cleanAnswer(text: unknown): string | null {
+export function cleanAnswer(text: unknown, max = 1500): string | null {
   if (typeof text !== "string") return null;
   const clean = text
     .replace(/\r/g, "")
@@ -156,5 +159,32 @@ export function cleanAnswer(text: unknown): string | null {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (!clean) return null;
-  return clean.length > 1500 ? `${clean.slice(0, 1497).trimEnd()}…` : clean;
+  return clean.length > max ? `${clean.slice(0, max - 3).trimEnd()}…` : clean;
+}
+
+export type GrandpaResult = { answer: string } | { reason: "off" | "busy" | "unavailable" };
+
+// One call to Grandpa AI. The key is read on the server and never leaves it.
+export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, maxChars = 1500 } = {}): Promise<GrandpaResult> {
+  const key = process.env.GRANDPA_API_KEY;
+  if (!key) return { reason: "off" };
+  try {
+    const res = await fetch(`${process.env.GRANDPA_API_URL || GRANDPA_URL}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "grandpa-ai", messages, max_tokens: maxTokens, temperature: 0.3, grandpa: { persona: "general", language: "english" } }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      // The error code (never the key) goes to the server log, to tell "credit used up" from an outage.
+      console.error("Grandpa AI:", res.status, data?.error?.code ?? "");
+      return { reason: res.status === 429 ? "busy" : "unavailable" };
+    }
+    const answer = cleanAnswer(data?.choices?.[0]?.message?.content, maxChars);
+    return answer ? { answer } : { reason: "unavailable" };
+  } catch (error) {
+    console.error("Grandpa AI:", error instanceof Error ? error.name : "error");
+    return { reason: "unavailable" };
+  }
 }

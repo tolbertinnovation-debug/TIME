@@ -83,3 +83,5 @@ The chat on the public website answers from TIME's approved answers first. Quest
 3. Redeploy (**Deployments**, the latest one, **Redeploy**). The chat uses Grandpa AI from then on.
 
 Without the key, or when Grandpa AI is busy or its credit is used up, the chat offers WhatsApp as before. Each visitor may ask 6 questions in 10 minutes and 25 a day, and the whole website 400 a day (`LIMITS` in `src/lib/assistant.ts`). Check the key's credit on the Grandpa AI developer page.
+
+The same key also switches on the **staff assistant** inside the platform (the **Assistant** button for lecturers, facilitators and office staff; students do not see it). Each staff member may ask 20 questions in 10 minutes and 120 a day (`STAFF_LIMITS`), counted apart from the website's allowance. Without the key the button is hidden.

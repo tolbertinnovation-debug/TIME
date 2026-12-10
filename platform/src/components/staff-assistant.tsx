@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { askStaffAssistant, type AssistantReply } from "@/app/assistant-actions";
+import { Icon } from "@/components/icons";
+
+type Turn = { role: "user" | "assistant"; text: string; error?: boolean };
+
+const PROBLEM: Record<Exclude<AssistantReply, { answer: string }>["reason"], string> = {
+  off: "The assistant is not switched on yet. Please ask a system administrator.",
+  busy: "You have asked a lot in a short time, or the assistant is busy. Please try again in a few minutes.",
+  unavailable: "The assistant could not answer just now. Please try again in a moment.",
+  invalid: "Please make your question a little shorter and try again.",
+  "signed-out": "Your session has ended. Please sign in again.",
+};
+
+// What the waiting bubble says as the wait grows.
+const WAITING = [[0, "Thinking…"], [5000, "Looking at your work…"], [12000, "Writing your answer…"], [22000, "Almost there…"]] as const;
+
+function Waiting() {
+  const [text, setText] = useState<string>(WAITING[0][1]);
+  useEffect(() => {
+    const timers = WAITING.slice(1).map(([at, t]) => setTimeout(() => setText(t), at));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="sa-msg sa-wait" role="status">
+      <span className="chat-dots" aria-hidden="true"><span /><span /><span /></span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function Answer({ text, onSend }: { text: string; onSend: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* copying is not allowed here */ }
+  };
+  return (
+    <div className="sa-msg bot">
+      <p>{text}</p>
+      <div className="sa-tools">
+        <button type="button" className="sa-tool" onClick={copy}><Icon name="copy" size={15} />{copied ? "Copied" : "Copy"}</button>
+        <Link className="sa-tool" href={`/messages/new?body=${encodeURIComponent(text)}`} onClick={onSend}><Icon name="send" size={15} />Send as a message</Link>
+      </div>
+    </div>
+  );
+}
+
+export function StaffAssistant({ firstName, suggestions }: { firstName: string; suggestions: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" }); }, [turns, busy]);
+
+  const close = () => { setOpen(false); launcher.current?.focus(); };
+
+  async function ask(question: string) {
+    const q = question.trim();
+    if (q.length < 2 || busy) return;
+    const history = turns.filter((t) => !t.error).slice(-8).map(({ role, text }) => ({ role, text: text.slice(0, 2000) }));
+    setTurns((list) => [...list, { role: "user", text: q }]);
+    setDraft("");
+    setBusy(true);
+    try {
+      const reply = await askStaffAssistant({ question: q.slice(0, 1500), history });
+      setTurns((list) => [...list, "answer" in reply ? { role: "assistant", text: reply.answer } : { role: "assistant", text: PROBLEM[reply.reason], error: true }]);
+    } catch {
+      setTurns((list) => [...list, { role: "assistant", text: PROBLEM.unavailable, error: true }]);
+    } finally {
+      setBusy(false);
+      input.current?.focus();
+    }
+  }
+
+  return (
+    <div className="sa no-print">
+      {open && (
+        <section className="sa-panel" id="staff-assistant" role="dialog" aria-modal="false" aria-labelledby="sa-title" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+          <header className="sa-head">
+            <span className="sa-badge" aria-hidden="true"><Icon name="spark" size={20} /></span>
+            <div>
+              <h2 id="sa-title">TIME Assistant</h2>
+              <p>For staff · answers by Grandpa AI</p>
+            </div>
+            {turns.length > 0 && <button type="button" className="sa-icon" onClick={() => setTurns([])} disabled={busy}>New chat</button>}
+            <button type="button" className="sa-icon" onClick={close} aria-label="Close the assistant"><Icon name="close" size={18} /></button>
+          </header>
+          <div className="sa-log" ref={log} role="log" aria-live="polite">
+            <div className="sa-msg bot">
+              <p>Hello {firstName}. I can tell you what is waiting for you, explain how to do things on TIME Learning, and write messages, announcements, reminders and quiz questions for you.</p>
+            </div>
+            {turns.length === 0 && suggestions.length > 0 && (
+              <div className="sa-suggest" aria-label="Suggestions">
+                {suggestions.map((s) => <button type="button" key={s} onClick={() => ask(s)}>{s}</button>)}
+              </div>
+            )}
+            {turns.map((t, i) => t.role === "user"
+              ? <div className="sa-msg me" key={i}><p>{t.text}</p></div>
+              : t.error ? <div className="sa-msg bot sa-error" key={i}><p>{t.text}</p></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
+            {busy && <Waiting />}
+          </div>
+          <form className="sa-form" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+            <label className="skip" htmlFor="sa-input">Ask the assistant</label>
+            <textarea id="sa-input" ref={input} rows={2} maxLength={1500} value={draft} placeholder="Ask anything, or say what to write…"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(draft); } }} />
+            <button className="btn" type="submit" disabled={busy || draft.trim().length < 2} aria-label="Send"><Icon name="send" size={18} /></button>
+          </form>
+          <p className="sa-note">Answers can be wrong: check before you send. Do not type passwords or students&apos; private details.</p>
+        </section>
+      )}
+      <button type="button" ref={launcher} className="sa-launch" aria-expanded={open} aria-controls="staff-assistant" onClick={() => (open ? close() : setOpen(true))}>
+        <Icon name={open ? "close" : "spark"} size={20} /><span>{open ? "Close" : "Assistant"}</span>
+      </button>
+    </div>
+  );
+}

@@ -23,7 +23,7 @@ This notice explains what the Technical Institute for Many Empowerment (TIME) In
 | **Assessment:** your answers and work handed in, marks, feedback, results and any appeal | You and your lecturer |
 | **Fees:** what you were charged, payments you reported with their amount, method and reference, receipts, any request for more time to pay, and any refund with its reason and reference | You and the Finance Office |
 | **Certificates:** the certificate issued to you, its number and date, and whether it has been revoked | TIME |
-| **Messages:** your posts in class discussions, your requests to the help desk and the replies | You and TIME staff |
+| **Messages:** your posts in class discussions, your requests to the help desk and the replies, and private messages you send or receive in **Messages** (only the people in a conversation can read it) | You, TIME staff and the people you write to |
 | **Course evaluations:** your ratings and comments about a course. These are stored without your name or any link to you; TIME records only that you handed one in | You |
 | **Sponsorship:** who sponsors you, and whether and when you agreed to share your progress | The Registrar and you |
 | **Activity record:** what you did on the platform and when, for example signing in, handing in work or reporting a payment | Recorded automatically |
@@ -74,6 +74,7 @@ This means your information is stored on computers outside Liberia.
 - **Lesson videos** are played from YouTube in its privacy mode. Nothing is loaded from YouTube until you press play; once you do, YouTube (Google) receives your internet address and what is watched, as with any YouTube video.
 - **Live classes** take place on the service your lecturer chooses (for example Google Meet or Zoom). Joining one is governed by that service's own privacy terms.
 - **The website chat** (TIME Assistant) sends questions our published information does not cover to **Grandpa AI** (Tolbert Innovation Hub, Monrovia) through this platform, with the last few chat messages. We do not keep the questions or answers; we keep only a one-way code made from the visitor's network address and the time, for two days, to share the daily allowance fairly.
+- **The staff assistant** inside the platform (for TIME staff only) sends a staff member's question, their last few messages with it, and a summary of their own work to **Grandpa AI**: class names, counts (for example how much work is waiting to be marked) and session dates. It never sends students' names, contact details, marks, payments or messages. Staff are asked not to type students' private details into it. We do not keep the questions or answers.
 - If you install the platform on your phone, or use **Save lessons for offline**, copies of your class and lesson pages are kept on that phone so you can read them with no connection. They are removed when you sign out. On a shared phone, always sign out.
 
 ## 6. How we protect it
@@ -92,7 +93,7 @@ No system is perfectly secure. If your information is exposed in a way that coul
 |---|---|
 | Academic record: enrolment, results, certificates | [Permanently, so that your certificate can always be verified] |
 | Fee and payment records | [7 years] after the payment |
-| Work handed in, discussion posts and help requests | [2 years] after the class ends |
+| Work handed in, discussion posts, help requests and private messages | [2 years] after the class ends |
 | Activity record and sign-in details | [3 years] |
 | An account that never enrolled in a class | [2 years] after the last sign-in |
 

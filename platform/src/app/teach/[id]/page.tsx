@@ -50,7 +50,10 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
       </div>
 
       <section className="stack" aria-labelledby="roster-h">
-        <h2 id="roster-h">Students ({enrolments.length})</h2>
+        <div className="row between">
+          <h2 id="roster-h">Students ({enrolments.length})</h2>
+          {enrolments.length > 0 && <Link className="btn ghost sm" href={`/messages/new?group=class:${id}`}><Icon name="chat" size={16} />Message the whole class</Link>}
+        </div>
         {enrolments.length > 0 && (flagged > 0
           ? <p className="notice info" role="status">{flagged} {flagged === 1 ? "student needs" : "students need"} your attention. The last column says why.</p>
           : <p className="small muted">No student is flagged for low attendance, falling behind on lessons or missed work.</p>)}
@@ -62,7 +65,7 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
               const att = attendancePercent(e.attendance.map((a) => a.status));
               return (
                 <tr key={e.id}>
-                  <td>{e.user.name}</td>
+                  <td><span className="name-cell">{e.user.name}<Link className="small" href={`/messages/new?to=${e.userId}`} aria-label={`Message ${e.user.name}`}>Message</Link></span></td>
                   <td className="nowrap">{e.user.studentNumber ?? "—"}</td>
                   <td className="nowrap">{e.user.phone ?? "—"}</td>
                   <td className="nowrap">{p.onlineDone} of {p.onlineTotal}</td>

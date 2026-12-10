@@ -31,6 +31,9 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
     prisma.approvalRequest.findFirst({ where: { type: "GRADE_APPEAL", status: "PENDING", payload: { path: ["enrolmentId"], equals: enrolment.id } } }),
     prisma.classSession.findMany({ where: { classId, recordingUrl: { not: null } }, orderBy: { startsAt: "desc" }, take: 20 }),
   ]);
+  // The class's lecturers and facilitators, for "Message your lecturer".
+  const staff = await prisma.classStaff.findMany({ where: { classId, user: { status: "ACTIVE" } }, orderBy: { role: "asc" }, select: { userId: true, role: true } });
+  const lecturers = staff.filter((s) => s.role === "LECTURER");
   const done = new Set(progress.map((p) => p.lessonId));
   const lessons = modules.flatMap((m) => m.lessons);
   const summary = summarise(lessons, done);
@@ -45,6 +48,11 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
             <p className="hero-date"><Icon name="book" size={16} />{cls.intake.name}</p>
             <h1>{cls.course.title}</h1>
             <p>{TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+            {lecturers.length > 0 && (
+              <p className="hero-actions">
+                <Link className="btn light sm" href={`/messages/new?${lecturers.map((l) => `to=${l.userId}`).join("&")}`}><Icon name="chat" size={16} />Message your lecturer</Link>
+              </p>
+            )}
           </div>
         </header>
         <Notices params={await searchParams} />

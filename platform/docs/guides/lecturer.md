@@ -79,6 +79,11 @@ The **Students** list on your class page has a **Needs attention** column. A stu
 
 Nobody is flagged in the first week of a class. Contact a flagged student early: a phone call in week two is worth more than a warning in week ten.
 
+## Messages and the assistant
+
+- On a class's **Students** tab, **Message the whole class** writes to every student at once (each gets a private copy and replies only to you), and **Message** beside a name writes to one student.
+- The **Assistant** button (bottom right) can write a reminder, an announcement or quiz questions for your course, and tells you what is waiting: work to mark, open assessments and coming sessions. Check what it writes before you send it.
+
 ## Good practice
 
 - Sign off practical work and take attendance on the day. Both count towards a sponsor's report and the student's standing.

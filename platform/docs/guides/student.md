@@ -58,3 +58,4 @@ When the class has ended or your result is published, your class page asks you t
 - **Withdraw or defer:** on **My classes**, open **Ask to withdraw or defer**. The registrar decides.
 - **Sponsored students:** your sponsor receives a summary of your progress only if you choose **I agree to share my progress**. You can withdraw this at any time. Your individual work, feedback, messages and fees are never shared.
 - **Help:** choose **Help**, pick what it is about and write your question.
+- **Messages:** write privately to your lecturer (open your class and choose **Message your lecturer**), your facilitator, or the registrar and finance offices. Replies appear under **Messages**, with a red number when something is unread.

@@ -3,6 +3,7 @@ import { realEmail } from "@/lib/phone";
 import { StudentHome, TeachingHome } from "@/components/home";
 import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
+import { unreadMessageCount } from "@/lib/messages";
 import { prisma } from "@/lib/db";
 import { formatUsd, WARN_DAYS } from "@/lib/fees";
 import { feeStatuses } from "@/lib/fees-data";
@@ -32,6 +33,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     teaches ? prisma.classStaff.count({ where: { userId: user.id } }) : Promise.resolve(0),
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
   ]);
+  const unreadMessages = await unreadMessageCount(user.id);
   // Warn a student whose balance is due soon, or whose access is paused.
   const mine = can(user.role, "classes.apply") ? await prisma.enrolment.findMany({ where: { userId: user.id, status: "ACTIVE" }, select: { id: true } }) : [];
   const fees = [...(await feeStatuses(mine.map((e) => e.id))).values()];
@@ -55,6 +57,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Notices params={params} />
         {paused.length > 0 && <p className="notice error" role="alert">You owe {formatUsd(paused.reduce((n, f) => n + f.balanceCents, 0))} and cannot open {paused.length === 1 ? "a class" : "some classes"} yet. <Link href="/fees">See your fees</Link>.</p>}
         {dueSoon.map((f, i) => <p className="notice info" role="status" key={i}>Your balance of {formatUsd(f.balanceCents)} is due in {f.daysLeft} {f.daysLeft === 1 ? "day" : "days"}. <Link href="/fees">Pay and tell Finance</Link>.</p>)}
+        {unreadMessages > 0 && <p className="notice info" role="status">You have {unreadMessages} unread {unreadMessages === 1 ? "message" : "messages"}. <Link href="/messages">Open Messages</Link>.</p>}
         {unread > 0 && <p className="notice info" role="status">You have {unread} unread {unread === 1 ? "notification" : "notifications"}. <Link href="/notifications">Read {unread === 1 ? "it" : "them"}</Link>.</p>}
         {myRequest && <p className="notice info" role="status">Your staff access request is waiting for an administrator's decision.</p>}
       </div>

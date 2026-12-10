@@ -9,6 +9,10 @@ import { NavLink } from "@/components/nav-link";
 import { OfflineSupport } from "@/components/offline";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
+import { isStaff } from "@/lib/message-rules";
+import { unreadMessageCount } from "@/lib/messages";
+import { SUGGESTIONS } from "@/lib/staff-assistant";
+import { StaffAssistant } from "@/components/staff-assistant";
 import { getCurrentUser } from "@/lib/session";
 
 const body = localFont({ src: "../fonts/dm-sans-latin.woff2", weight: "400 700", variable: "--font-body", display: "swap" });
@@ -34,7 +38,9 @@ function initials(name: string) {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  const unread = user ? await prisma.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
+  const [unread, unreadMessages] = user
+    ? await Promise.all([prisma.notification.count({ where: { userId: user.id, readAt: null } }), unreadMessageCount(user.id)])
+    : [0, 0];
   return (
     <html lang="en" className={`${body.variable} ${display.variable} ${blackletter.variable}`}>
       <body>
@@ -77,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <NavLink href="/catalogue"><Icon name="grid" />Programs</NavLink>
                 {can(user.role, "admin.area") && <NavLink href="/admin"><Icon name="shield" />Administration</NavLink>}
                 <NavLink href="/help"><Icon name="help" />Help</NavLink>
+                <NavLink href="/messages"><Icon name="chat" />Messages{unreadMessages > 0 ? <span className="count">{unreadMessages}<span className="skip"> unread</span></span> : null}</NavLink>
                 <NavLink href="/notifications"><Icon name="bell" />Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
               </nav>
             </div>
@@ -100,6 +107,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
           <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span></div>
         </footer>
+        {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} />}
       </body>
     </html>
   );

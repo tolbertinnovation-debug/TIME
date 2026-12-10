@@ -1,15 +1,16 @@
 import { prisma } from "@/lib/db";
 import {
-  FACTS_URL,
+  DATA_URL,
   GRANDPA_URL,
   LIMITS,
   allowedOrigin,
   askSchema,
   cleanAnswer,
   clientIp,
-  factsText,
   messagesFor,
   visitorCode,
+  type Facts,
+  type Knowledge,
 } from "@/lib/assistant";
 
 export const dynamic = "force-dynamic";
@@ -33,19 +34,22 @@ function reply(origin: string | null, status: number, body: Record<string, unkno
   return Response.json(body, { status, headers: headersFor(origin) });
 }
 
-// The approved answers change rarely; they are read from the website at most once an hour.
-let factsCache: { text: string; at: number } | null = null;
-async function officialFacts(): Promise<string> {
-  if (factsCache && Date.now() - factsCache.at < 60 * MINUTE) return factsCache.text;
+// The approved answers and the website text change rarely; they are read from the website at most once
+// an hour. If a read fails, the last good copy is used; with none, the instructions send TIME Inc.
+// questions to WhatsApp.
+const cache = new Map<string, { data: unknown; at: number }>();
+async function websiteData<T>(file: string): Promise<T | null> {
+  const hit = cache.get(file);
+  if (hit && Date.now() - hit.at < 60 * MINUTE) return hit.data as T;
   try {
-    const res = await fetch(process.env.ASSISTANT_FACTS_URL || FACTS_URL, { signal: AbortSignal.timeout(5000), cache: "no-store" });
+    const res = await fetch(`${process.env.ASSISTANT_DATA_URL || DATA_URL}${file}`, { signal: AbortSignal.timeout(5000), cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
-    factsCache = { text: factsText(await res.json()), at: Date.now() };
+    const data = await res.json();
+    cache.set(file, { data, at: Date.now() });
+    return data as T;
   } catch {
-    // Keep using the last good copy; with none, the instructions send TIME Inc. questions to WhatsApp.
-    if (!factsCache) return "";
+    return (hit?.data as T) ?? null;
   }
-  return factsCache!.text;
 }
 
 export function OPTIONS(request: Request) {
@@ -86,7 +90,11 @@ export async function POST(request: Request) {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "grandpa-ai",
-        messages: messagesFor(parsed.data, await officialFacts()),
+        messages: messagesFor(
+          parsed.data,
+          await websiteData<Facts>("assistant.json"),
+          await websiteData<Knowledge>("assistant-knowledge.json"),
+        ),
         max_tokens: 400,
         temperature: 0.3,
         grandpa: { persona: "general", language: "english" },

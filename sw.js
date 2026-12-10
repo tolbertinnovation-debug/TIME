@@ -1,6 +1,6 @@
 // Service worker: lets visitors on slow or patchy connections reopen pages they have
 // already visited, and shows a helpful offline page otherwise.
-const VERSION = "2026-12-10-2";
+const VERSION = "2026-12-10-3";
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const IMAGES = "images-v1";
@@ -8,8 +8,8 @@ const MAX_IMAGES = 80;
 
 const CORE = [
   "./", "index.html", "programs.html", "admissions.html", "contact.html", "faq.html", "offline.html",
-  "assets/css/style.css?v=20261210", "assets/css/pages.css?v=20261210b", "assets/js/main.js?v=20261111",
-  "assets/js/assistant.js?v=20261210", "data/assistant.json",
+  "assets/css/style.css?v=20261210", "assets/css/pages.css?v=20261210c", "assets/js/main.js?v=20261111",
+  "assets/js/assistant.js?v=20261210b", "data/assistant.json",
   "assets/fonts/dm-sans-latin.woff2", "assets/fonts/manrope-latin.woff2", "assets/img/time-logo-128.png",
 ];
 

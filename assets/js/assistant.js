@@ -10,7 +10,10 @@
 
   var WHATSAPP = "https://wa.me/231888901848";
   var AI_URL = "https://time-learning.vercel.app/api/assistant";
-  var AI_FOR = ["fallback", "not-listed"];
+  // Approved answers (fees, dates, courses...) are shown at once. Everything else, including answers
+  // pieced together from website text, is written by Grandpa AI from the same information.
+  var AI_FOR = ["fallback", "not-listed", "site"];
+  var APPLY = { label: "How to apply", href: "admissions.html#apply" };
   var AI_WAIT = 30000;
   var STORE = "time-assistant";
   var MAX_SAVED = 40;
@@ -22,7 +25,7 @@
   var COURSE_INTENTS = ["programs", "professional", "diploma", "skills", "lecturers"];
   var COURSE_WORDS = /\b(course|teach|offer|study|class|learn|program|training|diploma|certificate|lecturer)/;
 
-  var data = null, know = null, knowReady = null, panel, log, input, launcher, history = [];
+  var data = null, know = null, knowReady = null, panel, log, input, sendBtn, launcher, history = [], busy = false;
 
   function fold(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function stem(w) {
@@ -303,19 +306,34 @@
       .then(function (a) { clearTimeout(timer); return a; });
   }
 
+  // "Typing" bubble: moving dots and a short line that changes if the answer takes a while.
   function thinking() {
-    var box = el("div", "chat-msg bot chat-thinking");
+    var box = el("div", "chat-msg chat-thinking");
     box.setAttribute("role", "status");
-    box.appendChild(el("span", "sr-only", "The assistant is thinking"));
-    for (var i = 0; i < 3; i++) box.appendChild(el("span", "chat-dot"));
+    var dots = el("span", "chat-dots");
+    dots.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 3; i++) dots.appendChild(el("span", "chat-dot"));
+    var label = el("span", "chat-thinking-text", "TIME Assistant is typing…");
+    box.appendChild(dots);
+    box.appendChild(label);
     log.appendChild(box);
     log.scrollTop = log.scrollHeight;
-    return box;
+    var steps = [[5000, "Looking through our information…"], [12000, "Still working on your answer…"], [20000, "Almost there, thank you for waiting…"]];
+    var timers = steps.map(function (s) { return setTimeout(function () { label.textContent = s[1]; }, s[0]); });
+    return { remove: function () { timers.forEach(clearTimeout); box.remove(); } };
+  }
+
+  function setBusy(on) {
+    busy = on;
+    if (!sendBtn) return;
+    sendBtn.disabled = on;
+    sendBtn.textContent = on ? "Wait…" : "Send";
+    panel.setAttribute("aria-busy", on ? "true" : "false");
   }
 
   function ask(question) {
     question = question.trim().slice(0, 300);
-    if (!question) return;
+    if (!question || busy) return;
     add({ who: "user", text: question });
     // The website text may still be downloading; answer once it is ready (or has failed).
     return knowReady.then(function () {
@@ -324,15 +342,19 @@
         add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links });
         return;
       }
-      // Not in the approved answers or on the website: ask Grandpa AI, and keep a person one tap away.
+      // Not an approved answer: ask Grandpa AI, and keep the website's own answer (or WhatsApp) as the backup.
       var dots = thinking();
+      setBusy(true);
       return askAI(question).then(function (text) {
         dots.remove();
+        setBusy(false);
         if (!text) { add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links }); return; }
+        // The pages the website answer pointed to, then how to apply, then a person.
+        var pages = (reply.links || []).filter(function (l) { return !l.live && /\.html/.test(l.href) && !/contact\.html/.test(l.href); }).slice(0, 1);
         add({
           who: "bot", ai: true,
           lines: text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean),
-          links: [{ label: "Ask a person on WhatsApp", href: whatsapp(question), live: true }]
+          links: pages.concat([APPLY, { label: "Ask a person on WhatsApp", href: whatsapp(question), live: true }])
         });
       });
     });
@@ -383,9 +405,11 @@
     input.placeholder = "Type your question…";
     var send = el("button", "chat-send", "Send");
     send.type = "submit";
+    sendBtn = send;
     form.appendChild(label); form.appendChild(input); form.appendChild(send);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (busy) return;
       ask(input.value);
       input.value = "";
       input.focus();

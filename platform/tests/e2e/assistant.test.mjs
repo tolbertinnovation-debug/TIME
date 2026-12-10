@@ -1,6 +1,7 @@
 // The website chat's link to Grandpa AI: a stand-in Grandpa AI and website run on this machine, so
 // the test checks what the portal sends and how it answers without calling the real service.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { URL_BASE, useApp } from "./helpers.mjs";
@@ -15,12 +16,19 @@ const standIn = createServer((req, res) => {
   req.on("data", (c) => (body += c));
   req.on("end", () => {
     res.setHeader("Content-Type", "application/json");
-    if (req.url === "/data/assistant.json") {
-      res.end(JSON.stringify({ intents: [{ id: "fees", answer: ["Fees:", "The application fee is US$15."] }] }));
+    // The website's real approved answers and text.
+    if (req.url === "/data/assistant.json" || req.url === "/data/assistant-knowledge.json") {
+      res.end(readFileSync(new URL(`../../..${req.url}`, import.meta.url)));
       return;
     }
     if (req.url === "/v1/chat/completions" && req.method === "POST") {
-      received.push({ auth: req.headers.authorization, body: JSON.parse(body) });
+      const parsed = JSON.parse(body);
+      received.push({ auth: req.headers.authorization, body: parsed });
+      // Grandpa AI's own limits: 8,000 characters a message, 24,000 a request.
+      const sizes = parsed.messages.map((m) => m.content.length);
+      if (Math.max(...sizes) > 8000 || sizes.reduce((a, b) => a + b, 0) > 24000) {
+        res.statusCode = 400; res.end(JSON.stringify({ error: { message: "Too long", type: "x", code: "message_too_long" } })); return;
+      }
       if (mode === "credit") { res.statusCode = 429; res.end(JSON.stringify({ error: { message: "Buy more", type: "x", code: "credit_used_up" } })); return; }
       res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "**Yes.** Evening classes depend on the program; ask us on WhatsApp." } }] }));
       return;
@@ -36,7 +44,7 @@ after(() => new Promise((resolve) => standIn.close(resolve)));
 useApp({
   GRANDPA_API_KEY: "gpa_test_key",
   GRANDPA_API_URL: `http://localhost:${STAND_IN}/v1`,
-  ASSISTANT_FACTS_URL: `http://localhost:${STAND_IN}/data/assistant.json`,
+  ASSISTANT_DATA_URL: `http://localhost:${STAND_IN}/data/`,
   ASSISTANT_ALLOW_LOCAL: "1",
 });
 
@@ -62,9 +70,10 @@ test("answers the website's question through Grandpa AI, with TIME Inc.'s facts 
   const sent = received.at(-1);
   assert.equal(sent.auth, "Bearer gpa_test_key");
   assert.equal(sent.body.model, "grandpa-ai");
-  assert.equal(sent.body.messages[0].role, "system");
-  assert.match(sent.body.messages[0].content, /The application fee is US\$15\./);
-  assert.deepEqual(sent.body.messages.slice(1).map((m) => m.role), ["user", "assistant", "user"]);
+  const roles = sent.body.messages.map((m) => m.role), system = sent.body.messages.filter((m) => m.role === "system");
+  assert.deepEqual(roles.slice(system.length), ["user", "assistant", "user"], "instructions first, then the conversation");
+  assert.ok(system.some((m) => /^Official facts from TIME Inc\.[\s\S]*US\$15/.test(m.content)), "the approved answers go along");
+  assert.match(system.at(-1).content, /^Courses on offer:[\s\S]*QuickBooks/, "the courses and matching website text go along");
   assert.equal(sent.body.messages.at(-1).content, "Do you have evening classes?");
 });
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { KindPill, ProgressBar } from "@/components/learning";
 import { formatDateTime } from "@/lib/format";
 import { CATEGORY_LABEL } from "@/lib/grading";
@@ -28,7 +29,17 @@ function Sessions({ sessions, now }: { sessions: Session[]; now: Date }) {
 }
 
 // A student's classes: where they are, what comes next and what is due.
-export function StudentHome({ classes }: { classes: StudentClass[] }) {
+function ChatLink({ classId, unread }: { classId: string; unread: number }) {
+  return (
+    <Link className="agenda-chat" href={`/classroom/${classId}`}>
+      <Icon name="users" size={18} />
+      <span>Class chat</span>
+      {unread > 0 ? <span className="count">{unread > 99 ? "99+" : unread}<span className="skip"> new</span></span> : <span className="small muted">No new messages</span>}
+    </Link>
+  );
+}
+
+export function StudentHome({ classes, chat }: { classes: StudentClass[]; chat: Map<string, number> }) {
   const now = new Date();
   return (
     <section className="stack" aria-labelledby="learning-h">
@@ -69,6 +80,7 @@ export function StudentHome({ classes }: { classes: StudentClass[] }) {
                 </div>
               )}
               <Sessions sessions={c.sessions} now={now} />
+              <ChatLink classId={c.classId} unread={chat.get(c.classId) ?? 0} />
             </>
           )}
         </article>
@@ -78,7 +90,7 @@ export function StudentHome({ classes }: { classes: StudentClass[] }) {
 }
 
 // A lecturer's or facilitator's classes: work waiting and sessions coming.
-export function TeachingHome({ classes, marks }: { classes: TeachingClass[]; marks: boolean }) {
+export function TeachingHome({ classes, marks, chat }: { classes: TeachingClass[]; marks: boolean; chat: Map<string, number> }) {
   const now = new Date();
   return (
     <section className="stack" aria-labelledby="teaching-h">
@@ -98,6 +110,7 @@ export function TeachingHome({ classes, marks }: { classes: TeachingClass[]; mar
           ) : <p className="muted small">No work is waiting to be marked.</p>)}
           <Sessions sessions={c.sessions} now={now} />
           {c.sessions.length === 0 && <p className="muted small">No sessions in the next two weeks. <Link href={`/teach/${c.classId}/sessions`}>Add a session</Link>.</p>}
+          <ChatLink classId={c.classId} unread={chat.get(c.classId) ?? 0} />
         </article>
       ))}
     </section>

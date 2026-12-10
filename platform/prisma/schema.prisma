@@ -71,6 +71,8 @@ model User {
   announcements    Announcement[]
   conversations    ConversationMember[]
   messagesSent     ConversationMessage[]
+  classChat        ClassChatMessage[]
+  classChatReads   ClassChatRead[]
 
   @@map("user")
 }
@@ -235,6 +237,10 @@ model CourseClass {
   assessments   Assessment[]
   posts         Post[]
   evaluations   CourseEvaluation[]
+  chat          ClassChatMessage[]
+  chatReads     ClassChatRead[]
+  // While locked, only the class's staff can write in the class chat (for example during an exam).
+  chatLocked    Boolean            @default(false)
 
   @@unique([courseId, intakeId, track])
   @@index([intakeId])
@@ -893,4 +899,42 @@ model ConversationMessage {
 
   @@index([conversationId, createdAt])
   @@map("conversation_message")
+}
+
+// ---- Class chat: one chat room per class, for its students and staff ----
+
+model ClassChatMessage {
+  id        String             @id @default(cuid())
+  classId   String
+  class     CourseClass        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  // The message this one answers, shown as a short quote above it.
+  replyToId String?
+  replyTo   ClassChatMessage?  @relation("chatReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ClassChatMessage[] @relation("chatReplies")
+  // Set by the lecturer: shown at the top of the room.
+  pinnedAt  DateTime?
+  // Removed by its author or the lecturer. The text is kept for the record but no longer shown.
+  hiddenAt  DateTime?
+  createdAt DateTime           @default(now())
+  // Changes when a message is pinned or removed, so open rooms pick up the change.
+  updatedAt DateTime           @updatedAt
+
+  @@index([classId, createdAt])
+  @@index([classId, updatedAt])
+  @@map("class_chat_message")
+}
+
+model ClassChatRead {
+  classId    String
+  class      CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime
+
+  @@id([classId, userId])
+  @@index([userId])
+  @@map("class_chat_read")
 }

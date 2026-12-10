@@ -23,7 +23,7 @@ This notice explains what the Technical Institute for Many Empowerment (TIME) In
 | **Assessment:** your answers and work handed in, marks, feedback, results and any appeal | You and your lecturer |
 | **Fees:** what you were charged, payments you reported with their amount, method and reference, receipts, any request for more time to pay, and any refund with its reason and reference | You and the Finance Office |
 | **Certificates:** the certificate issued to you, its number and date, and whether it has been revoked | TIME |
-| **Messages:** your posts in class discussions, your requests to the help desk and the replies, and private messages you send or receive in **Messages** (only the people in a conversation can read it) | You, TIME staff and the people you write to |
+| **Messages:** your posts in class discussions, your requests to the help desk and the replies, private messages you send or receive in **Messages** (only the people in a conversation can read it), and what you write in your class chat (read by your class: its students, lecturers and facilitators) | You, TIME staff and the people you write to |
 | **Course evaluations:** your ratings and comments about a course. These are stored without your name or any link to you; TIME records only that you handed one in | You |
 | **Sponsorship:** who sponsors you, and whether and when you agreed to share your progress | The Registrar and you |
 | **Activity record:** what you did on the platform and when, for example signing in, handing in work or reporting a payment | Recorded automatically |
@@ -54,7 +54,7 @@ Within TIME, each role sees only what it needs:
 | Finance Office | Your charges, payments and balance. Not your work or marks. |
 | Academic leadership | Results, certificates, lessons under review, and the activity record. |
 | System administrators | Everything, in order to run the platform and help when something goes wrong. |
-| Your classmates | Your name on posts you make in the class discussion. |
+| Your classmates | Your name on posts you make in the class discussion and on messages you write in the class chat. |
 
 Outside TIME:
 
@@ -93,7 +93,7 @@ No system is perfectly secure. If your information is exposed in a way that coul
 |---|---|
 | Academic record: enrolment, results, certificates | [Permanently, so that your certificate can always be verified] |
 | Fee and payment records | [7 years] after the payment |
-| Work handed in, discussion posts, help requests and private messages | [2 years] after the class ends |
+| Work handed in, discussion posts, class chat, help requests and private messages | [2 years] after the class ends |
 | Activity record and sign-in details | [3 years] |
 | An account that never enrolled in a class | [2 years] after the last sign-in |
 

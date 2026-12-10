@@ -2,6 +2,7 @@ import Link from "next/link";
 import { postAnnouncementAction } from "@/app/teaching-actions";
 import { Icon } from "@/components/icons";
 import { TeachNav } from "@/components/learning";
+import { chatUnread } from "@/lib/class-chat";
 import { Notices } from "@/components/notice";
 import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { requireClassStaff } from "@/lib/class-access";
@@ -15,7 +16,8 @@ export const metadata = { title: "Class" };
 
 export default async function TeachClass({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
-  const { access, cls } = await requireClassStaff(id);
+  const { user, access, cls } = await requireClassStaff(id);
+  const chatNew = (await chatUnread(user.id, [id])).get(id) ?? 0;
   const [enrolments, lessons, announcements, overdue] = await Promise.all([
     prisma.enrolment.findMany({ where: { classId: id, status: "ACTIVE" }, include: { user: true, progress: true, attendance: true }, orderBy: { user: { name: "asc" } } }),
     prisma.lesson.findMany({ where: { status: "PUBLISHED", module: { courseId: cls.courseId } }, orderBy: [{ module: { sort: "asc" } }, { sort: "asc" }] }),
@@ -43,6 +45,9 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
             <p className="hero-date"><Icon name="board" size={16} />{cls.intake.name}</p>
             <h1>{cls.course.title}</h1>
             <p>{TRACK_LABEL[cls.track]} · {MODE_LABEL[cls.mode]}{cls.studyCentre ? ` · ${cls.studyCentre.name}` : ""}</p>
+            <p className="hero-actions">
+              <Link className="btn light-solid sm" href={`/classroom/${id}`}><Icon name="users" size={16} />Class chat{chatNew > 0 && <span className="count">{chatNew > 99 ? "99+" : chatNew}<span className="skip"> new</span></span>}</Link>
+            </p>
           </div>
         </header>
         <TeachNav classId={id} access={access} />

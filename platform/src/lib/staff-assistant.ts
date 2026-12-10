@@ -35,7 +35,8 @@ Lecturers and facilitators ("My classes", then a class)
 - Practical work: on the Students tab under "Practical work to sign off", choose "Sign off students", tick who completed it and "Save sign-off".
 - Assessments (lecturers): "Set an assessment": a quiz (multiple choice, marked automatically, can be timed), written work (students answer online and the lecturer marks it), or offline work done on paper or in person (the lecturer enters marks). Each counts toward one part of the grade. Open it to "Add question" for a quiz. Students' work appears under "Students' work": open one, give a mark and feedback, "Save mark". "Reset attempt" lets a student try again.
 - Gradebook (lecturers): marks out of 100 with the pass mark shown. When marking is complete, "Send for approval": academic leadership checks and publishes results. "Take results back" to correct them before they are published.
-- Discussion: students ask questions; lecturers reply and can remove a post.
+- Class chat: every class has a live chat room for its students and staff ("Class chat" on the class page, the home page and the class tabs). Anyone can reply to a message or remove their own. The lecturer can pin one message to the top, remove any message, and tick "Only staff can write" to pause students (for example during an exam).
+- Discussion: students ask questions; lecturers reply and can remove a post. Better than the chat for questions whose answers others will look for later.
 
 Registrar
 - Administration, "Approvals": applications to join classes (tick several and "Approve ticked applications"), withdrawals and deferrals, and certificate record checks.

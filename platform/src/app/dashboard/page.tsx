@@ -4,6 +4,7 @@ import { StudentHome, TeachingHome } from "@/components/home";
 import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { unreadMessageCount } from "@/lib/messages";
+import { chatUnread } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { formatUsd, WARN_DAYS } from "@/lib/fees";
 import { feeStatuses } from "@/lib/fees-data";
@@ -41,6 +42,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     can(user.role, "classes.apply") ? studentAgenda(user.id) : Promise.resolve([]),
     user.role === "LECTURER" || user.role === "FACILITATOR" ? teachingAgenda(user.id, user.role) : Promise.resolve([]),
   ]);
+  // New class chat messages, for the classes the person can open.
+  const chat = await chatUnread(user.id, [...learning.filter((c) => c.hasAccess).map((c) => c.classId), ...teaching.map((c) => c.classId)]);
   const paused = fees.filter((f) => !f.hasAccess);
   const dueSoon = fees.filter((f) => f.state === "OWING" && f.daysLeft !== null && f.daysLeft <= WARN_DAYS);
   return (
@@ -61,8 +64,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {unread > 0 && <p className="notice info" role="status">You have {unread} unread {unread === 1 ? "notification" : "notifications"}. <Link href="/notifications">Read {unread === 1 ? "it" : "them"}</Link>.</p>}
         {myRequest && <p className="notice info" role="status">Your staff access request is waiting for an administrator's decision.</p>}
       </div>
-      {learning.length > 0 && <StudentHome classes={learning} />}
-      {teaching.length > 0 && <TeachingHome classes={teaching} marks={user.role === "LECTURER"} />}
+      {learning.length > 0 && <StudentHome classes={learning} chat={chat} />}
+      {teaching.length > 0 && <TeachingHome classes={teaching} marks={user.role === "LECTURER"} chat={chat} />}
       <div className="grid">
         {can(user.role, "classes.apply") && (myEnrolments > 0
           ? <Link className="tile" href="/my-classes"><b>{myEnrolments}</b><span>{myEnrolments === 1 ? "class" : "classes"} you are enrolled in</span></Link>

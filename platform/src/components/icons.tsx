@@ -24,6 +24,7 @@ const PATHS = {
   send: ["M21 3 10.5 13.5", "M21 3l-6.5 18-4-7.5L3 9.5z"],
   copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
   close: ["M6 6l12 12M18 6 6 18"],
+  pin: ["M9 4h6l-1 5 3 3v2H7v-2l3-3z", "M12 14v7"],
   plus: ["M12 5v14M5 12h14"],
   signout: ["M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4", "M10 17l5-5-5-5M15 12H3"],
 } as const;

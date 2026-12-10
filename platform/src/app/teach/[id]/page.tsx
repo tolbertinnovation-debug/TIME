@@ -58,24 +58,25 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
           ? <p className="notice info" role="status">{flagged} {flagged === 1 ? "student needs" : "students need"} your attention. The last column says why.</p>
           : <p className="small muted">No student is flagged for low attendance, falling behind on lessons or missed work.</p>)}
         <div className="table-wrap"><table>
-          <thead><tr><th>Student</th><th>Student number</th><th>Phone</th><th>Online lessons</th><th>Practical</th><th>Attendance</th><th>Needs attention</th></tr></thead>
+          <thead><tr><th>Student</th><th>Student number</th><th>Phone</th><th>Online lessons</th><th>Practical</th><th>Attendance</th><th>Needs attention</th><th><span className="skip">Message</span></th></tr></thead>
           <tbody>
             {enrolments.map((e) => {
               const p = summarise(lessons, new Set(e.progress.map((x) => x.lessonId)));
               const att = attendancePercent(e.attendance.map((a) => a.status));
               return (
                 <tr key={e.id}>
-                  <td><span className="name-cell">{e.user.name}<Link className="small" href={`/messages/new?to=${e.userId}`} aria-label={`Message ${e.user.name}`}>Message</Link></span></td>
+                  <td>{e.user.name}</td>
                   <td className="nowrap">{e.user.studentNumber ?? "—"}</td>
                   <td className="nowrap">{e.user.phone ?? "—"}</td>
                   <td className="nowrap">{p.onlineDone} of {p.onlineTotal}</td>
                   <td className="nowrap">{p.practicalDone} of {p.practicalTotal}</td>
                   <td className="nowrap">{att === null ? "—" : `${att}%`}</td>
                   <td>{reasons.get(e.id)!.length ? <span className="stack" style={{ gap: 4, alignItems: "flex-start" }}>{reasons.get(e.id)!.map((r) => <span className="pill bad" key={r}>{r}</span>)}</span> : <span className="muted">—</span>}</td>
+                  <td><Link className="btn ghost sm" href={`/messages/new?to=${e.userId}`} aria-label={`Message ${e.user.name}`}><Icon name="chat" size={16} />Message</Link></td>
                 </tr>
               );
             })}
-            {enrolments.length === 0 && <tr><td colSpan={7}>No students are enrolled yet.</td></tr>}
+            {enrolments.length === 0 && <tr><td colSpan={8}>No students are enrolled yet.</td></tr>}
           </tbody>
         </table></div>
       </section>

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { createClassAction, setClassStatusAction } from "@/app/academic-actions";
+import { createClassAction, setClassesStatusAction, setClassStatusAction } from "@/app/academic-actions";
 import { Notices } from "@/components/notice";
+import { TickAll, TickedCount } from "@/components/tick-all";
 import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { prisma } from "@/lib/db";
 import { openDueIntakes, takingApplications } from "@/lib/intakes";
@@ -14,8 +15,11 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
   const params = await searchParams;
   const manage = can(me.role, "setup.manage");
   await openDueIntakes();
+  const allIntakes = await prisma.intake.findMany({ where: { classes: { some: {} } }, orderBy: { startDate: "asc" }, select: { id: true, name: true } });
+  const shown = typeof params.intake === "string" ? allIntakes.find((i) => i.id === params.intake) : undefined;
   const [classes, intakes, programs, centres, waiting] = await Promise.all([
     prisma.courseClass.findMany({
+      where: shown ? { intakeId: shown.id } : undefined,
       orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }],
       include: { course: true, intake: true, studyCentre: true, staff: { include: { user: true } }, _count: { select: { enrolments: { where: { status: "ACTIVE" } } } } },
     }),
@@ -33,14 +37,33 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
     <div className="stack lg">
       <div className="stack">
         <h1>Classes</h1>
-        <p className="muted">A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. Close the ones that will not run, so students cannot apply to them.</p>
+        <p className="muted">A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. Close the ones that will not run, so students cannot apply to them: tick them and choose <strong>Close ticked classes</strong>. To close most of an intake, show only that intake, tick the box at the top of the list, then untick the classes that will run.</p>
         <Notices params={params} />
       </div>
+      {allIntakes.length > 0 && (
+        <form className="inline-form" method="get">
+          <label htmlFor="intake-filter">Show classes of</label>
+          <select id="intake-filter" name="intake" defaultValue={shown?.id ?? ""}>
+            <option value="">All intakes</option>
+            {allIntakes.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+          <button className="btn sm" type="submit">Show</button>
+        </form>
+      )}
+      {manage && classes.length > 0 && (
+        <form id="bulk-classes" className="row" action={setClassesStatusAction}>
+          {shown && <input type="hidden" name="intake" value={shown.id} />}
+          <TickedCount form="bulk-classes" />
+          <button className="btn sm" type="submit" name="status" value="CLOSED">Close ticked classes</button>
+          <button className="btn ghost sm" type="submit" name="status" value="OPEN">Reopen ticked classes</button>
+        </form>
+      )}
       <div className="table-wrap"><table>
-        <thead><tr><th>Course</th><th>Intake</th><th>Schedule</th><th>Study</th><th>Lecturer</th><th>Enrolled</th><th>Applications</th>{manage && <th></th>}</tr></thead>
+        <thead><tr>{manage && <th><TickAll form="bulk-classes" label="Tick every class in the list" /></th>}<th>Course</th><th>Intake</th><th>Schedule</th><th>Study</th><th>Lecturer</th><th>Enrolled</th><th>Applications</th>{manage && <th></th>}</tr></thead>
         <tbody>
           {classes.map((c) => (
             <tr key={c.id}>
+              {manage && <td>{c.status !== "ENDED" && <input type="checkbox" name="ids" value={c.id} form="bulk-classes" aria-label={`Tick ${c.course.title}, ${c.intake.name}, ${TRACK_LABEL[c.track]}`} />}</td>}
               <td><Link href={`/admin/classes/${c.id}`}><strong>{c.course.title}</strong></Link></td>
               <td>{c.intake.name}</td>
               <td>{TRACK_LABEL[c.track]}</td>
@@ -61,7 +84,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
               )}
             </tr>
           ))}
-          {classes.length === 0 && <tr><td colSpan={manage ? 8 : 7}>No classes yet. They are added when an intake opens.</td></tr>}
+          {classes.length === 0 && <tr><td colSpan={manage ? 9 : 7}>No classes yet. They are added when an intake opens.</td></tr>}
         </tbody>
       </table></div>
       {waitingRows.length > 0 && (

@@ -44,7 +44,8 @@ jobs:
   platform:
     name: Learning platform
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The end-to-end suite alone takes about 18 minutes.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: platform

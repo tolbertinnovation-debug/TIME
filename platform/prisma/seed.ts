@@ -3,6 +3,7 @@
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { prisma } from "../src/lib/db";
+import { defaultOpensOn } from "../src/lib/intake-rules";
 
 type CatalogueCourse = {
   id: string; title: string; school_id: string; program_id: string; program: string;
@@ -39,14 +40,17 @@ async function main() {
     };
     await prisma.course.upsert({ where: { id: c.id }, create: { id: c.id, ...data }, update: data });
   }
-  // Intakes come from the start dates the website publishes. They start as "planned"; staff open them.
+  // Intakes come from the start dates the website publishes. They start as "planned" and open by
+  // themselves six months before classes start, unless the registrar has set another opening date.
   const intakes = new Map<string, string | null>();
   for (const c of cat.courses) for (const k of c.next_cohorts ?? []) if (!intakes.has(k.start_date)) intakes.set(k.start_date, k.register_by);
   const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   for (const [start, registerBy] of intakes) {
     const name = monthYear.format(new Date(start));
     const data = { startDate: new Date(start), registerBy: registerBy ? new Date(registerBy) : null };
-    await prisma.intake.upsert({ where: { name }, create: { name, ...data }, update: data });
+    const opensOn = defaultOpensOn(data.startDate);
+    await prisma.intake.upsert({ where: { name }, create: { name, ...data, opensOn }, update: data });
+    await prisma.intake.updateMany({ where: { name, opensOn: null, status: "PLANNED" }, data: { opensOn } });
   }
   // The Mobile Money details TIME publishes on its website. Finance can change them later; this never overwrites.
   await prisma.setting.upsert({

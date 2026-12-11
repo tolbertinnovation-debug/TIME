@@ -10,6 +10,8 @@ export default async function Evaluations() {
   await requireCapability("results.review");
   const [classes, averages] = await Promise.all([
     prisma.courseClass.findMany({
+      // Only classes that have had students: an intake creates a class of every course.
+      where: { enrolments: { some: {} } },
       orderBy: [{ intake: { startDate: "desc" } }, { course: { title: "asc" } }],
       include: { course: true, intake: true, staff: { where: { role: "LECTURER" }, include: { user: true } }, _count: { select: { evaluations: true, enrolments: { where: { status: { in: ["ACTIVE", "COMPLETED"] } } } } } },
     }),

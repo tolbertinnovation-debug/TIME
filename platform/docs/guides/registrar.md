@@ -4,10 +4,15 @@ You work from **Administration** in the menu.
 
 ## Before each intake
 
-1. **Intakes and study centres:** add the intake and its start date. Add any new study centre.
-2. **Classes:** choose the course, the intake, weekdays or Saturdays, and online or blended. A blended class needs a study centre. You can set a number of places.
-3. Open the class and assign its lecturer and facilitators under **Lecturer and facilitators**.
-4. When everything is ready, open the intake for applications on **Intakes and study centres**.
+Intakes open by themselves. You only check the setup and close what will not run.
+
+1. **Intakes and study centres:** each intake has a start date, an **Applications open** date and a **Register by** date. The intakes on TIME's website are loaded automatically and open six months before classes start. Use **Change dates** to move either date, or add a new intake with **Add an intake**.
+2. On the **Applications open** date, the intake opens by itself: every course gets a **weekday** class and a **Saturday** class, and students can apply until the end of the **Register by** day. **Open for applications** does the same at once, for example for an intake with no opening date.
+3. **Classes:** close the classes that will not run with **Close** in the list (for example a course with too few applicants, or one schedule of it). Students can no longer apply to a closed class. **Reopen** undoes it. You can still add a class by hand under **Add a class**, for example a second study centre.
+4. Open each class that will run and assign its lecturer and facilitators under **Lecturer and facilitators**. Blended and on-campus classes start at TIME's first study centre; add study centres under **Intakes and study centres** before the intake opens.
+5. **Students waiting for a course**, at the bottom of **Classes**, shows how many students asked to be told when each course opens. They get a notification as soon as a class of the course takes applications, which helps you decide what to run.
+
+Students apply online only. If someone comes to the office or writes on WhatsApp, help them create their account and apply on their own phone.
 
 ## Applications and enrolment
 

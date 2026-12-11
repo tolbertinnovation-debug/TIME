@@ -186,7 +186,7 @@ function courseArticle(c) {
   const src = p.courses.find((x) => courseId(p, x.name) === c.id);
   const school = SCHOOLS.find((s) => s.id === c.school_id);
   const name = plain(c.title);
-  const wa = encodeURIComponent(`Hello TIME Inc., I would like to register for the ${name} course (${plain(p.short)}).`);
+  const wa = encodeURIComponent(`Hello TIME Inc., I have a question about the ${name} course (${plain(p.short)}).`);
   const [first, second] = c.next_cohorts;
   const mode = MODES[c.delivery_mode];
   const rows = [
@@ -215,8 +215,8 @@ ${rows.map(([k, v]) => `              <div><dt>${k}</dt><dd>${v}</dd></div>`).jo
             </div>
           </div>
           <div class="btn-row">
-            <a class="btn btn-primary" href="${WA}?text=${wa}" target="_blank" rel="noopener">Register via WhatsApp</a>
-            <a class="btn btn-ghost" href="${PORTAL_URL}/catalogue/${c.id}" target="_blank" rel="noopener">Apply online</a>
+            <a class="btn btn-primary" href="${PORTAL_URL}/catalogue/${c.id}" target="_blank" rel="noopener">Apply online</a>
+            <a class="btn btn-ghost" href="${WA}?text=${wa}" target="_blank" rel="noopener">Ask on WhatsApp</a>
             <button class="btn btn-ghost" type="button" data-ask="${esc(ask)}">Ask TIME about this course</button>
           </div>
         </article>`;

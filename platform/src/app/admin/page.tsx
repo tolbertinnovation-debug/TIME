@@ -16,7 +16,7 @@ export default async function AdminOverview() {
     seeApprovals ? prisma.approvalRequest.count({ where: { status: "PENDING", type: { in: types } } }) : Promise.resolve(0),
     seeActivity ? prisma.auditLog.count({ where: { createdAt: { gte: since } } }) : Promise.resolve(0),
     seeActivity ? prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }) : Promise.resolve([]),
-    prisma.courseClass.count(),
+    prisma.courseClass.count({ where: { enrolments: { some: { status: "ACTIVE" } } } }),
     prisma.enrolment.count({ where: { status: "ACTIVE" } }),
   ]);
   const count = new Map(byRole.map((r) => [r.role, r._count]));

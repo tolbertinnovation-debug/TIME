@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, render } from './layout.mjs';
+import { ROOT, render, PORTAL_URL } from './layout.mjs';
 
 const SITE = 'https://tolbertinnovation-debug.github.io/TIME/';
 const WA = 'https://wa.me/231888901848';
@@ -70,7 +70,7 @@ function courses(p) {
 
 function main(p, schedule) {
   const name = esc(plain(p.name));
-  const waText = encodeURIComponent(`Hello TIME Inc., I would like to register for ${plain(p.name)}.`);
+  const waText = encodeURIComponent(`Hello TIME Inc., I have a question about ${plain(p.name)}.`);
   const related = p.related.map((s) => byslug[s]).map((r) => `          <article class="card reveal">
             <span class="eyebrow">${esc(r.category)}</span>
             <h3>${esc(plain(r.name))}</h3>
@@ -119,8 +119,8 @@ ${p.learn.map((w) => `            <li>${esc(w)}</li>`).join('\n')}
 ${p.facts.map(([k, v]) => `            <div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('\n')}
           </dl>
           <div class="btn-row">
-            <a class="btn btn-primary" href="${WA}?text=${waText}" target="_blank" rel="noopener">${WA_ICON} Register via WhatsApp</a>
-            <a class="btn btn-ghost" href="contact.html?topic=Registering%20for%20a%20course#contact-form">Ask a question</a>
+            <a class="btn btn-primary" href="#courses">Choose a course to apply</a>
+            <a class="btn btn-ghost" href="${WA}?text=${waText}" target="_blank" rel="noopener">${WA_ICON} Ask on WhatsApp</a>
           </div>
         </aside>
       </div>
@@ -191,9 +191,10 @@ ${related}
           <div class="bg">${photo('children-books', '', '100vw', ' loading="lazy"')}</div>
           <span class="eyebrow light">Ready to start?</span>
           <h2>Take the next step in your education.</h2>
-          <p>Registration is ongoing. Talk to our admissions team about fees, schedules and the next start date.</p>
+          <p>Apply online on TIME Learning: it is free, and our admissions team can help with fees, schedules and the next start date.</p>
           <div class="btn-row">
-            <a class="btn btn-light" href="${WA}?text=${waText}" target="_blank" rel="noopener">Register via WhatsApp</a>
+            <a class="btn btn-light" href="${PORTAL_URL}/catalogue" target="_blank" rel="noopener">Apply online</a>
+            <a class="btn btn-outline-light" href="${WA}?text=${waText}" target="_blank" rel="noopener">Ask on WhatsApp</a>
             <a class="btn btn-outline-light" href="programs.html">All programs</a>
           </div>
         </div>

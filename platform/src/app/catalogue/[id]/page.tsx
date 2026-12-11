@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseApply } from "@/components/course-apply";
 import { Icon } from "@/components/icons";
+import { Notices } from "@/components/notice";
 import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { schedules, WEBSITE } from "@/lib/catalogue";
 import { feeLines, PLANNED_NOTE } from "@/lib/catalogue-rules";
@@ -24,10 +25,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: course ? course.title : "Course not found" };
 }
 
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   const [user, course] = await Promise.all([getCurrentUser(), find(id)]);
   if (!course) notFound();
+  const waiting = user ? Boolean(await prisma.courseInterest.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } } })) : false;
   const next = (await schedules([course.id])).get(course.id);
   const fee = feeLines(course);
   const blendedSplit = course.programId === "special-education" ? "About 60% online and 40% in person." : MODE_TEXT[course.deliveryMode];
@@ -35,6 +37,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const ask = encodeURIComponent(`Hello TIME Inc., I would like to know more about the ${course.title} course.`);
   return (
     <div className="stack lg course-page">
+      <Notices params={await searchParams} />
       <p className="small"><Link href="/catalogue">All courses</Link> · <Link href={`/catalogue?school=${course.schoolId}`}>{course.school.title}</Link></p>
       <header className="hero hero-compact">
         <div className="hero-text">
@@ -63,7 +66,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         <aside className="stack">
           <section className="card stack" aria-labelledby="apply-h">
             <h2 id="apply-h">Apply</h2>
-            <CourseApply courseId={course.id} open={Boolean(next?.open)} role={user?.role ?? null} />
+            <CourseApply courseId={course.id} open={Boolean(next?.open)} when={next?.when} role={user?.role ?? null} waiting={waiting} />
             <p className="small muted">Questions first? <a href={`https://wa.me/231888901848?text=${ask}`} target="_blank" rel="noopener">Ask admissions on WhatsApp</a>.</p>
           </section>
           {course.program.learn.length > 0 && (

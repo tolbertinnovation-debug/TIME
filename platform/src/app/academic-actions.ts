@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { openIntake, takingApplications, tellWaiting } from "@/lib/intakes";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { requireUser, type CurrentUser } from "@/lib/session";
 import type { Capability } from "@/lib/permissions";
@@ -30,20 +31,27 @@ const intakeSchema = z.object({
   name: text(60, "Give the intake a name, like March 2027."),
   startDate: day("Choose the date classes start."),
   registerBy: day("Choose a valid registration date.").optional(),
+  opensOn: day("Choose a valid opening date.").optional(),
+});
+
+const datesSchema = z.object({
+  registerBy: day("Choose a valid registration date.").optional(),
+  opensOn: day("Choose a valid opening date.").optional(),
 });
 
 export async function createIntakeAction(form: FormData) {
   const user = await requireActor("setup.manage", "/admin/setup");
-  const parsed = intakeSchema.safeParse({ name: value(form, "name"), startDate: value(form, "startDate"), registerBy: value(form, "registerBy") });
+  const parsed = intakeSchema.safeParse({ name: value(form, "name"), startDate: value(form, "startDate"), registerBy: value(form, "registerBy"), opensOn: value(form, "opensOn") });
   if (!parsed.success) back("/admin/setup", "error", firstProblem(parsed.error));
-  const { name, startDate, registerBy } = parsed.data;
+  const { name, startDate, registerBy, opensOn } = parsed.data;
   if (registerBy && registerBy > startDate) back("/admin/setup", "error", "The registration date must be before classes start.");
+  if (opensOn && opensOn > (registerBy ?? startDate)) back("/admin/setup", "error", "Applications must open before the registration date.");
   if (await prisma.intake.findUnique({ where: { name } })) back("/admin/setup", "error", `There is already an intake called ${name}.`);
 
-  const intake = await prisma.intake.create({ data: { name, startDate, registerBy } });
+  const intake = await prisma.intake.create({ data: { name, startDate, registerBy, opensOn } });
   await audit({ actor: user, action: "setup.intake_created", summary: `${user.name} created the ${name} intake`, entityType: "intake", entityId: intake.id });
   revalidatePath("/admin");
-  back("/admin/setup", "ok", `The ${name} intake was created. Open it when students can apply.`);
+  back("/admin/setup", "ok", opensOn ? `The ${name} intake was created. It opens for applications by itself on its opening date.` : `The ${name} intake was created. Open it when students can apply.`);
 }
 
 export async function setIntakeStatusAction(form: FormData) {
@@ -53,11 +61,34 @@ export async function setIntakeStatusAction(form: FormData) {
   if (!status.success || !intake) back("/admin/setup", "error", "That intake no longer exists.");
   if (intake.status === status.data) back("/admin/setup", "ok", "Nothing changed.");
 
+  if (status.data === "OPEN") {
+    const made = await openIntake(intake.id, user);
+    revalidatePath("/admin");
+    back("/admin/setup", "ok", `${intake.name} was opened for applications.${made ? ` ${made} class${made === 1 ? " was" : "es were"} added, a weekday and a Saturday class of every course. Close the ones that will not run on the Classes page.` : ""}`);
+  }
   await prisma.intake.update({ where: { id: intake.id }, data: { status: status.data } });
   const word = { PLANNED: "set back to planned", OPEN: "opened for applications", CLOSED: "closed to applications" }[status.data];
   await audit({ actor: user, action: "setup.intake_status", summary: `${user.name} ${word} the ${intake.name} intake`, entityType: "intake", entityId: intake.id, meta: { from: intake.status, to: status.data } });
   revalidatePath("/admin");
   back("/admin/setup", "ok", `${intake.name} is now ${word.replace("set back to ", "")}.`);
+}
+
+export async function updateIntakeDatesAction(form: FormData) {
+  const user = await requireActor("setup.manage", "/admin/setup");
+  const intake = await prisma.intake.findUnique({ where: { id: String(form.get("id") ?? "") } });
+  if (!intake) back("/admin/setup", "error", "That intake no longer exists.");
+  const parsed = datesSchema.safeParse({ registerBy: value(form, "registerBy"), opensOn: value(form, "opensOn") });
+  if (!parsed.success) back("/admin/setup", "error", firstProblem(parsed.error));
+  const registerBy = parsed.data.registerBy ?? null;
+  const opensOn = parsed.data.opensOn ?? null;
+  if (registerBy && registerBy > intake.startDate) back("/admin/setup", "error", "The registration date must be before classes start.");
+  if (opensOn && opensOn > (registerBy ?? intake.startDate)) back("/admin/setup", "error", "Applications must open before the registration date.");
+
+  await prisma.intake.update({ where: { id: intake.id }, data: { registerBy, opensOn } });
+  const show = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "none");
+  await audit({ actor: user, action: "setup.intake_dates", summary: `${user.name} set the ${intake.name} intake to open ${show(opensOn)} and register by ${show(registerBy)}`, entityType: "intake", entityId: intake.id });
+  revalidatePath("/admin");
+  back("/admin/setup", "ok", `The dates of ${intake.name} were saved.`);
 }
 
 // ---- Study centres ----
@@ -111,6 +142,7 @@ export async function createClassAction(form: FormData) {
   const cls = await prisma.courseClass.create({ data: { courseId: d.courseId, intakeId: d.intakeId, track: d.track, mode: d.mode, studyCentreId: centre?.id, capacity: d.capacity } });
   const label = classLabel({ course, intake, track: d.track });
   await audit({ actor: user, action: "setup.class_created", summary: `${user.name} created the class ${label}`, entityType: "class", entityId: cls.id });
+  await tellWaiting([course.id]);
   revalidatePath("/admin");
   back(`/admin/classes/${cls.id}`, "ok", "The class was created. Assign its lecturer next.");
 }
@@ -122,8 +154,34 @@ export async function setClassStatusAction(form: FormData) {
   const cls = await prisma.courseClass.findUnique({ where: { id }, include: { course: true, intake: true } });
   if (!cls) back("/admin/classes", "error", "That class no longer exists.");
   await prisma.courseClass.update({ where: { id }, data: { status } });
+  if (status === "OPEN") await tellWaiting([cls.courseId]);
   await audit({ actor: user, action: "setup.class_status", summary: `${user.name} ${status === "OPEN" ? "reopened" : "closed"} applications for ${classLabel(cls)}`, entityType: "class", entityId: id });
-  back(`/admin/classes/${id}`, "ok", status === "OPEN" ? "Students can apply to this class again." : "This class no longer takes applications.");
+  const from = String(form.get("from") ?? "");
+  back(from === "list" ? "/admin/classes" : `/admin/classes/${id}`, "ok", status === "OPEN" ? "Students can apply to this class again." : "This class no longer takes applications.");
+}
+
+const classSetupSchema = z.object({
+  studyCentreId: optionalText(60),
+  capacity: z.coerce.number().int("Places must be a whole number.").min(1, "Places must be at least 1.").max(1000, "That is too many places.").optional(),
+});
+
+// The study centre and number of places of a class, for example one an intake created by itself.
+export async function updateClassSetupAction(form: FormData) {
+  const id = String(form.get("id") ?? "");
+  const user = await requireActor("setup.manage", `/admin/classes/${id}`);
+  const cls = await prisma.courseClass.findUnique({ where: { id }, include: { course: true, intake: true, _count: { select: { enrolments: { where: { status: "ACTIVE" } } } } } });
+  if (!cls) back("/admin/classes", "error", "That class no longer exists.");
+  const parsed = classSetupSchema.safeParse({ studyCentreId: value(form, "studyCentreId"), capacity: value(form, "capacity") });
+  if (!parsed.success) back(`/admin/classes/${id}`, "error", firstProblem(parsed.error));
+  const { studyCentreId, capacity } = parsed.data;
+  const centre = studyCentreId ? await prisma.studyCentre.findUnique({ where: { id: studyCentreId } }) : null;
+  if (studyCentreId && !centre) back(`/admin/classes/${id}`, "error", "That study centre no longer exists.");
+  if (cls.mode === "BLENDED" && !centre) back(`/admin/classes/${id}`, "error", "A blended class needs a study centre for its in-person sessions.");
+  if (capacity && capacity < cls._count.enrolments) back(`/admin/classes/${id}`, "error", `${cls._count.enrolments} students are already enrolled. Places cannot be fewer.`);
+
+  await prisma.courseClass.update({ where: { id }, data: { studyCentreId: centre?.id ?? null, capacity: capacity ?? null } });
+  await audit({ actor: user, action: "setup.class_updated", summary: `${user.name} set ${classLabel(cls)} to ${centre ? centre.name : "no study centre"}, ${capacity ? `${capacity} places` : "no limit on places"}`, entityType: "class", entityId: id });
+  back(`/admin/classes/${id}`, "ok", "The class was updated.");
 }
 
 export async function assignStaffAction(form: FormData) {
@@ -174,7 +232,7 @@ export async function applyAction(form: FormData) {
   const { classId, county, work, note } = parsed.data;
 
   const cls = await prisma.courseClass.findUnique({ where: { id: classId }, include: { course: true, intake: true } });
-  if (!cls || cls.status !== "OPEN" || cls.intake.status !== "OPEN") back("/apply", "error", "That class is not taking applications.");
+  if (!cls || cls.status !== "OPEN" || !takingApplications(cls.intake)) back("/apply", "error", "That class is not taking applications.");
   const [enrolled, pending] = await Promise.all([
     prisma.enrolment.findUnique({ where: { userId_classId: { userId: user.id, classId } } }),
     prisma.approvalRequest.findFirst({ where: { requestedById: user.id, type: "APPLICATION", status: "PENDING", payload: { path: ["classId"], equals: classId } } }),
@@ -185,6 +243,7 @@ export async function applyAction(form: FormData) {
   const request = await prisma.approvalRequest.create({ data: { type: "APPLICATION", requestedById: user.id, payload: { classId, county, work: work ?? null }, note } });
   await audit({ actor: user, action: "approval.requested", summary: `${user.name} applied to ${classLabel(cls)}`, entityType: "approval", entityId: request.id, meta: { type: "APPLICATION", classId } });
   revalidatePath("/admin");
+  await prisma.courseInterest.deleteMany({ where: { userId: user.id, courseId: cls.courseId } });
   back("/apply", "ok", "Your application has been sent. The registrar will review it and you will see the result here.");
 }
 
@@ -235,4 +294,20 @@ export async function resetPasswordAction(form: FormData) {
   await prisma.session.deleteMany({ where: { userId } });
   await audit({ actor: user, action: "user.password_reset", summary: `${user.name} set a new password for ${target.name}`, entityType: "user", entityId: userId });
   back("/admin/users", "ok", `${target.name} has a new password. Give it to them in person or by phone, and ask them to change it under Your account after signing in.`);
+}
+
+// ---- Waiting for a course that is not open yet (students) ----
+
+export async function waitForCourseAction(form: FormData) {
+  const courseId = String(form.get("courseId") ?? "");
+  const returnTo = `/catalogue/${encodeURIComponent(courseId)}`;
+  const user = await requireActor("classes.apply", returnTo);
+  const course = await prisma.course.findUnique({ where: { id: courseId } });
+  if (!course || !course.active) back("/catalogue", "error", "That course is not offered.");
+  if (form.get("stop") === "yes") {
+    await prisma.courseInterest.deleteMany({ where: { userId: user.id, courseId } });
+    back(returnTo, "ok", `You will no longer be told when ${course.title} opens.`);
+  }
+  await prisma.courseInterest.upsert({ where: { userId_courseId: { userId: user.id, courseId } }, create: { userId: user.id, courseId }, update: {} });
+  back(returnTo, "ok", `Done. You will get a notification when ${course.title} opens for applications.`);
 }

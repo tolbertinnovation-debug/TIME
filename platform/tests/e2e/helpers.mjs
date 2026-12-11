@@ -33,12 +33,15 @@ async function emptyTestDatabase() {
 }
 
 // extraEnv: settings only this test file's app needs (for example, a stand-in for an outside service).
-export function useApp(extraEnv = {}) {
+// keepOpeningDates: leave the intakes' opening dates from the seed, so they open by themselves.
+export function useApp(extraEnv = {}, { keepOpeningDates = false } = {}) {
   const ctx = {};
   before(async () => {
     await emptyTestDatabase();
     run("npx", ["prisma", "migrate", "deploy"]);
     run("npx", ["tsx", "prisma/seed.ts"]);
+    // Intakes open by themselves on their opening date. Tests open them by hand unless they say otherwise.
+    if (!keepOpeningDates) await testDb('UPDATE intake SET "opensOn" = NULL');
     run("npx", ["tsx", "scripts/create-admin.ts"], { ADMIN_NAME: ADMIN.name, ADMIN_EMAIL: ADMIN.email, ADMIN_PASSWORD: ADMIN.password });
     ctx.server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { cwd: ROOT, env: { ...env, ...extraEnv }, stdio: "ignore" });
     for (let i = 0; i < 60; i++) {
@@ -156,7 +159,7 @@ export async function setUpClass(ctx, { pay = true } = {}) {
   for (const s of [PEOPLE.ama, PEOPLE.ben]) {
     const page = await as(ctx, s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { index: 1 });
+    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();

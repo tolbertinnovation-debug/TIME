@@ -29,7 +29,7 @@ test("set-up: a class with three places, and five students who apply to it", asy
     const page = await person(ctx);
     await signUp(page, s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { index: 1 });
+    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();

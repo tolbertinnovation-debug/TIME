@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { back, firstProblem, UserProblem } from "@/lib/action-helpers";
+import { back, firstProblem, safeNext, UserProblem } from "@/lib/action-helpers";
 import { studentNumber } from "@/lib/academics";
 import { assertStillEligible, issueCertificate } from "@/lib/certificate-data";
 import { auth } from "@/lib/auth";
@@ -38,7 +38,8 @@ export async function signUpAction(form: FormData) {
   const parsed = signUpSchema.safeParse({
     name: form.get("name"), email: form.get("email") || undefined, phone: form.get("phone") || undefined, password: form.get("password"),
   });
-  const keep = { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), phone: String(form.get("phone") ?? "") };
+  const next = safeNext(form.get("next"));
+  const keep = { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), phone: String(form.get("phone") ?? ""), ...(next ? { next } : {}) };
   if (!parsed.success) back("/sign-up", "error", firstProblem(parsed.error), keep);
   const { name, email, phone, password } = parsed.data;
   if (!email && !phone) back("/sign-up", "error", "Enter your email address or your phone number.", keep);
@@ -62,7 +63,7 @@ export async function signUpAction(form: FormData) {
     // the account stays usable by email (or the Registrar sorts it out); sign-in by phone needs this.
     await prisma.user.updateMany({ where: { email: email ?? phoneOnlyEmail(phoneKey), phoneKey: null }, data: { phoneKey } }).catch(() => undefined);
   }
-  redirect("/dashboard");
+  redirect(next ?? "/dashboard");
 }
 
 const MAX_FAILED_SIGN_INS = 5;
@@ -76,7 +77,8 @@ const signInSchema = z.object({
 // Signs in with an email address or a phone number.
 export async function signInAction(form: FormData) {
   const parsed = signInSchema.safeParse({ login: form.get("email"), password: form.get("password") });
-  const keep = { email: String(form.get("email") ?? "") };
+  const next = safeNext(form.get("next"));
+  const keep = { email: String(form.get("email") ?? ""), ...(next ? { next } : {}) };
   if (!parsed.success) back("/sign-in", "error", firstProblem(parsed.error), keep);
   const { login, password } = parsed.data;
 
@@ -113,7 +115,7 @@ export async function signInAction(form: FormData) {
     if (!suspended) await audit({ actor: null, action: "auth.sign_in_failed", summary: `Failed sign-in for ${tried}`, entityType: "email", entityId: lockKey });
   }
   if (problem) back("/sign-in", "error", problem, keep);
-  redirect("/dashboard");
+  redirect(next ?? "/dashboard");
 }
 
 export async function signOutAction() {

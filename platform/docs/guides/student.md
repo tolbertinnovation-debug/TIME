@@ -3,10 +3,15 @@
 ## 1. Start
 
 1. To choose a course, open **Courses** (you don't need an account). Search, or filter by school and fee, then open a course to see its fee in US$ and LRD, its length, how it is taught, when it starts and its lecturer where known.
-1. Open the platform and choose **Create account**. Use your real name: it is printed on your certificate.
+2. Choose **Create an account to apply** on the course page. Use your real name: it is printed on your certificate.
    - Give your **email address, your phone number, or both**. You can sign in with either. Without an email, a forgotten password is reset by the TIME office.
-2. Choose **Apply** (or **Apply now** on a course page, which picks that course's class for you), pick your class, enter your county and choose **Send application**.
-3. The registrar approves or rejects it. You get a notification either way. On approval you receive a student number (for example TIME-2027-0001).
+   - When your account is made you go straight to the application for that course.
+3. Pick your class (weekday afternoons or Saturdays), enter your county and choose **Send application**. Applying is free. You can apply until the **register by** date shown on the course.
+4. The registrar approves or rejects it. You get a notification either way. On approval you receive a student number (for example TIME-2027-0001).
+
+**Course not open yet?** The course page says when applications open. Choose **Tell me when it opens** and you get a notification as soon as you can apply.
+
+Applying is online only. If you need help, the TIME office (or WhatsApp) can help you apply on your own phone.
 
 ## 2. Pay your fees
 

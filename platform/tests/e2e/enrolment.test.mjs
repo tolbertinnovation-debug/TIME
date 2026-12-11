@@ -98,13 +98,13 @@ test("students can apply only once the intake is open", async () => {
   assert.match(await reg.locator(".notice.ok").innerText(), /opened for applications/);
 
   await student.goto(`${URL_BASE}/apply`);
-  await student.selectOption("#classId", { index: 1 });
+  await student.selectOption("#classId", { label: "QuickBooks · March 2027 · Saturdays · Blended" });
   await student.fill("#county", "Margibi");
   await student.fill("#work", "Grade 3 teacher");
   await submit(student, 'button:has-text("Send application")');
   assert.match(await student.locator(".notice.ok").innerText(), /has been sent/);
   assert.match(await student.locator("table").innerText(), /QuickBooks · March 2027 · Saturdays[\s\S]*Waiting/);
-  assert.equal(await student.locator("#classId").count(), 0, "the class cannot be applied to twice");
+  assert.equal(await student.locator('#classId option:has-text("QuickBooks · March 2027 · Saturdays")').count(), 0, "the class cannot be applied to twice");
   await student.context().close();
   await reg.context().close();
 });
@@ -130,7 +130,7 @@ test("the registrar approves the application; the student is enrolled with a stu
 test("a full class cannot take another student; the registrar rejects with a reason", async () => {
   const student = await as(ben);
   await student.goto(`${URL_BASE}/apply`);
-  await student.selectOption("#classId", { index: 1 });
+  await student.selectOption("#classId", { label: "QuickBooks · March 2027 · Saturdays · Blended" });
   await student.fill("#county", "Bong");
   await submit(student, 'button:has-text("Send application")');
 

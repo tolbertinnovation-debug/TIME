@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { as, PEOPLE, URL_BASE, person, setUpClass, signUp, submit, useApp } from "./helpers.mjs";
+import { as, PEOPLE, URL_BASE, person, setUpClass, signUp, submit, testDb, useApp } from "./helpers.mjs";
 
 const ctx = useApp();
 const cards = (page) => page.locator(".course-card");
@@ -30,7 +30,8 @@ test("anyone can browse, search and filter the courses, and open one for its fee
   const facts = await page.locator(".course-facts").innerText();
   assert.match(facts, /US\$175[\s\S]*LRD 29,750 per course/);
   assert.match(facts, /Classes begin[\s\S]*register by/);
-  assert.equal(await page.locator('.course-apply a[href="/sign-up"]').count(), 1, "visitors are asked to create an account");
+  assert.equal(await page.locator('.course-apply a[href="/sign-up?next=%2Fcatalogue%2Fdiploma--quickbooks"]').count(), 1, "visitors are asked to create an account, and come back to the course");
+  assert.match(await page.locator(".course-apply").innerText(), /Applications open soon/);
 
   await page.goto(`${URL_BASE}/catalogue/special-education--school-leadership-and-management`);
   assert.match(await page.locator(".course-facts").innerText(), /Rev\. Yekeku/);
@@ -54,8 +55,10 @@ test("a student goes from a course straight to applying for its open class", asy
   await submit(page, 'button:has-text("Send application")');
   assert.match(await page.locator(".notice.ok").innerText(), /sent|received|application/i);
 
+  // The registrar closed this course's classes: it will not run this intake.
+  await testDb(`UPDATE course_class SET status = 'CLOSED' WHERE "courseId" = 'diploma--school-finance'`);
   await page.goto(`${URL_BASE}/catalogue/diploma--school-finance`);
-  assert.match(await page.locator(".course-apply").innerText(), /not open yet/);
+  assert.match(await page.locator(".course-apply").innerText(), /Applications open soon[\s\S]*Tell me when it opens/);
   await page.goto(`${URL_BASE}/apply?course=diploma--school-finance`);
   assert.match(await page.locator("main").innerText(), /No class of School Finance is open/);
   await page.context().close();

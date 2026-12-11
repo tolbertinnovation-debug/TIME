@@ -26,6 +26,8 @@ async function groupClasses(user: CurrentUser) {
   const where: Prisma.CourseClassWhereInput = { status: { not: "ENDED" } };
   if (isTeaching(user.role)) where.staff = { some: { userId: user.id, role: user.role } };
   else if (!isOffice(user.role)) return [];
+  // The office sees every class, including the empty ones an intake creates; only those with students are groups.
+  else where.enrolments = { some: { status: "ACTIVE" } };
   return prisma.courseClass.findMany({
     where,
     orderBy: { createdAt: "desc" },

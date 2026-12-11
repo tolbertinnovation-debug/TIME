@@ -686,7 +686,7 @@
         "How to apply:",
         "1. Choose your program.",
         "2. Confirm your fees and timetable with admissions (call or WhatsApp).",
-        "3. Register by January 4, 2027 at the Phìtìa Academy campus, Monday – Friday, 8:00 AM – 4:00 PM, and pay the US$15 registration fee where applicable.",
+        "3. Apply online by January 4, 2027: create an account on TIME Learning (time-learning.vercel.app) with your email or phone number, choose your course and apply to its class. Applying is free. If you need help, come to the Phìtìa Academy campus (Monday – Friday, 8:00 AM – 4:00 PM) or message us on WhatsApp and our staff will help you apply on your own phone. Pay the US$15 registration fee where applicable.",
         "4. Pay your tuition by Mobile Money to 0888 901 848 (Philip V. Saywrayne) or another official TIME Inc. payment channel, and keep every receipt.",
         "5. Start classes on March 8, 2027.",
         "Admissions lines: +231 880 902 568 · +231 776 037 641 · +231 777 714 784 · +231 778 138 548"
@@ -697,8 +697,12 @@
           "href": "admissions.html#apply"
         },
         {
-          "label": "Register on WhatsApp",
-          "href": "https://wa.me/231888901848?text=Hello%20TIME%20Inc.%2C%20I%20would%20like%20to%20register%20for%20a%20course."
+          "label": "Apply on TIME Learning",
+          "href": "https://time-learning.vercel.app/catalogue"
+        },
+        {
+          "label": "Help on WhatsApp",
+          "href": "https://wa.me/231888901848?text=Hello%20TIME%20Inc.%2C%20I%20need%20help%20applying%20on%20TIME%20Learning."
         }
       ]
     },

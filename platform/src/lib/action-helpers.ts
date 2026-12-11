@@ -11,3 +11,10 @@ export const firstProblem = (error: z.ZodError) => error.issues[0]?.message ?? "
 
 // A problem the person can fix, raised inside a database transaction.
 export class UserProblem extends Error {}
+
+// Where to go after signing in or up: only TIME Learning's own course and application pages,
+// so a link from elsewhere can never send someone to another site.
+export function safeNext(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 300) return null;
+  return /^\/(apply|catalogue)(?:[/?#]|$)/.test(v) && !v.startsWith("//") && !v.includes("\\") ? v : null;
+}

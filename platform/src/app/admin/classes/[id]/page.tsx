@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { contactOf } from "@/lib/phone";
 import { notFound } from "next/navigation";
-import { assignStaffAction, removeStaffAction, setClassStatusAction } from "@/app/academic-actions";
+import { assignStaffAction, removeStaffAction, setClassStatusAction, updateClassSetupAction } from "@/app/academic-actions";
 import { endClassAction } from "@/app/certificate-actions";
 import { formatDate } from "@/lib/format";
 import { Notices } from "@/components/notice";
@@ -25,6 +25,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   const assigned = new Set(cls.staff.map((s) => s.userId));
   const candidates = manage ? (await prisma.user.findMany({ where: { role: { in: ["LECTURER", "FACILITATOR"] }, status: "ACTIVE" }, orderBy: { name: "asc" } })).filter((u) => !assigned.has(u.id)) : [];
   const active = cls.enrolments.filter((e) => e.status === "ACTIVE").length;
+  const centres = manage ? await prisma.studyCentre.findMany({ where: { active: true }, orderBy: { name: "asc" } }) : [];
   return (
     <div className="stack lg">
       <div className="stack">
@@ -42,6 +43,26 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
             </form>
             <form action={endClassAction}><input type="hidden" name="id" value={cls.id} /><button className="btn sm" type="submit">End this class</button></form>
           </div>
+        )}
+        {manage && cls.mode !== "ONLINE" && !cls.studyCentre && <p className="notice">This {MODE_LABEL[cls.mode].toLowerCase()} class has no study centre yet. Choose one under <strong>Study centre and places</strong>.</p>}
+        {manage && cls.status !== "ENDED" && (
+          <details>
+            <summary>Study centre and places</summary>
+            <form className="form" action={updateClassSetupAction}>
+              <input type="hidden" name="id" value={cls.id} />
+              <div className="grid">
+                <div className="field">
+                  <label htmlFor="class-centre">Study centre</label>
+                  <select id="class-centre" name="studyCentreId" defaultValue={cls.studyCentreId ?? ""}>
+                    <option value="">None</option>
+                    {centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div className="field"><label htmlFor="class-capacity">Places <span className="muted">(empty for no limit)</span></label><input id="class-capacity" name="capacity" type="text" inputMode="numeric" maxLength={4} defaultValue={cls.capacity ?? ""} /></div>
+              </div>
+              <div><button className="btn sm" type="submit">Save</button></div>
+            </form>
+          </details>
         )}
         {manage && cls.status === "ENDED" && (
           <form action={endClassAction}><input type="hidden" name="id" value={cls.id} /><input type="hidden" name="reopen" value="yes" /><button className="btn ghost sm" type="submit">Reopen this class</button></form>

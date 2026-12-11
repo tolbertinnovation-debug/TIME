@@ -5,13 +5,15 @@ import { RequestStatus } from "@/components/request-status";
 import { classLabel, MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { prisma } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { openDueIntakes, takingApplications } from "@/lib/intakes";
 import { requireCapability } from "@/lib/session";
 
 export const metadata = { title: "Apply" };
 
 export default async function Apply({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireCapability("classes.apply");
-  const [open, requests, mine] = await Promise.all([
+  await openDueIntakes();
+  const [classes, requests, mine] = await Promise.all([
     prisma.courseClass.findMany({
       where: { status: "OPEN", intake: { status: "OPEN" } },
       orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }],
@@ -20,6 +22,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
     prisma.approvalRequest.findMany({ where: { requestedById: user.id, type: "APPLICATION" }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.enrolment.findMany({ where: { userId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } }, select: { classId: true } }),
   ]);
+  const open = classes.filter((c) => takingApplications(c.intake));
   const taken = new Set([...mine.map((e) => e.classId), ...requests.filter((r) => r.status === "PENDING").map((r) => String((r.payload as { classId?: unknown }).classId))]);
   const available = open.filter((c) => !taken.has(c.id));
   const applied = await prisma.courseClass.findMany({ where: { id: { in: requests.map((r) => String((r.payload as { classId?: unknown }).classId)) } }, include: { course: true, intake: true } });
@@ -54,7 +57,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
                 </optgroup>
               ))}
             </select>
-            <span className="hint">Classes start {[...new Set(available.map((c) => `${formatDate(c.intake.startDate)} (${c.intake.name})`))].join(" or ")}.</span>
+            <span className="hint">{[...new Set(available.map((c) => c.intake.registerBy).filter((d): d is Date => !!d).map((d) => formatDate(d)))].map((d) => `Apply by ${d}. `)}Classes start {[...new Set(available.map((c) => `${formatDate(c.intake.startDate)} (${c.intake.name})`))].join(" or ")}.</span>
           </div>
           <div className="field"><label htmlFor="county">County you live in</label><input id="county" name="county" type="text" required maxLength={60} autoComplete="address-level1" placeholder="e.g. Margibi" /></div>
           <div className="field"><label htmlFor="work">Current work <span className="muted">(optional)</span></label><input id="work" name="work" type="text" maxLength={100} placeholder="e.g. Grade 3 teacher" /></div>

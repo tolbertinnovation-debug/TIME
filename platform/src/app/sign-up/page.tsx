@@ -3,14 +3,16 @@ import { redirect } from "next/navigation";
 import { signUpAction } from "@/app/actions";
 import { AuthShell } from "@/components/auth-shell";
 import { Notices } from "@/components/notice";
+import { safeNext } from "@/lib/action-helpers";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata = { title: "Create account" };
 
 export default async function SignUp({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (await getCurrentUser()) redirect("/dashboard");
   const params = await searchParams;
+  const next = safeNext(params.next);
+  if (await getCurrentUser()) redirect(next ?? "/dashboard");
   const keep = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
   return (
     <AuthShell>
@@ -18,7 +20,9 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<R
       <h1>Create your account</h1>
       <p className="muted">Every new account starts as a student account. Staff ask for their role after signing in.</p>
       <Notices params={params} />
+      {next?.startsWith("/apply") && <p className="notice">Create your account first. You will then go straight to the application.</p>}
       <form className="form" action={signUpAction}>
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="field"><label htmlFor="name">Full name</label><input id="name" name="name" type="text" autoComplete="name" required maxLength={100} defaultValue={keep("name")} /></div>
         <p className="small">Give your email address, your phone number, or both. You can sign in with either.</p>
         <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="email" defaultValue={keep("email")} /></div>
@@ -26,7 +30,7 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<R
         <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} maxLength={128} aria-describedby="password-hint" /><span className="hint" id="password-hint">At least {MIN_PASSWORD} characters.</span></div>
         <button className="btn" type="submit">Create account</button>
       </form>
-      <p className="small muted">Already registered? <Link href="/sign-in">Sign in</Link>.</p>
+      <p className="small muted">Already registered? <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"}>Sign in</Link>.</p>
     </div>
     </AuthShell>
   );

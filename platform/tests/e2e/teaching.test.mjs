@@ -59,7 +59,7 @@ test("a class is set up with a lecturer, a facilitator and two enrolled students
   for (const s of [ama, ben]) {
     const page = await as(s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { index: 1 });
+    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();

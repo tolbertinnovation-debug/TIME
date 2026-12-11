@@ -84,7 +84,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                   </dl>
                   <div className="course-actions">
                     <Link className="btn ghost sm" href={`/catalogue/${c.id}`}>Details</Link>
-                    <CourseApply courseId={c.id} open={Boolean(next?.open)} role={user?.role ?? null} compact />
+                    <CourseApply courseId={c.id} open={Boolean(next?.open)} when={next?.when} role={user?.role ?? null} compact />
                   </div>
                 </li>
               );

@@ -160,6 +160,35 @@ export async function setClassStatusAction(form: FormData) {
   back(from === "list" ? "/admin/classes" : `/admin/classes/${id}`, "ok", status === "OPEN" ? "Students can apply to this class again." : "This class no longer takes applications.");
 }
 
+// Close or reopen many classes at once, for example every class of an intake that will not run.
+export async function setClassesStatusAction(form: FormData) {
+  const intake = String(form.get("intake") ?? "");
+  const listPath = intake && /^[\w-]{1,60}$/.test(intake) ? `/admin/classes?intake=${intake}` : "/admin/classes";
+  const user = await requireActor("setup.manage", listPath);
+  const status = form.get("status") === "CLOSED" ? "CLOSED" : "OPEN";
+  const ids = [...new Set(form.getAll("ids").map(String).filter(Boolean))].slice(0, 1000);
+  if (ids.length === 0) back(listPath, "error", "Tick at least one class first.");
+  // Ended classes stay ended, and classes already in the chosen state are left alone.
+  const classes = await prisma.courseClass.findMany({
+    where: { id: { in: ids }, status: { notIn: ["ENDED", status] } },
+    include: { course: true, intake: true },
+  });
+  if (classes.length === 0) {
+    back(listPath, "ok", status === "OPEN" ? "The ticked classes already take applications." : "The ticked classes were already closed.");
+  }
+  await prisma.courseClass.updateMany({ where: { id: { in: classes.map((c) => c.id) } }, data: { status } });
+  if (status === "OPEN") await tellWaiting([...new Set(classes.map((c) => c.courseId))]);
+  const intakes = [...new Set(classes.map((c) => c.intake.name))];
+  const n = classes.length;
+  const what = `${n} ${n === 1 ? "class" : "classes"}${intakes.length === 1 ? ` of the ${intakes[0]} intake` : ""}`;
+  await audit({
+    actor: user, action: "setup.class_status",
+    summary: `${user.name} ${status === "OPEN" ? "reopened" : "closed"} applications for ${what}`,
+    meta: { classes: classes.map((c) => classLabel(c)) },
+  });
+  back(listPath, "ok", status === "OPEN" ? `Students can apply to ${what} again.` : `${what[0].toUpperCase()}${what.slice(1)} no longer take${n === 1 ? "s" : ""} applications.`);
+}
+
 const classSetupSchema = z.object({
   studyCentreId: optionalText(60),
   capacity: z.coerce.number().int("Places must be a whole number.").min(1, "Places must be at least 1.").max(1000, "That is too many places.").optional(),

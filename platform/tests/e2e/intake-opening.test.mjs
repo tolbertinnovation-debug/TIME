@@ -105,6 +105,41 @@ test("a closed course offers 'Tell me when it opens'; reopening it notifies the 
   await student.context().close();
 });
 
+test("the registrar closes most of an intake at once, keeping the classes that will run", async () => {
+  const reg = await as(ctx, PEOPLE.registrar, DESK);
+  await reg.goto(`${URL_BASE}/admin/classes`);
+  await submit(reg, 'button:has-text("Close ticked classes")');
+  assert.match(await reg.locator(".notice.error").innerText(), /Tick at least one class first/);
+
+  await reg.selectOption("#intake-filter", { label: "March 2027" });
+  await reg.click('form.inline-form button:has-text("Show")');
+  await reg.waitForURL(/intake=/);
+  await reg.waitForLoadState("networkidle");
+  assert.equal(await reg.locator('tbody tr:has-text("October 2027")').count(), 0, "only March 2027 is listed");
+  await reg.check('input[aria-label="Tick every class in the list"]');
+  await reg.getByText("82 classes ticked").waitFor();
+  for (const track of ["Weekday afternoons", "Saturdays"]) await reg.uncheck(`input[aria-label="Tick School Finance, March 2027, ${track}"]`);
+  await reg.getByText("80 classes ticked").waitFor();
+  await submit(reg, 'button:has-text("Close ticked classes")');
+  // QuickBooks on weekdays was already closed, so 79 classes change.
+  assert.match(await reg.locator(".notice.ok").innerText(), /79 classes of the March 2027 intake no longer take applications/);
+  assert.match(reg.url(), /intake=/, "the list stays on March 2027");
+  assert.match(await reg.locator('tr:has-text("School Finance"):has-text("Saturdays")').innerText(), /Open/);
+  assert.match(await reg.locator('tr:has-text("QuickBooks"):has-text("Saturdays")').innerText(), /Closed/);
+  assert.equal(Number((await testDb(`SELECT count(*) AS n FROM course_class WHERE status = 'OPEN'`))[0].n), 2);
+
+  for (const track of ["Weekday afternoons", "Saturdays"]) await reg.check(`input[aria-label="Tick QuickBooks, March 2027, ${track}"]`);
+  await submit(reg, 'button:has-text("Reopen ticked classes")');
+  await reg.locator(".notice.ok", { hasText: "Students can apply to 2 classes of the March 2027 intake again." }).waitFor();
+  assert.equal(Number((await testDb(`SELECT count(*) AS n FROM course_class WHERE status = 'OPEN'`))[0].n), 4);
+  await reg.context().close();
+
+  const admin = await as(ctx, ADMIN, DESK);
+  await admin.goto(`${URL_BASE}/admin/activity`);
+  assert.match(await admin.locator("main").innerText(), /closed applications for 79 classes of the March 2027 intake/);
+  await admin.context().close();
+});
+
 test("after the registration date, the intake takes no more applications", async () => {
   await testDb(`UPDATE intake SET "registerBy" = CURRENT_DATE - 1 WHERE name = 'March 2027'`);
   const student = await as(ctx, PEOPLE.ama);

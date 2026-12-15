@@ -5,6 +5,7 @@ import { Notices } from "@/components/notice";
 import { requireClassStaff } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Sign off practical work" };
 
@@ -22,7 +23,7 @@ export default async function SignOff({ params, searchParams }: { params: Promis
       <div className="stack">
         <p className="small"><Link href={`/teach/${id}`}>{cls.course.title}</Link></p>
         <h1>Sign off: {lesson.title}</h1>
-        <p className="muted">Tick each student who has completed this practical work. Your name is recorded against each sign-off.</p>
+        <Intro more="Your name is recorded against each sign-off.">Tick each student who has completed this practical work.</Intro>
         <Notices params={await searchParams} />
       </div>
       {enrolments.length === 0 ? <p className="card">No students are enrolled in this class yet.</p> : (

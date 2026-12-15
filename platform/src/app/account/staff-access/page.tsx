@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { REQUESTABLE_ROLES, ROLE_LABEL, isRole } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Staff access" };
 
@@ -17,7 +18,7 @@ export default async function StaffAccess({ searchParams }: { searchParams: Prom
     <div className="stack lg" style={{ maxWidth: 640 }}>
       <div className="stack">
         <h1>Ask for staff access</h1>
-        <p className="muted">Lecturers and TIME staff ask for their role here. An administrator checks each request before access is given. Your current role is <strong>{ROLE_LABEL[user.role]}</strong>.</p>
+        <Intro more="An administrator checks each request before access is given.">Your current role is <strong>{ROLE_LABEL[user.role]}</strong>.</Intro>
         <Notices params={await searchParams} />
       </div>
       {!pending && (

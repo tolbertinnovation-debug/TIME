@@ -720,3 +720,31 @@ img.avatar { object-fit: cover; background: var(--olive-soft); }
 .pages [aria-disabled="true"] { opacity: .4; pointer-events: none; }
 #courses { scroll-margin-top: 90px; }
 @media (max-width: 520px) { .pages ol { order: -1; width: 100%; } .pages > .btn { flex: 1; justify-content: center; } }
+
+/* Home page class boxes: one short line per thing coming up */
+.agenda-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.agenda-lines > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.agenda-lines > li:first-child { border-top: 0; }
+.agenda-lines > li > svg { color: var(--olive-deep); flex: none; }
+.agenda-lines > li .grow { flex: 1 1 180px; min-width: 0; }
+.agenda-lines a:not(.btn):not(.agenda-chat) { font-weight: 600; }
+.agenda-lines > li:has(.agenda-chat) { padding: 8px 0 0; }
+.agenda-lines .agenda-chat { flex: 1; }
+
+/* Home page: small quick links in place of big tiles */
+.quick-links { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.quick-links .tile { padding: 14px 58px 14px 16px; min-height: 0; gap: 2px; }
+.quick-links .tile::before { right: 12px; top: 50%; margin-top: -18px; width: 36px; height: 36px; border-radius: 11px; }
+.quick-links .tile::after { right: 20px; top: 50%; margin-top: -10px; width: 20px; height: 20px; }
+.quick-links .tile b { font-size: 1.4rem; }
+.quick-links .tile.word b { font-size: 1.05rem; line-height: 1.3; letter-spacing: 0; }
+.quick-links .tile span { font-size: .86rem; }
+@media (max-width: 420px) { .quick-links { grid-template-columns: 1fr 1fr; } .quick-links .tile { padding-right: 16px; } .quick-links .tile::before, .quick-links .tile::after { display: none; } }
+.account-line { text-align: center; }
+.more-list summary { cursor: pointer; font-weight: 700; color: var(--olive-deep); min-height: 32px; }
+.more-list[open] summary { margin-bottom: 12px; }
+.more-list > article + article { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.course-facts { margin: 0; font-size: .95rem; }
+.intro { display: grid; gap: 4px; }
+.intro-more summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--olive-deep); width: fit-content; }
+.intro-more[open] summary { margin-bottom: 6px; }

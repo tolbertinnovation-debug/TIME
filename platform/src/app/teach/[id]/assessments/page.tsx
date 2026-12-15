@@ -6,6 +6,7 @@ import { requireClassStaff } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { CATEGORIES, CATEGORY_LABEL, WEIGHTS } from "@/lib/grading";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Assessments" };
 
@@ -21,7 +22,7 @@ export default async function Assessments({ params, searchParams }: { params: Pr
       <div className="stack">
         <p className="small"><Link href={`/teach/${id}`}>{cls.course.title}</Link></p>
         <h1>Assessments</h1>
-        <p className="muted">Each assessment counts toward one part of the grade. A part's points are shared across all the assessments in it.</p>
+        <Intro more="A part's points are shared across all the assessments in it.">Each assessment counts toward one part of the grade.</Intro>
         <TeachNav classId={id} access={access} />
         <Notices params={await searchParams} />
       </div>

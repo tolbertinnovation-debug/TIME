@@ -60,6 +60,7 @@ test("the registrar adds a study centre and a class; bad setups are refused", as
   assert.match(await page.locator(".notice.ok").innerText(), /Margibi campus was added/);
 
   await page.goto(`${URL_BASE}/admin/classes`);
+  await page.click('summary:has-text("Add a class")');
   await page.selectOption("#courseId", { label: "QuickBooks" });
   await page.selectOption("#intakeId", { label: "March 2027" });
   await page.selectOption("#track", "SATURDAY");
@@ -67,6 +68,7 @@ test("the registrar adds a study centre and a class; bad setups are refused", as
   await submit(page, 'button:has-text("Add class")');
   assert.match(await page.locator(".notice.error").innerText(), /needs a study centre/);
 
+  await page.click('summary:has-text("Add a class")');
   await page.selectOption("#courseId", { label: "QuickBooks" });
   await page.selectOption("#intakeId", { label: "March 2027" });
   await page.selectOption("#track", "SATURDAY");
@@ -78,6 +80,7 @@ test("the registrar adds a study centre and a class; bad setups are refused", as
   assert.match(await page.locator("main").innerText(), /QuickBooks[\s\S]*March 2027 · Saturdays · Blended · Margibi campus · 0 of 1 enrolled/);
 
   await page.goto(`${URL_BASE}/admin/classes`);
+  await page.click('summary:has-text("Add a class")');
   await page.selectOption("#courseId", { label: "QuickBooks" });
   await page.selectOption("#intakeId", { label: "March 2027" });
   await page.selectOption("#track", "SATURDAY");

@@ -23,8 +23,8 @@ test("a student's home page shows the next lesson, work to hand in and the comin
   const text = await page.locator("section:has(#learning-h)").innerText();
   assert.match(text, /QuickBooks\s+0%/);
   assert.match(text, /NEXT LESSON\s+What is bookkeeping\? · 20 min/i);
-  assert.match(text, /TO HAND IN\s+Cash book exercise[\s\S]*Due in 3 days/i);
-  assert.match(text, /COMING SESSIONS\s+Live class: week 1[\s\S]*in 2 days/i);
+  assert.match(text, /Hand in: Cash book exercise[\s\S]*Due in 3 days/);
+  assert.match(text, /Next session: Live class: week 1[\s\S]*in 2 days/);
   assert.equal(await page.locator('section:has(#learning-h) a:has-text("Join")').getAttribute("href"), "https://meet.example.test/week1");
 
   await page.click('section:has(#learning-h) a:has-text("Continue")');
@@ -39,7 +39,7 @@ test("a student's home page shows the next lesson, work to hand in and the comin
 test("work already handed in leaves the list; a class waiting for fees shows no lessons", async () => {
   const page = await as(ctx, ben);
   const text = await page.locator("section:has(#learning-h)").innerText();
-  assert.ok(!/TO HAND IN/i.test(text), "Ben has handed the work in");
+  assert.ok(!/Hand in:/.test(text), "Ben has handed the work in");
   await page.context().close();
 
   // Move Ben's first payment back nine weeks: the balance is overdue and the class is paused.
@@ -47,7 +47,7 @@ test("work already handed in leaves the list; a class waiting for fees shows no 
   const paused = await as(ctx, ben);
   const now = await paused.locator("section:has(#learning-h)").innerText();
   assert.match(now, /This class opens when your fees allow it/);
-  assert.ok(!/NEXT LESSON|COMING SESSIONS/i.test(now), "nothing of a paused class is shown");
+  assert.ok(!/NEXT LESSON|Next session/i.test(now), "nothing of a paused class is shown");
   await paused.context().close();
 });
 
@@ -70,7 +70,7 @@ test("a lecturer's home page shows work waiting to be marked and the coming sess
   const leo = await as(ctx, lecturer, DESK);
   const text = await leo.locator("section:has(#teaching-h)").innerText();
   assert.match(text, /QuickBooks\s+2 students/);
-  assert.match(text, /TO MARK\s+1 piece of work is waiting for a mark/i);
+  assert.match(text, /TO MARK\s+1 waiting/i);
   assert.match(text, /Live class: week 1/);
   await leo.click('section:has(#teaching-h) a:has-text("Mark work")');
   await leo.waitForURL(`**/teach/${classId}/assessments`);

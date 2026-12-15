@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { SUPPORT_CATEGORIES, SUPPORT_LABEL } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Help" };
 
@@ -17,7 +18,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<Rec
     <div className="stack lg" style={{ maxWidth: 720 }}>
       <div className="stack">
         <h1>Help</h1>
-        <p className="muted">Ask the TIME office for help. Questions about fees go to the finance office; everything else goes to the registrar.</p>
+        <Intro more="Questions about fees go to the finance office; everything else goes to the registrar.">Ask the TIME office for help.</Intro>
         <Notices params={await searchParams} />
       </div>
       <form className="card form" action={openTicketAction}>

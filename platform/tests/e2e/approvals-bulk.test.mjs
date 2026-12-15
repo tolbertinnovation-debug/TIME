@@ -16,6 +16,7 @@ test("set-up: a class with three places, and five students who apply to it", asy
   await makeStaff(ctx, dean, "LEADERSHIP");
   const reg = await as(ctx, registrar, DESK);
   await reg.goto(`${URL_BASE}/admin/classes`);
+  await reg.click('summary:has-text("Add a class")');
   await reg.selectOption("#courseId", { label: "QuickBooks" });
   await reg.selectOption("#intakeId", { label: "March 2027" });
   await reg.selectOption("#mode", "ONLINE");

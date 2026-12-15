@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { REPORT_KINDS, REPORTS } from "@/lib/reports";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Reports" };
 
@@ -13,7 +14,7 @@ export default async function Reports() {
     <div className="stack lg">
       <div className="stack">
         <h1>Reports</h1>
-        <p className="muted">Each report downloads as a file that opens in Excel or Google Sheets. Every download is recorded in the activity log.</p>
+        <Intro more="Every download is recorded in the activity log.">Each report downloads as a file for Excel or Google Sheets.</Intro>
       </div>
       {kinds.length === 0 && <p className="card">There are no reports for your role.</p>}
       {kinds.map((k) => (

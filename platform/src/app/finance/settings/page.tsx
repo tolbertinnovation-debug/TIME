@@ -2,6 +2,7 @@ import { savePaymentDetailsAction } from "@/app/finance-actions";
 import { Notices } from "@/components/notice";
 import { paymentDetails } from "@/lib/fees-data";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Payment details" };
 
@@ -12,7 +13,7 @@ export default async function PaymentDetails({ searchParams }: { searchParams: P
     <div className="stack lg" style={{ maxWidth: 680 }}>
       <div className="stack">
         <h1>Payment details</h1>
-        <p className="muted">Students see these on their Fees page when they have something to pay. Check every digit: students will send money to what is written here. Each change is recorded in the activity log.</p>
+        <Intro more="Students see these on their Fees page when they have something to pay. Each change is recorded in the activity log.">Check every digit: students send money to what is written here.</Intro>
         <Notices params={await searchParams} />
       </div>
       <form className="card form" action={savePaymentDetailsAction}>

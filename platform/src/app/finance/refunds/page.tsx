@@ -7,6 +7,7 @@ import { formatUsd, METHOD_LABEL } from "@/lib/fees";
 import { formatDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Refunds" };
 
@@ -24,7 +25,7 @@ export default async function Refunds({ searchParams }: { searchParams: Promise<
     <div className="stack lg">
       <div className="stack">
         <h1>Refunds</h1>
-        <p className="muted">To ask for a refund, open the student&apos;s statement under Student balances. Academic leadership approves it; it then appears here for you to send and record.</p>
+        <Intro more="To ask for a refund, open the student's statement under Student balances. Academic leadership approves it first.">Approved refunds to send and record.</Intro>
         <Notices params={await searchParams} />
       </div>
 

@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { CourseApply } from "@/components/course-apply";
 import { Icon } from "@/components/icons";
-import { MODE_LABEL } from "@/lib/academics";
 import { schedules } from "@/lib/catalogue";
-import { catalogueHref, FEE_FILTERS, feeLines, filtered, lrd, matches, pageNumbers, pageOf, PLANNED_NOTE, readFilters } from "@/lib/catalogue-rules";
+import { catalogueHref, FEE_FILTERS, feeLines, filtered, matches, pageNumbers, pageOf, readFilters } from "@/lib/catalogue-rules";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
@@ -38,7 +37,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
         <div className="hero-text">
           <p className="hero-date"><Icon name="grid" size={16} />Programs</p>
           <h1>Find your course</h1>
-          <p>{total} courses in {schools.length} schools. Each shows its fee in US$ and Liberian dollars, its length, how it is taught and when it next starts.</p>
+          <p>{total} courses in {schools.length} schools. Each shows its fee and next start date.</p>
         </div>
       </header>
       <form className="card people-search" action="/catalogue" role="search" aria-label="Courses">
@@ -87,14 +86,9 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                 <li key={c.id} className="card course-card">
                   <p className="course-program">{p?.short ?? p?.title}</p>
                   <h3><Link href={`/catalogue/${c.id}`}>{c.title}</Link></h3>
-                  <dl className="course-meta">
-                    <div><dt>Fee</dt><dd><strong>{fee.amount}</strong>{c.tuitionUsd != null && <span className="muted"> · {lrd(c.tuitionUsd)}</span>}</dd></div>
-                    <div><dt>Length</dt><dd>{c.duration ?? "Ask admissions"}</dd></div>
-                    <div><dt>Taught</dt><dd>{MODE_LABEL[c.deliveryMode]}{c.deliveryConfirmed ? "" : " (planned)"}</dd></div>
-                    {next && <div><dt>Starts</dt><dd>{formatDate(next.start)}</dd></div>}
-                  </dl>
+                  <p className="course-facts"><strong>{fee.amount}</strong>{next && <span className="muted"> · Starts {formatDate(next.start)}</span>}</p>
                   <div className="course-actions">
-                    <Link className="btn ghost sm" href={`/catalogue/${c.id}`}>Details</Link>
+                    <Link className="btn ghost sm" href={`/catalogue/${c.id}`}>View course</Link>
                     <CourseApply courseId={c.id} open={Boolean(next?.open)} when={next?.when} role={user?.role ?? null} compact />
                   </div>
                 </li>
@@ -118,7 +112,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
           {paging.page < paging.pages ? <Link className="btn ghost sm" href={catalogueHref(f, paging.page + 1)} rel="next">Next →</Link> : <span className="btn ghost sm" aria-disabled="true">Next →</span>}
         </nav>
       )}
-      <p className="small muted">{PLANNED_NOTE} Fees are tuition only: a registration fee of US$15 may apply, and the exit examination fee is US$10 (LRD 1,700).</p>
+      <p className="small muted">Fees shown are tuition. Open a course for its length, how it is taught and other fees.</p>
     </div>
   );
 }

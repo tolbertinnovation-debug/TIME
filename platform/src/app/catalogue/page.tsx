@@ -3,7 +3,7 @@ import { CourseApply } from "@/components/course-apply";
 import { Icon } from "@/components/icons";
 import { MODE_LABEL } from "@/lib/academics";
 import { schedules } from "@/lib/catalogue";
-import { FEE_FILTERS, feeLines, filtered, lrd, matches, PLANNED_NOTE, readFilters } from "@/lib/catalogue-rules";
+import { catalogueHref, FEE_FILTERS, feeLines, filtered, lrd, matches, pageNumbers, pageOf, PLANNED_NOTE, readFilters } from "@/lib/catalogue-rules";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
@@ -16,14 +16,22 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
     prisma.school.findMany({ orderBy: { sort: "asc" }, include: { courses: { where: { active: true }, orderBy: { sort: "asc" } } } }),
     prisma.program.findMany({ orderBy: { sort: "asc" } }),
   ]);
-  const f = readFilters(await searchParams, schools.map((s) => s.id));
+  const params = await searchParams;
+  const f = readFilters(params, schools.map((s) => s.id));
   const program = new Map(programs.map((p) => [p.id, p]));
   const total = schools.reduce((n, s) => n + s.courses.length, 0);
-  const shown = schools
-    .map((s) => ({ ...s, courses: s.courses.filter((c) => matches({ ...c, program: program.get(c.programId)?.title ?? "" }, f)) }))
-    .filter((s) => s.courses.length);
-  const count = shown.reduce((n, s) => n + s.courses.length, 0);
+  // Every matching course in school order, then only one page of them, still grouped under their school.
+  const matching = schools.flatMap((s) => s.courses.filter((c) => matches({ ...c, program: program.get(c.programId)?.title ?? "" }, f)).map((c) => ({ school: s, course: c })));
+  const count = matching.length;
+  const paging = pageOf(params.page, count);
+  const shown: { school: (typeof schools)[number]; courses: (typeof schools)[number]["courses"] }[] = [];
+  for (const { school, course } of matching.slice(paging.from, paging.to)) {
+    const last = shown[shown.length - 1];
+    if (last?.school.id === school.id) last.courses.push(course);
+    else shown.push({ school, courses: [course] });
+  }
   const when = await schedules(shown.flatMap((s) => s.courses.map((c) => c.id)));
+  const range = count > paging.to - paging.from ? `Showing ${paging.from + 1}–${paging.to} of ` : "Showing ";
   return (
     <div className="stack lg">
       <header className="hero hero-compact">
@@ -53,7 +61,10 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
         </div>
         <div className="row"><button className="btn" type="submit"><Icon name="search" size={18} />Show courses</button>{filtered(f) && <Link className="btn ghost" href="/catalogue">Clear</Link>}</div>
       </form>
-      <p className="muted" role="status">{filtered(f) ? `${count} of ${total} courses match.` : `Showing all ${total} courses.`}</p>
+      <p className="muted" role="status" id="courses">
+        {count === 0 ? `0 of ${total} courses match.` : filtered(f) ? `${range}${count} matching ${count === 1 ? "course" : "courses"} (of ${total}).` : `${range}${total} courses.`}
+        {paging.pages > 1 && ` Page ${paging.page} of ${paging.pages}.`}
+      </p>
       {count === 0 && (
         <div className="card empty stack">
           <Icon name="search" size={36} />
@@ -61,14 +72,14 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
           <p className="muted">Try another word, or <Link href="/catalogue">see every course</Link>.</p>
         </div>
       )}
-      {shown.map((s) => (
+      {shown.map(({ school: s, courses }) => (
         <section key={s.id} className="stack" aria-labelledby={`s-${s.id}`}>
           <div className="school-head">
             <h2 id={`s-${s.id}`}>{s.title}</h2>
             <p className="muted small">{s.blurb}</p>
           </div>
           <ul className="course-grid" aria-label={s.title}>
-            {s.courses.map((c) => {
+            {courses.map((c) => {
               const p = program.get(c.programId);
               const fee = feeLines(c);
               const next = when.get(c.id);
@@ -92,6 +103,21 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
           </ul>
         </section>
       ))}
+      {paging.pages > 1 && (
+        <nav className="pages" aria-label="Pages of courses">
+          {paging.page > 1 ? <Link className="btn ghost sm" href={catalogueHref(f, paging.page - 1)} rel="prev">← Previous</Link> : <span className="btn ghost sm" aria-disabled="true">← Previous</span>}
+          <ol>
+            {pageNumbers(paging.page, paging.pages).map((n, i) => (
+              <li key={n ?? `gap-${i}`}>
+                {n === null ? <span className="muted">…</span>
+                  : n === paging.page ? <span className="page-now" aria-current="page">{n}</span>
+                  : <Link href={catalogueHref(f, n)} aria-label={`Page ${n}`}>{n}</Link>}
+              </li>
+            ))}
+          </ol>
+          {paging.page < paging.pages ? <Link className="btn ghost sm" href={catalogueHref(f, paging.page + 1)} rel="next">Next →</Link> : <span className="btn ghost sm" aria-disabled="true">Next →</span>}
+        </nav>
+      )}
       <p className="small muted">{PLANNED_NOTE} Fees are tuition only: a registration fee of US$15 may apply, and the exit examination fee is US$10 (LRD 1,700).</p>
     </div>
   );

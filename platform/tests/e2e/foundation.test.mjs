@@ -48,8 +48,9 @@ test("the catalogue lists TIME's four schools and 41 courses", async () => {
   const page = await person(ctx);
   await signIn(page, ama);
   await page.goto(`${URL_BASE}/catalogue`);
-  assert.equal(await page.locator(".school-head").count(), 4);
-  assert.equal(await page.locator(".course-card").count(), 41);
+  assert.match(await page.locator(".hero").innerText(), /41 courses in 4 schools/);
+  assert.equal(await page.locator("#school option").count(), 5, "every school, then TIME's four schools");
+  assert.match(await page.locator("#courses").innerText(), /of 41 courses/);
   await page.context().close();
 });
 

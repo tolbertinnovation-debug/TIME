@@ -724,6 +724,51 @@
     }, { passive: true });
   }
 
+  // Programs page: each program shows its courses 8 at a time, with Previous, Next and page numbers.
+  // A search pages through the matching courses. Without JavaScript every course shows.
+  var PANEL_PAGE = 8;
+  var pagePanel = function (panel, page) {
+    var list = panel.querySelector(".course-list, .school-courses > ul");
+    if (!list) return;
+    var items = Array.prototype.slice.call(list.querySelectorAll("li")).filter(function (li) { return !li.classList.contains("hidden"); });
+    var pages = Math.max(1, Math.ceil(items.length / PANEL_PAGE));
+    page = Math.min(Math.max(page || 1, 1), pages);
+    panel.dataset.page = page;
+    list.querySelectorAll("li").forEach(function (li) { li.classList.remove("off-page"); });
+    items.forEach(function (li, i) { li.classList.toggle("off-page", i < (page - 1) * PANEL_PAGE || i >= page * PANEL_PAGE); });
+    var nav = panel.querySelector(".course-pages");
+    if (pages < 2) { if (nav) nav.hidden = true; return; }
+    if (!nav) {
+      nav = document.createElement("nav");
+      nav.className = "course-pages in-panel";
+      nav.setAttribute("aria-label", "Pages of courses");
+      list.after(nav);
+      nav.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button[data-page]");
+        if (!b) return;
+        pagePanel(panel, +b.getAttribute("data-page"));
+        var now = nav.querySelector('[aria-current="page"]');
+        if (now) now.focus();
+        var top = list.getBoundingClientRect().top;
+        if (top < 80) window.scrollBy({ top: top - 100, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+    }
+    nav.hidden = false;
+    var from = (page - 1) * PANEL_PAGE + 1, to = Math.min(page * PANEL_PAGE, items.length);
+    var btn = function (n, label, extra) { return '<button type="button" class="btn btn-ghost" data-page="' + n + '"' + (extra || "") + ">" + label + "</button>"; };
+    var nums = "";
+    for (var n = 1; n <= pages; n++) {
+      nums += n === page ? '<li><button type="button" class="now" data-page="' + n + '" aria-current="page" aria-label="Page ' + n + ', showing courses ' + from + " to " + to + " of " + items.length + '">' + n + "</button></li>"
+        : '<li><button type="button" data-page="' + n + '" aria-label="Page ' + n + '">' + n + "</button></li>";
+    }
+    nav.innerHTML =
+      (page > 1 ? btn(page - 1, "← Previous") : '<span class="btn btn-ghost" aria-disabled="true">← Previous</span>') +
+      '<ol>' + nums + "</ol>" +
+      (page < pages ? btn(page + 1, "Next →") : '<span class="btn btn-ghost" aria-disabled="true">Next →</span>') +
+      '<p class="course-pages-note">Showing ' + from + "–" + to + " of " + items.length + " courses</p>";
+  };
+  document.querySelectorAll(".program-panel, .school-courses").forEach(function (panel) { pagePanel(panel, 1); });
+
   // Live search across every course on the Programs page
   var q = document.getElementById("course-q");
   var tabs = document.getElementById("course-tabs");
@@ -745,6 +790,7 @@
           if (match) hits++;
         });
         panel.classList.toggle("no-match", !!term && hits === 0);
+        pagePanel(panel, 1);
         total += hits;
       });
       tabs.classList.toggle("nothing", !!term && total === 0);

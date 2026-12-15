@@ -916,3 +916,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .course-pages > .btn { flex: 1; justify-content: center; }
 }
 @media print { .course-pages, .course-pages-status { display: none !important; } .course-detail.off-page, .course-school.off-page { display: block !important; } }
+
+/* Programs page: 8 courses a page inside each program */
+.course-list li.off-page { display: none; }
+.course-pages.in-panel { margin: 0; padding: 14px 20px 20px; border-top: 1px solid var(--line); }
+.course-pages ol button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; color: var(--olive-deep); border: 1px solid var(--line); background: #fff; }
+.course-pages ol button:hover { background: var(--olive-soft); }
+.course-pages ol button.now { background: var(--olive-deep); border-color: var(--olive-deep); color: #fff; cursor: default; }
+.course-pages-note { flex-basis: 100%; margin: 0; text-align: center; color: var(--muted); font-size: .92rem; }
+@media print { .course-list li.off-page { display: list-item !important; } }
+.school-courses li.off-page { display: none; }
+.school-courses .course-pages { margin-top: 12px; gap: 8px; }
+.school-courses .course-pages ol { order: -1; width: 100%; }
+.school-courses .course-pages > .btn { flex: 1; justify-content: center; padding-left: 10px; padding-right: 10px; min-height: 44px; }
+@media print { .school-courses li.off-page { display: flex !important; } }
+.school-courses .course-pages li { border: 0; padding: 0; display: block; }

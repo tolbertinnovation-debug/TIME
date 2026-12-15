@@ -294,3 +294,54 @@ test('reading progress, back-to-top and the "On this page" highlight work', asyn
   assert.deepEqual(page.problems, []);
   await page.close();
 });
+
+test('the Programs page shows each program 8 courses at a time, and a search pages through matches', async () => {
+  const page = await openPage(ctx, 'programs.html', DESKTOP);
+  await page.click('#t-prof');
+  const panel = page.locator('#p-prof');
+  const nav = panel.locator('nav.course-pages');
+  assert.equal(await panel.locator('.course-list li:visible').count(), 8);
+  assert.equal(await nav.locator('.course-pages-note').textContent(), 'Showing 1–8 of 11 courses');
+  await nav.getByRole('button', { name: 'Next →' }).click();
+  assert.equal(await panel.locator('.course-list li:visible').count(), 3);
+  assert.equal(await nav.locator('.course-pages-note').textContent(), 'Showing 9–11 of 11 courses');
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), '2');
+  await nav.getByRole('button', { name: 'Page 1', exact: true }).click();
+  assert.equal(await panel.locator('.course-list li:visible').count(), 8);
+  await page.click('#t-elem');
+  assert.equal(await page.locator('#p-elem nav.course-pages').count(), 0, 'a program with 8 or fewer courses has no page buttons');
+
+  await page.fill('#course-q', 'quickbooks');
+  assert.ok(await page.locator('.course-list li:visible', { hasText: 'QuickBooks' }).first().isVisible(), 'a match on page 2 of its program still shows');
+  await page.fill('#course-q', '');
+  assert.equal(await page.locator('#p-dip .course-list li:not(.off-page)').count(), 8);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  const phone = await openPage(ctx, 'programs.html', PHONE);
+  await phone.click('#t-dip');
+  await phone.locator('#p-dip nav.course-pages').scrollIntoViewIfNeeded();
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll on a phone');
+  await phone.screenshot({ path: process.env.SHOT || '/dev/null' }).catch(() => {});
+  await phone.close();
+});
+
+test('the school lists on the Programs page show 8 courses at a time', async () => {
+  const page = await openPage(ctx, 'programs.html', DESKTOP);
+  const school = page.locator('#school-teacher-education');
+  await school.locator('summary').click();
+  assert.equal(await school.locator('.school-courses > ul > li:visible').count(), 8);
+  const nav = school.locator('nav.course-pages');
+  assert.equal(await nav.locator('.course-pages-note').textContent(), 'Showing 1–8 of 20 courses');
+  await nav.getByRole('button', { name: 'Page 3', exact: true }).click();
+  assert.equal(await school.locator('.school-courses > ul > li:visible').count(), 4);
+  await nav.getByRole('button', { name: '← Previous' }).click();
+  assert.equal(await nav.locator('.course-pages-note').textContent(), 'Showing 9–16 of 20 courses');
+  const small = page.locator('#school-business-media');
+  await small.locator('summary').click();
+  assert.equal(await small.locator('.school-courses > ul > li:visible').count(), 7);
+  assert.equal(await small.locator('nav.course-pages').count(), 0);
+  await school.screenshot({ path: process.env.SHOT2 || '/dev/null' }).catch(() => {});
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});

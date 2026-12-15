@@ -29,7 +29,7 @@ test('the programs page lists every course by school and by program, each linkin
   const cat = catalogue();
   const page = await openPage(ctx, 'programs.html', DESKTOP);
   assert.equal(await page.locator('#schools .school-card').count(), 4);
-  assert.equal(await page.locator('#schools .school-courses li').count(), cat.courses.length);
+  assert.equal(await page.locator('#schools .school-courses > ul > li').count(), cat.courses.length);
   await page.locator('#school-business-media summary').click();
   const quickbooks = page.locator('#school-business-media li', { hasText: 'QuickBooks' });
   assert.ok(await quickbooks.locator('.mode-online').isVisible());

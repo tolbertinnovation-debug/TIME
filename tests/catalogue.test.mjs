@@ -70,3 +70,43 @@ test('"Ask TIME about this course" opens the chat with the course question', asy
   assert.match(reply, /QuickBooks[\s\S]*US\$175 \(LRD 29,750\)[\s\S]*March 8, 2027/, 'the course fee and start date');
   await page.close();
 });
+
+test('course.html shows the courses 8 at a time, with Previous, Next and page numbers', async () => {
+  const total = catalogue().courses.length;
+  const pages = Math.ceil(total / 8);
+  const page = await openPage(ctx, 'course.html', DESKTOP);
+  const status = page.locator('.course-pages-status');
+  const nav = page.locator('nav.course-pages');
+  assert.equal(await page.locator('.course-detail:visible').count(), 8);
+  assert.equal(await status.textContent(), `Showing 1–8 of ${total} courses. Page 1 of ${pages}.`);
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), '1');
+  assert.equal(await nav.locator('[aria-disabled="true"]').textContent(), '← Previous');
+
+  await nav.locator('a', { hasText: 'Next →' }).click();
+  await page.waitForFunction(() => location.search === '?page=2');
+  assert.equal(await status.textContent(), `Showing 9–16 of ${total} courses. Page 2 of ${pages}.`);
+  assert.equal(await page.locator('.course-detail:visible').count(), 8);
+  assert.equal(await page.locator('.course-school:visible .course-detail:visible').count(), 8, 'only schools with courses on this page show');
+
+  await nav.getByRole('link', { name: `Page ${pages}` }).click();
+  assert.equal(await page.locator('.course-detail:visible').count(), total - (pages - 1) * 8);
+  assert.equal(await nav.locator('[aria-disabled="true"]').textContent(), 'Next →');
+  await nav.locator('a', { hasText: '← Previous' }).click();
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), String(pages - 1));
+  await page.goBack();
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), String(pages));
+
+  await page.goto(page.url().replace(/course\.html.*/, 'course.html?page=99'));
+  assert.equal(await page.locator('.course-pages [aria-current="page"]').textContent(), String(pages), 'a page past the end shows the last page');
+  await page.goto(page.url().replace(/course\.html.*/, 'course.html?page=3#diploma--quickbooks'));
+  assert.equal(await page.locator('.course-detail:visible').count(), 1, 'a course address shows that course whatever the page');
+  assert.equal(await page.locator('nav.course-pages').isVisible(), false);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  const phone = await openPage(ctx, 'course.html?page=2', PHONE);
+  assert.equal(await phone.locator('.course-detail:visible').count(), 8);
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll on a phone');
+  assert.deepEqual(phone.problems, []);
+  await phone.close();
+});

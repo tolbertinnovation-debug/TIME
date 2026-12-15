@@ -548,9 +548,80 @@
     });
   }
 
-  // Course page: with a #course-id, show just that course; otherwise the full list.
+  // Course page: with a #course-id, show just that course; otherwise the list, 8 courses a page
+  // (course.html?page=2), with Previous, Next and page numbers. Without JavaScript every course shows.
   var coursePage = document.getElementById("course-page");
   if (coursePage) {
+    var PER_PAGE = 8;
+    var cards = Array.prototype.slice.call(coursePage.querySelectorAll(".course-detail"));
+    var schoolBlocks = coursePage.querySelectorAll(".course-school");
+    var pageCount = Math.ceil(cards.length / PER_PAGE);
+    var pageStatus = document.createElement("p");
+    pageStatus.className = "course-pages-status";
+    pageStatus.setAttribute("role", "status");
+    var pageNav = document.createElement("nav");
+    pageNav.className = "course-pages";
+    pageNav.setAttribute("aria-label", "Pages of courses");
+    coursePage.insertBefore(pageStatus, schoolBlocks[0] || null);
+    var lastSchool = schoolBlocks[schoolBlocks.length - 1];
+    if (lastSchool) lastSchool.after(pageNav); else coursePage.appendChild(pageNav);
+    var currentPage = function () {
+      var n = parseInt(new URLSearchParams(location.search).get("page"), 10);
+      return isFinite(n) ? Math.min(Math.max(n, 1), pageCount) : 1;
+    };
+    // Every page number when there are few; otherwise the first, the last and those around this one.
+    var pageNumbers = function (p) {
+      var out = [], last = 0;
+      for (var n = 1; n <= pageCount; n++) {
+        if (pageCount > 7 && n !== 1 && n !== pageCount && Math.abs(n - p) > 1) continue;
+        if (n - last > 1) out.push(0);
+        out.push(n);
+        last = n;
+      }
+      return out;
+    };
+    var pageHref = function (n) { return "course.html" + (n > 1 ? "?page=" + n : ""); };
+    var pageLink = function (n, label, rel) {
+      return '<a class="btn btn-ghost" href="' + pageHref(n) + '" data-page="' + n + '"' + (rel ? ' rel="' + rel + '"' : "") + ">" + label + "</a>";
+    };
+    var showPage = function (scroll) {
+      var single = coursePage.classList.contains("single");
+      pageStatus.hidden = pageNav.hidden = single || pageCount < 2;
+      if (single || pageCount < 2) {
+        cards.forEach(function (c) { c.classList.remove("off-page"); });
+        schoolBlocks.forEach(function (s) { s.classList.remove("off-page"); });
+        return;
+      }
+      var p = currentPage(), from = (p - 1) * PER_PAGE, to = Math.min(p * PER_PAGE, cards.length);
+      cards.forEach(function (c, i) {
+        var off = i < from || i >= to;
+        c.classList.toggle("off-page", off);
+        if (!off) c.classList.add("in");
+      });
+      schoolBlocks.forEach(function (s) { s.classList.toggle("off-page", !s.querySelector(".course-detail:not(.off-page)")); });
+      pageStatus.textContent = "Showing " + (from + 1) + "–" + to + " of " + cards.length + " courses. Page " + p + " of " + pageCount + ".";
+      pageNav.innerHTML =
+        (p > 1 ? pageLink(p - 1, "← Previous", "prev") : '<span class="btn btn-ghost" aria-disabled="true">← Previous</span>') +
+        "<ol>" + pageNumbers(p).map(function (n) {
+          if (!n) return '<li><span class="gap">…</span></li>';
+          return n === p ? '<li><span class="now" aria-current="page">' + n + "</span></li>"
+            : '<li><a href="' + pageHref(n) + '" data-page="' + n + '" aria-label="Page ' + n + '">' + n + "</a></li>";
+        }).join("") + "</ol>" +
+        (p < pageCount ? pageLink(p + 1, "Next →", "next") : '<span class="btn btn-ghost" aria-disabled="true">Next →</span>');
+      if (scroll) {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        pageStatus.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      }
+    };
+    // Changing page needs no new download: the address changes and the list is redrawn.
+    pageNav.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-page]");
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      history.pushState(null, "", a.getAttribute("href"));
+      showPage(true);
+    });
+    window.addEventListener("popstate", function () { showPage(false); });
     var allTitle = document.title;
     var intro = document.getElementById("course-intro");
     var allIntro = intro.textContent;
@@ -567,6 +638,7 @@
       document.getElementById("course-title").textContent = one ? name : "Courses: fees, dates and how to apply";
       intro.textContent = one ? one.querySelector(".eyebrow").textContent : allIntro;
       if (one) { one.classList.add("in"); window.scrollTo(0, 0); }
+      showPage(false);
     };
     window.addEventListener("hashchange", showCourse);
     showCourse();

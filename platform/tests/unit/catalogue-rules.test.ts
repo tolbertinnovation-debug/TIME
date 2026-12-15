@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feeLines, filtered, lrd, matches, readFilters } from "../../src/lib/catalogue-rules";
+import { catalogueHref, feeLines, filtered, lrd, matches, pageNumbers, pageOf, readFilters } from "../../src/lib/catalogue-rules";
 
 const course = (o: Partial<{ title: string; schoolId: string; tuitionUsd: number | null; program: string; lecturer: string | null }> = {}) => ({
   title: "QuickBooks", schoolId: "business-media", tuitionUsd: 175, program: "Diploma Programs", lecturer: null, ...o,
@@ -39,5 +39,26 @@ describe("filters", () => {
     expect(matches(course({ tuitionUsd: null }), { ...all, fee: "175" })).toBe(false);
     expect(matches(course({ tuitionUsd: null }), { ...all, fee: "ask" })).toBe(true);
     expect(matches(course(), { ...all, fee: "ask" })).toBe(false);
+  });
+});
+
+describe("pages of courses", () => {
+  it("shows 8 courses a page and keeps the page inside the list", () => {
+    expect(pageOf(undefined, 41)).toEqual({ page: 1, pages: 6, from: 0, to: 8 });
+    expect(pageOf("2", 41)).toEqual({ page: 2, pages: 6, from: 8, to: 16 });
+    expect(pageOf("6", 41)).toEqual({ page: 6, pages: 6, from: 40, to: 41 });
+    expect(pageOf("99", 41).page).toBe(6);
+    expect(pageOf("0", 41).page).toBe(1);
+    expect(pageOf("abc", 41).page).toBe(1);
+    expect(pageOf("3", 0)).toEqual({ page: 1, pages: 1, from: 0, to: 0 });
+  });
+  it("keeps the search and filters in each page's address", () => {
+    expect(catalogueHref(all, 1)).toBe("/catalogue#courses");
+    expect(catalogueHref({ q: "health care", school: "", fee: "ask" }, 2)).toBe("/catalogue?q=health+care&fee=ask&page=2#courses");
+  });
+  it("offers every page number when there are few, and leaves gaps when there are many", () => {
+    expect(pageNumbers(2, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(pageNumbers(5, 12)).toEqual([1, null, 4, 5, 6, null, 12]);
+    expect(pageNumbers(1, 12)).toEqual([1, 2, null, 12]);
   });
 });

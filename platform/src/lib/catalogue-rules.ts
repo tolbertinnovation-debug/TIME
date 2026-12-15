@@ -56,3 +56,42 @@ export function matches(c: Searchable, f: Filters): boolean {
 }
 
 export const filtered = (f: Filters) => Boolean(f.q || f.school || f.fee);
+
+// The course list shows a few courses at a time, so students are not faced with every course at once.
+export const COURSES_PER_PAGE = 8;
+
+export type Paging = { page: number; pages: number; from: number; to: number };
+
+// Which page of `count` courses to show: a page number outside the list shows the nearest page.
+export function pageOf(param: string | string[] | undefined, count: number, size = COURSES_PER_PAGE): Paging {
+  const pages = Math.max(1, Math.ceil(count / size));
+  const asked = Number.parseInt(one(param), 10);
+  const page = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), pages) : 1;
+  return { page, pages, from: (page - 1) * size, to: Math.min(page * size, count) };
+}
+
+// The address of one page of the list, keeping the search and filters.
+export function catalogueHref(f: Filters, page: number): string {
+  const q = new URLSearchParams();
+  if (f.q) q.set("q", f.q);
+  if (f.school) q.set("school", f.school);
+  if (f.fee) q.set("fee", f.fee);
+  if (page > 1) q.set("page", String(page));
+  const s = q.toString();
+  return `/catalogue${s ? `?${s}` : ""}#courses`;
+}
+
+// The page numbers to offer: all of them when there are few, otherwise the first, the last and those
+// around the current page, with null where numbers are left out.
+export function pageNumbers(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const keep = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
+  const out: (number | null)[] = [];
+  let last = 0;
+  for (const n of [...keep].sort((a, b) => a - b)) {
+    if (n - last > 1) out.push(null);
+    out.push(n);
+    last = n;
+  }
+  return out;
+}

@@ -709,3 +709,14 @@ img.avatar { object-fit: cover; background: var(--olive-soft); }
   .course-layout { grid-template-columns: 1fr; }
   .course-facts > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Pages of the course list */
+.pages { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pages ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.pages ol a, .pages .page-now { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 10px; font-weight: 700; text-decoration: none; }
+.pages ol a { color: var(--olive-deep); border: 1px solid var(--line-2); background: var(--card); }
+.pages ol a:hover { background: var(--olive-soft); }
+.pages .page-now { background: var(--olive-deep); color: #fff; }
+.pages [aria-disabled="true"] { opacity: .4; pointer-events: none; }
+#courses { scroll-margin-top: 90px; }
+@media (max-width: 520px) { .pages ol { order: -1; width: 100%; } .pages > .btn { flex: 1; justify-content: center; } }

@@ -9,7 +9,8 @@ test("anyone can browse, search and filter the courses, and open one for its fee
   const page = await person(ctx);
   await page.goto(`${URL_BASE}/catalogue`);
   assert.equal(new URL(page.url()).pathname, "/catalogue", "no sign-in needed");
-  assert.equal(await cards(page).count(), 41);
+  assert.equal(await cards(page).count(), 8, "8 courses a page");
+  assert.match(await page.locator("#courses").innerText(), /Showing 1–8 of 41 courses\. Page 1 of 6\./);
   assert.match(await page.locator("h1").innerText(), /Find your course/);
 
   await page.fill("#q", "quickbooks");
@@ -19,9 +20,10 @@ test("anyone can browse, search and filter the courses, and open one for its fee
   assert.match(await cards(page).first().innerText(), /US\$175[\s\S]*LRD 29,750[\s\S]*10 weeks[\s\S]*Online \(planned\)[\s\S]*8 Mar 2027/);
 
   await page.goto(`${URL_BASE}/catalogue?fee=ask`);
-  assert.equal(await cards(page).count(), 13, "the science lab and Special Education courses have their fee set by admissions");
+  assert.match(await page.locator("#courses").innerText(), /Showing 1–8 of 13 matching courses \(of 41\)\. Page 1 of 2\./, "the science lab and Special Education courses have their fee set by admissions");
   await page.goto(`${URL_BASE}/catalogue?school=ministry`);
   assert.equal(await cards(page).count(), 2);
+  assert.equal(await page.locator("nav.pages").count(), 0, "no pages when everything fits on one");
   await page.goto(`${URL_BASE}/catalogue?q=nursing`);
   assert.match(await page.locator(".card.empty").innerText(), /No course matches/);
 
@@ -37,6 +39,40 @@ test("anyone can browse, search and filter the courses, and open one for its fee
   assert.match(await page.locator(".course-facts").innerText(), /Rev\. Yekeku/);
   const missing = await page.goto(`${URL_BASE}/catalogue/no-such-course`);
   assert.equal(missing.status(), 404);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test("the course list shows 8 courses a page, with Previous, Next and page numbers that keep the filters", async () => {
+  const page = await person(ctx);
+  await page.goto(`${URL_BASE}/catalogue`);
+  const pages = page.locator('nav[aria-label="Pages of courses"]');
+  assert.equal(await pages.locator('[aria-current="page"]').innerText(), "1");
+  assert.equal(await pages.locator('[aria-disabled="true"]:has-text("Previous")').count(), 1, "no page before the first");
+  const first = await cards(page).first().innerText();
+
+  await pages.locator('a:has-text("Next")').click();
+  await page.waitForURL(/page=2#courses/);
+  assert.equal(await cards(page).count(), 8);
+  assert.match(await page.locator("#courses").innerText(), /Showing 9–16 of 41 courses\. Page 2 of 6\./);
+  assert.notEqual(await cards(page).first().innerText(), first, "a new set of courses");
+
+  await pages.locator('a[aria-label="Page 6"]').click();
+  await page.waitForURL(/page=6/);
+  assert.equal(await cards(page).count(), 1, "41 courses: the last page has one");
+  assert.equal(await pages.locator('[aria-disabled="true"]:has-text("Next")').count(), 1, "no page after the last");
+  await pages.locator('a:has-text("Previous")').click();
+  await page.waitForURL(/page=5/);
+  assert.match(await page.locator("#courses").innerText(), /Showing 33–40 of 41 courses/);
+
+  await page.goto(`${URL_BASE}/catalogue?fee=ask`);
+  await pages.locator('a:has-text("Next")').click();
+  await page.waitForURL(/fee=ask&page=2/);
+  assert.equal(await cards(page).count(), 5, "the filter is kept on the next page");
+  assert.equal(await page.locator("#fee").inputValue(), "ask");
+
+  await page.goto(`${URL_BASE}/catalogue?page=99`);
+  assert.match(await page.locator("#courses").innerText(), /Page 6 of 6/, "a page past the end shows the last page");
   assert.deepEqual(page.problems, []);
   await page.context().close();
 });

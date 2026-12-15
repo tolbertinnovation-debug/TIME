@@ -17,7 +17,8 @@ test("anyone can browse, search and filter the courses, and open one for its fee
   await page.click('button:has-text("Show courses")');
   await page.waitForURL(/q=quickbooks/);
   assert.equal(await cards(page).count(), 1);
-  assert.match(await cards(page).first().innerText(), /US\$175[\s\S]*LRD 29,750[\s\S]*10 weeks[\s\S]*Online \(planned\)[\s\S]*8 Mar 2027/);
+  assert.match(await cards(page).first().innerText(), /QuickBooks[\s\S]*US\$175 · Starts 8 Mar 2027[\s\S]*View course/);
+  assert.doesNotMatch(await cards(page).first().innerText(), /10 weeks|LRD/, "length and LRD wait on the course page");
 
   await page.goto(`${URL_BASE}/catalogue?fee=ask`);
   assert.match(await page.locator("#courses").innerText(), /Showing 1–8 of 13 matching courses \(of 41\)\. Page 1 of 2\./, "the science lab and Special Education courses have their fee set by admissions");

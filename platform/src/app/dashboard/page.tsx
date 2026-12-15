@@ -71,39 +71,34 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {freshAnnouncement && (
         <section className="card announce-card" aria-labelledby="announce-h">
           <p className="room-announce" id="announce-h"><Icon name="megaphone" size={16} />Announcement{freshAnnouncement.author ? ` from ${freshAnnouncement.author.name}` : ""}</p>
-          <p className="profile-bio">{freshAnnouncement.body.length > 400 ? `${freshAnnouncement.body.slice(0, 400)}…` : freshAnnouncement.body}</p>
-          <p><Link href="/community">Open the TIME Community</Link></p>
+          <p className="profile-bio">{freshAnnouncement.body.length > 160 ? `${freshAnnouncement.body.slice(0, 160).trimEnd()}…` : freshAnnouncement.body}</p>
+          <p className="small"><Link href="/community">{freshAnnouncement.body.length > 160 ? "Read it all in the Community" : "Open the TIME Community"}</Link></p>
         </section>
       )}
       {!user.photo && (
         <section className="card nudge" aria-labelledby="nudge-h">
           <span className="nudge-icon" aria-hidden="true"><Icon name="camera" size={22} /></span>
-          <div className="grow">
-            <h2 id="nudge-h">Add your photo</h2>
-            <p className="small muted">Help classmates and students across TIME recognise you, and say a few words about yourself.</p>
-          </div>
+          <h2 id="nudge-h" className="grow">Add your photo</h2>
           <Link className="btn sm" href="/account/settings">Set up your profile</Link>
         </section>
       )}
       {learning.length > 0 && <StudentHome classes={learning} chat={chat} />}
       {teaching.length > 0 && <TeachingHome classes={teaching} marks={user.role === "LECTURER"} chat={chat} />}
-      <div className="grid">
+      <nav className="quick-links" aria-label="Go to">
         {can(user.role, "classes.apply") && (myEnrolments > 0
-          ? <Link className="tile" href="/my-classes"><b>{myEnrolments}</b><span>{myEnrolments === 1 ? "class" : "classes"} you are enrolled in</span></Link>
-          : <Link className="tile" href="/apply"><b>Apply</b><span>to join a class in the next intake</span></Link>)}
-        {teaches && <Link className="tile" href="/teach"><b>{myTeaching}</b><span>{myTeaching === 1 ? "class" : "classes"} assigned to you</span></Link>}
-        <Link className="tile" href="/community"><b>Community</b><span>chat with students and staff across TIME</span></Link>
-        <Link className="tile" href="/people"><b>People</b><span>find classmates and students from other schools</span></Link>
-        <Link className="tile" href="/catalogue"><b>{courseCount}</b><span>courses across TIME's schools and programs</span></Link>
-        {types.length > 0 && <Link className="tile" href="/admin/approvals"><b>{pendingCount}</b><span>{pendingCount === 1 ? "request is" : "requests are"} waiting for a decision</span></Link>}
-        {can(user.role, "admin.area") && <Link className="tile" href="/admin"><b>Administration</b><span>accounts, approvals and the activity log</span></Link>}
-      </div>
-      <section className="card stack" aria-labelledby="account-h">
-        <h2 id="account-h">Your account</h2>
-        <p>{user.name}<br /><span className="muted">{[realEmail(user.email), user.phone].filter(Boolean).join(" · ")}</span></p>
-        <p className="small"><Link href="/account/settings">Change your password or phone number</Link></p>
-        {user.role === "STUDENT" && <p className="small">Do you teach or work at TIME? <Link href="/account/staff-access">Ask for staff access</Link>.</p>}
-      </section>
+          ? <Link className="tile" href="/my-classes"><b>{myEnrolments}</b><span>My classes</span></Link>
+          : <Link className="tile" href="/apply"><b>Apply</b><span>Join a class</span></Link>)}
+        {teaches && <Link className="tile" href="/teach"><b>{myTeaching}</b><span>My classes</span></Link>}
+        {types.length > 0 && <Link className="tile" href="/admin/approvals"><b>{pendingCount}</b><span>Waiting for a decision</span></Link>}
+        <Link className="tile" href="/catalogue"><b>{courseCount}</b><span>Courses</span></Link>
+        <Link className="tile word" href="/community"><b>Community</b><span>Chat across TIME</span></Link>
+        <Link className="tile word" href="/people"><b>People</b><span>Find classmates</span></Link>
+        {can(user.role, "admin.area") && <Link className="tile word" href="/admin"><b>Administration</b><span>Accounts and approvals</span></Link>}
+      </nav>
+      <p className="small muted account-line">
+        {[user.name, realEmail(user.email), user.phone].filter(Boolean).join(" · ")} · <Link href="/account/settings">Account settings</Link>
+        {user.role === "STUDENT" && <> · <Link href="/account/staff-access">Ask for staff access</Link></>}
+      </p>
     </div>
   );
 }

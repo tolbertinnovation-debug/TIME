@@ -31,7 +31,7 @@ export function ProgressRing({ percent }: { percent: number }) {
   );
 }
 
-export function ProgressBar({ progress }: { progress: Progress }) {
+export function ProgressBar({ progress, legend = true }: { progress: Progress; legend?: boolean }) {
   const total = progress.onlineTotal + progress.practicalTotal;
   const pct = (n: number) => (total ? `${(n / total) * 100}%` : "0%");
   return (
@@ -39,10 +39,12 @@ export function ProgressBar({ progress }: { progress: Progress }) {
       <div className="bar" role="img" aria-label={`${progress.percent}% of the course complete`}>
         <i style={{ width: pct(progress.onlineDone) }} /><i className="practical" style={{ width: pct(progress.practicalDone) }} />
       </div>
-      <div className="legend">
-        <span>Online {progress.onlineDone} of {progress.onlineTotal}</span>
-        <span className="practical">Practical {progress.practicalDone} of {progress.practicalTotal}</span>
-      </div>
+      {legend && (
+        <div className="legend">
+          <span>Online {progress.onlineDone} of {progress.onlineTotal}</span>
+          <span className="practical">Practical {progress.practicalDone} of {progress.practicalTotal}</span>
+        </div>
+      )}
     </div>
   );
 }

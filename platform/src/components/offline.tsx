@@ -66,12 +66,11 @@ export function SaveForOffline({ paths, lessons }: { paths: string[]; lessons: n
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div>
-        <button className="btn ghost" type="button" onClick={save} disabled={state.kind === "saving"}>
+        <button className="btn ghost sm" type="button" onClick={save} title="Read this class's lessons on this phone with no connection" disabled={state.kind === "saving"}>
           {state.kind === "saving" ? "Saving lessons…" : "Save lessons for offline"}
         </button>
       </div>
       <p className="small muted" role="status">
-        {state.kind === "idle" && "Saves this class's lessons on this phone, so you can read them with no connection."}
         {state.kind === "saving" && "Keep this page open until saving has finished."}
         {state.kind === "done" && state.failed === 0 && `Saved. ${lessons === 1 ? "The lesson" : `All ${lessons} lessons`} in this class can now be read on this phone with no connection.`}
         {state.kind === "done" && state.failed > 0 && `Some pages could not be saved (${state.failed}). Check your connection and try again.`}

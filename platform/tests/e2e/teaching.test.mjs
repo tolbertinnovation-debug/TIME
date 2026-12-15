@@ -41,6 +41,7 @@ test("a class is set up with a lecturer, a facilitator and two enrolled students
 
   const reg = await as(registrar, DESK);
   await reg.goto(`${URL_BASE}/admin/classes`);
+  await reg.click('summary:has-text("Add a class")');
   await reg.selectOption("#courseId", { label: "QuickBooks" });
   await reg.selectOption("#intakeId", { label: "March 2027" });
   await reg.selectOption("#mode", "ONLINE");

@@ -68,14 +68,14 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
           <div className="stack" style={{ gap: 8, flex: 1, minWidth: 0 }}>
             <h2 id="progress-h">Your progress</h2>
             <ProgressBar progress={summary} />
-            <p className="small muted">Attendance: {att === null ? "not recorded yet" : `${att}% of sessions`}</p>
+            {att !== null && <p className="small muted">Attendance: {att}% of sessions</p>}
           </div>
         </div>
         <div className="row">
           {next && <Link className="btn" href={`/learn/${classId}/${next.id}`}>Continue: {next.title}</Link>}
-          <Link className="btn ghost" href={`/discussion/${classId}`}>Class discussion</Link>
+          <Link className="btn ghost sm" href={`/discussion/${classId}`}>Class discussion</Link>
+          <SaveForOffline lessons={lessons.length} paths={["/my-classes", `/learn/${classId}`, ...lessons.map((l) => `/learn/${classId}/${l.id}`)]} />
         </div>
-        <SaveForOffline lessons={lessons.length} paths={["/my-classes", `/learn/${classId}`, ...lessons.map((l) => `/learn/${classId}/${l.id}`)]} />
       </section>
 
       {canEvaluate(cls.status, Boolean(result)) && !enrolment.evaluatedAt && (
@@ -132,12 +132,23 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
       {announcements.length > 0 && (
         <section className="stack" aria-labelledby="ann-h">
           <h2 id="ann-h">Announcements</h2>
-          {announcements.map((a) => (
+          {announcements.slice(0, 1).map((a) => (
             <article className="card stack" key={a.id} style={{ gap: 6 }}>
               <h3>{a.title}</h3><p style={{ whiteSpace: "pre-line" }}>{a.body}</p>
               <p className="small muted">{a.author?.name ?? "TIME"} · {formatDateTime(a.createdAt)}</p>
             </article>
           ))}
+          {announcements.length > 1 && (
+            <details className="card more-list">
+              <summary>{announcements.length - 1} older {announcements.length === 2 ? "announcement" : "announcements"}</summary>
+              {announcements.slice(1).map((a) => (
+                <article className="stack" key={a.id} style={{ gap: 6 }}>
+                  <h3>{a.title}</h3><p style={{ whiteSpace: "pre-line" }}>{a.body}</p>
+                  <p className="small muted">{a.author?.name ?? "TIME"} · {formatDateTime(a.createdAt)}</p>
+                </article>
+              ))}
+            </details>
+          )}
         </section>
       )}
 
@@ -179,7 +190,7 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
               {m.lessons.map((l) => (
                 <li key={l.id}>
                   <Link href={`/learn/${classId}/${l.id}`}>{l.title}</Link>
-                  <span className="row">{l.minutes ? <span className="muted small">{l.minutes} min</span> : null}<KindPill kind={l.kind} />{done.has(l.id) ? <span className="done">Done</span> : <span className="muted small">To do</span>}</span>
+                  <span className="row">{l.kind === "PRACTICAL" && <KindPill kind={l.kind} />}{done.has(l.id) && <span className="done">Done</span>}</span>
                 </li>
               ))}
             </ul>

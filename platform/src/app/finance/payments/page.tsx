@@ -8,6 +8,7 @@ import { formatUsd, METHOD_LABEL } from "@/lib/fees";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Payments" };
 
@@ -25,7 +26,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
     <div className="stack lg">
       <div className="stack">
         <h1>Payments</h1>
-        <p className="muted">Find each transaction on the Mobile Money or bank statement before you confirm it. Check the amount and the date. A student's message or screenshot is not proof.</p>
+        <Intro more="Check the amount and the date on the Mobile Money or bank statement.">Confirm a payment only when you find it on the statement. A student&apos;s message or screenshot is not proof.</Intro>
         <Notices params={params} />
         <nav className="subnav" aria-label="Show">
           <Link href="/finance/payments" aria-current={decided ? undefined : "page"}>To confirm</Link>

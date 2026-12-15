@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { openDueIntakes, takingApplications } from "@/lib/intakes";
 import { can } from "@/lib/permissions";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Classes" };
 
@@ -37,7 +38,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
     <div className="stack lg">
       <div className="stack">
         <h1>Classes</h1>
-        <p className="muted">A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. Close the ones that will not run, so students cannot apply to them: tick them and choose <strong>Close ticked classes</strong>. To close most of an intake, show only that intake, tick the box at the top of the list, then untick the classes that will run.</p>
+        <Intro more={<>A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. To close most of an intake, show only that intake, tick the box at the top of the list, then untick the classes that will run.</>}>Close classes that will not run: tick them and choose <strong>Close ticked classes</strong>.</Intro>
         <Notices params={params} />
       </div>
       {allIntakes.length > 0 && (
@@ -98,8 +99,9 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
         </section>
       )}
       {manage && (
-        <form className="card form" action={createClassAction}>
-          <h2>Add a class</h2>
+        <details className="card more-list">
+        <summary>Add a class</summary>
+        <form className="form" action={createClassAction}>
           <div className="grid">
             <div className="field">
               <label htmlFor="courseId">Course</label>
@@ -125,6 +127,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           </div>
           <div><button className="btn" type="submit">Add class</button></div>
         </form>
+        </details>
       )}
     </div>
   );

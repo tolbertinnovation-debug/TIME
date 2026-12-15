@@ -7,6 +7,7 @@ import { certificateStanding } from "@/lib/certificate-data";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Certificates" };
 
@@ -23,7 +24,7 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
     <div className="stack lg">
       <div className="stack">
         <h1>Certificates</h1>
-        <p className="muted">When a class has ended, you have passed and your fees are cleared, you can request your certificate here.</p>
+        <Intro>Request a certificate when your class has ended, you have passed and your fees are cleared.</Intro>
         <Notices params={await searchParams} />
         {enrolments.length > 0 && <p><Link className="btn ghost" href="/transcript">My transcript</Link></p>}
       </div>

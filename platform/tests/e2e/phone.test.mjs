@@ -27,7 +27,7 @@ test("a student without email signs up with a phone number", async () => {
 
   await signUpWith(page, musu);
   assert.equal(path(page), "/dashboard");
-  assert.match(await page.locator("main").innerText(), /Musu Kamara\s+\+231 777 555 111/);
+  assert.match(await page.locator("main").innerText(), /Musu Kamara · \+231 777 555 111/);
   await page.goto(`${URL_BASE}/account/settings`);
   assert.match(await page.locator("main").innerText(), /Email\s+None\. You sign in with your phone number\./);
   assert.ok(!(await page.content()).includes("phone.time-learning.invalid"), "the hidden address is never shown");

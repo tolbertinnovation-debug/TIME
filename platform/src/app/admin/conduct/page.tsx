@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { can, ROLE_LABEL, type Role } from "@/lib/permissions";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Reported people" };
 
@@ -19,7 +20,7 @@ export default async function Conduct({ searchParams }: { searchParams: Promise<
     <div className="stack lg">
       <div className="stack">
         <h1>Reported people</h1>
-        <p className="muted">Students and staff can report someone from their profile or from a chat message. Look into each report, talk to the people involved, and mark it as dealt with. To stop someone using the platform, suspend their account under Accounts.</p>
+        <Intro more="Students and staff report someone from their profile or from a chat message. To stop someone using the platform, suspend their account under Accounts.">Look into each report, talk to the people involved, and mark it as dealt with.</Intro>
         <Notices params={await searchParams} />
       </div>
       {open.length === 0 ? <div className="card empty"><p><strong>No reports waiting.</strong></p></div> : (

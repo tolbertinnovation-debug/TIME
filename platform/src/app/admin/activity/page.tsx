@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { requireCapability } from "@/lib/session";
 import type { Prisma } from "@/generated/prisma/client";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Activity" };
 const PAGE = 50;
@@ -33,7 +34,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     <div className="stack lg">
       <div className="stack">
         <h1>Activity</h1>
-        <p className="muted">Everything that happens on the platform is recorded here: sign-ins, account changes, approvals, enrolments, lessons, learning progress and attendance. Entries cannot be edited or removed.</p>
+        <Intro more="Sign-ins, account changes, approvals, enrolments, lessons, learning progress and attendance are all recorded.">Everything that happens on the platform. Entries cannot be edited or removed.</Intro>
         <form className="inline-form" method="get" role="search">
           <label className="skip" htmlFor="q">Search by person or words</label>
           <input id="q" name="q" type="search" placeholder="Person or words" defaultValue={q} />

@@ -8,6 +8,7 @@ import { classLabel } from "@/lib/academics";
 import { formatUsd } from "@/lib/fees";
 import { APPROVAL_LABEL, BULK_APPROVAL_LIMIT, BULK_APPROVAL_TYPES, canDecide, isRole, ROLE_LABEL, visibleApprovalTypes, type ApprovalType } from "@/lib/permissions";
 import { requireApprovalsAccess } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Approvals" };
 
@@ -58,7 +59,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
     <div className="stack lg">
       <div className="stack">
         <h1>Approvals</h1>
-        <p className="muted">Every request that needs sign-off appears here. Each decision is recorded in the activity log with the name of the person who made it.</p>
+        <Intro more="Each decision is recorded in the activity log with the name of the person who made it.">Requests waiting for your decision.</Intro>
         <Notices params={params} />
         <nav className="subnav" aria-label="Show">
           <Link href="/admin/approvals" aria-current={decided ? undefined : "page"}>Waiting</Link>

@@ -3,6 +3,7 @@ import { createSponsorAction } from "@/app/community-actions";
 import { Notices } from "@/components/notice";
 import { prisma } from "@/lib/db";
 import { requireCapability } from "@/lib/session";
+import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Sponsors" };
 
@@ -13,7 +14,7 @@ export default async function Sponsors({ searchParams }: { searchParams: Promise
     <div className="stack lg">
       <div className="stack">
         <h1>Sponsors</h1>
-        <p className="muted">People and organisations who pay for a student's training. A sponsor does not sign in. With the student's consent, you send them a summary of the student's progress each term.</p>
+        <Intro more="A sponsor does not sign in. With the student's consent, you send them a summary of the student's progress each term.">People and organisations who pay for a student&apos;s training.</Intro>
         <Notices params={await searchParams} />
       </div>
       <div className="table-wrap"><table>

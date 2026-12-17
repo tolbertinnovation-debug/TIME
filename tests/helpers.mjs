@@ -38,7 +38,8 @@ export async function openPage(ctx, path, viewport = PHONE, options = {}) {
   // Never reach out to third parties from tests.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   page.problems = problems;
-  await page.goto(`${ctx.url}/${path}`, { waitUntil: 'load' });
+  // Open the page by its clean address, as visitors do (about, not about.html).
+  await page.goto(`${ctx.url}/${path.replace(/^index\.html/, '').replace(/^([a-z0-9-]+)\.html/, '$1')}`, { waitUntil: 'load' });
   return page;
 }
 

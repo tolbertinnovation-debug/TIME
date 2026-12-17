@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALL_PAGES, read } from './helpers.mjs';
 
 const SITE = 'https://www.timeliberia.org/';
-const urlFor = (file) => (file === 'index.html' ? SITE : SITE + file);
+const urlFor = (file) => (file === 'index.html' ? SITE : SITE + file.replace(/\.html$/, ''));
 const meta = (html, re) => html.match(re)?.[1];
 const noindex = (html) => /<meta name="robots" content="[^"]*noindex/.test(html);
 const indexable = ALL_PAGES.filter((f) => !noindex(read(f)));

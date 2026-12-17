@@ -21,12 +21,15 @@ const REGIONS = [
   { name: 'tail', start: '<nav class="action-bar"', end: '</aside>' },
 ];
 
+// The address of a page on the live site: no .html (Vercel's cleanUrls and GitHub Pages both serve it).
+export const pageUrl = (file) => (file === 'index.html' ? './' : file.replace(/\.html$/, ''));
+
 export const pages = () => readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
 
 function partial(name, page) {
   let html = readFileSync(join(ROOT, 'partials', `${name}.html`), 'utf8').trimEnd();
   // Mark the current page in the main menu (not the Support Us button).
-  if (name === 'header') { const m = MENU_PAGE[page] || page; html = html.replace(new RegExp(`<a href="${m.replace('.', '\\.')}">`), `<a href="${m}" aria-current="page">`); }
+  if (name === 'header') { const m = pageUrl(MENU_PAGE[page] || page); html = html.replace(`<a href="${m}">`, `<a href="${m}" aria-current="page">`); }
   return html;
 }
 

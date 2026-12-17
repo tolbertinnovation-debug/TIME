@@ -13,7 +13,7 @@
   // Approved answers (fees, dates, courses...) are shown at once. Everything else, including answers
   // pieced together from website text, is written by Grandpa AI from the same information.
   var AI_FOR = ["fallback", "not-listed", "site"];
-  var APPLY = { label: "How to apply", href: "admissions.html#apply" };
+  var APPLY = { label: "How to apply", href: "admissions#apply" };
   var AI_WAIT = 30000;
   var STORE = "time-assistant";
   var MAX_SAVED = 40;
@@ -59,7 +59,7 @@
   function handoffLinks(question) {
     return [
       { label: "Chat live on WhatsApp", href: whatsapp(question), live: true },
-      { label: "Send a message", href: "contact.html?topic=General%20enquiry#contact-form" }
+      { label: "Send a message", href: "contact?topic=General%20enquiry#contact-form" }
     ];
   }
 
@@ -203,7 +203,7 @@
       var line = data.course.replace("{course}", course.n).replace("{program}", course.g.replace(/ (Programs|Areas)$/, ""));
       return {
         lines: [line].concat(course.f || [], course.l ? ["Lecturer: " + course.l + "."] : []),
-        links: [{ label: "See the course", href: course.u }, { label: "How to apply", href: "admissions.html#apply" }],
+        links: [{ label: "See the course", href: course.u }, { label: "How to apply", href: "admissions#apply" }],
         intent: "course"
       };
     }
@@ -233,7 +233,7 @@
     });
     if (hits.length) return fromSite(hits, question, unknown.length ? unknown : qterms);
     if (intent && intent.id === "programs") {
-      return { lines: [data.notListed], links: [{ label: "All programs", href: "programs.html" }].concat(handoffLinks(question)), intent: "not-listed" };
+      return { lines: [data.notListed], links: [{ label: "All programs", href: "programs" }].concat(handoffLinks(question)), intent: "not-listed" };
     }
     if (intent) return fromIntent(intent);
     return { lines: [data.fallback], links: handoffLinks(question), intent: "fallback" };
@@ -263,7 +263,7 @@
     if (msg.links && msg.links.length) {
       var list = el("ul", "chat-links");
       msg.links.forEach(function (link) {
-        if (!/^(https:\/\/|[a-z0-9-]+\.html)/.test(link.href)) return;
+        if (!/^(https:\/\/|\.\/|[a-z0-9-]+(?:[#?]|$))/.test(link.href)) return;
         var li = el("li"), a = el("a", link.live ? "chat-live" : "", link.label);
         a.href = link.href;
         if (link.live) a.insertBefore(waIcon(), a.firstChild);
@@ -350,7 +350,7 @@
         setBusy(false);
         if (!text) { add({ who: "bot", head: reply.head, lines: reply.lines, links: reply.links }); return; }
         // The pages the website answer pointed to, then how to apply, then a person.
-        var pages = (reply.links || []).filter(function (l) { return !l.live && /\.html/.test(l.href) && !/contact\.html/.test(l.href); }).slice(0, 1);
+        var pages = (reply.links || []).filter(function (l) { return !l.live && !/^https:/.test(l.href) && !/^contact(?:[#?]|$)/.test(l.href); }).slice(0, 1);
         add({
           who: "bot", ai: true,
           lines: text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean),
@@ -417,7 +417,7 @@
 
     var note = el("p", "chat-note", "Questions our own answers can't cover are answered by Grandpa AI. Please don't type passwords or personal details. ");
     var privacy = el("a", "", "Privacy");
-    privacy.href = "privacy.html";
+    privacy.href = "privacy";
     note.appendChild(privacy);
 
     panel.appendChild(head); panel.appendChild(log); panel.appendChild(quick); panel.appendChild(form); panel.appendChild(note);

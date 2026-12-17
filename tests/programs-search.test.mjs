@@ -17,10 +17,10 @@ test('program pages are up to date with data/programs.json (run `npm run program
 test('program page course lists match the Programs page', () => {
   const programs = read('programs.html');
   for (const p of DATA) {
-    assert.ok(programs.includes(`href="${p.file}"`), `programs.html links to ${p.file}`);
+    assert.ok(programs.includes(`href="${p.file.replace(/\.html$/, '')}"`), `programs.html links to ${p.file}`);
     const start = programs.indexOf(`id="${p.panel === 'cohort-1' ? 'p-sped' : p.panel}"`);
     const list = programs.slice(programs.indexOf('<ul class="course-list">', start), programs.indexOf('</ul>', start));
-    const onPage = [...list.matchAll(/<li><span class="n">\d+<\/span><span><a href="course\.html#[^"]+">([^<]*)<\/a>/g)].map((m) => decode(m[1]));
+    const onPage = [...list.matchAll(/<li><span class="n">\d+<\/span><span><a href="course#[^"]+">([^<]*)<\/a>/g)].map((m) => decode(m[1]));
     assert.deepEqual(p.courses.map((c) => c.name), onPage, p.slug);
   }
 });
@@ -41,7 +41,7 @@ test('a program page shows facts, courses, steps and related programs', async ()
   assert.equal(await page.locator('#enrol .step').count(), 4);
   assert.equal(await page.locator('#related .card').count(), 3);
   assert.match(await page.locator('.program-facts a[href^="https://wa.me/"]').getAttribute('href'), /Diploma%20Programs/);
-  assert.equal(await page.locator('.crumbs a[href="programs.html"]').count(), 1);
+  assert.equal(await page.locator('.crumbs a[href="programs"]').count(), 1);
   await page.close();
 });
 
@@ -49,7 +49,7 @@ test('the header search icon opens the search page on every screen size', async 
   for (const vp of [PHONE, DESKTOP]) {
     const page = await openPage(ctx, 'index.html', vp);
     await page.click('.search-link');
-    await page.waitForURL(/search\.html$/);
+    await page.waitForURL(/search$/);
     await page.locator('#search-q').waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'search-q', 'the search box is ready to type in');
     await page.close();
@@ -65,15 +65,15 @@ async function search(q) {
 test('the search icon on the Books page opens search, and books open straight to the book', async () => {
   const start = await openPage(ctx, 'books.html', PHONE);
   await start.click('.search-link');
-  await start.waitForURL(/search\.html$/);
+  await start.waitForURL(/search$/);
   await start.close();
   for (const [q, id] of [['mastering', 'book-mastering-school-leadership'], ['marriage', 'book-pains-sorrows-marriage']]) {
     const page = await search(q);
     const first = page.locator('#search-results li').first();
-    assert.equal(await first.locator('a').getAttribute('href'), `books.html#${id}`, q);
+    assert.equal(await first.locator('a').getAttribute('href'), `books#${id}`, q);
     assert.equal(await first.locator('.search-type').textContent(), 'Book');
     await first.locator('a').click();
-    await page.waitForURL(new RegExp(`books\\.html#${id}$`));
+    await page.waitForURL(new RegExp(`books#${id}$`));
     assert.ok(await page.locator(`#${id}`).isVisible());
     await page.close();
   }
@@ -82,7 +82,7 @@ test('the search icon on the Books page opens search, and books open straight to
 test('search finds courses first and links to the course', async () => {
   const page = await search('quickbooks');
   const first = page.locator('#search-results li').first();
-  assert.equal(await first.locator('a').getAttribute('href'), 'course.html#diploma--quickbooks');
+  assert.equal(await first.locator('a').getAttribute('href'), 'course#diploma--quickbooks');
   assert.equal(await first.locator('mark').first().textContent(), 'QuickBooks');
   assert.match(await page.locator('#search-status').textContent(), /results? for/);
   await page.close();
@@ -90,13 +90,13 @@ test('search finds courses first and links to the course', async () => {
 
 test('search finds FAQ answers, ignores accents and case, and opens the answer on the FAQ page', async () => {
   const page = await search('INSTALLMENTS');
-  const faqLink = page.locator('#search-results a[href^="faq.html?q="]').first();
+  const faqLink = page.locator('#search-results a[href^="faq?q="]').first();
   assert.ok(await faqLink.count());
   const accents = await search('phitia academy');
-  assert.ok(await accents.locator('#search-results a[href="phica.html"]').count(), 'Phitia matches Phìtìa');
+  assert.ok(await accents.locator('#search-results a[href="phica"]').count(), 'Phitia matches Phìtìa');
   await accents.close();
   await faqLink.click();
-  await page.waitForURL(/faq\.html\?q=/);
+  await page.waitForURL(/faq\?q=/);
   assert.ok(await page.locator('.faq-group details[open]').count() >= 1);
   await page.close();
 });
@@ -127,7 +127,7 @@ test('tuition on each program page matches the fee table on the Admissions page'
   const programs = read('admissions.html');
   const table = programs.slice(programs.indexOf('<table class="fee-table">'), programs.indexOf('</table>'));
   for (const p of DATA) {
-    const row = table.match(new RegExp(`<tr><th scope="row"><a href="${p.file}">[\\s\\S]*?</tr>`))?.[0];
+    const row = table.match(new RegExp(`<tr><th scope="row"><a href="${p.file.replace(/\.html$/, '')}">[\\s\\S]*?</tr>`))?.[0];
     if (p.online) { assert.equal(row, undefined, `${p.slug} has no published fee`); continue; }
     assert.ok(row, `${p.file} is in the fee table`);
     if (p.tuition) {

@@ -86,7 +86,7 @@
       "links": [
         {
           "label": "Payment rules",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         },
         {
           "label": "Send payment details on WhatsApp",
@@ -115,7 +115,7 @@
       "links": [
         {
           "label": "Payment rules",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         }
       ]
     },
@@ -140,7 +140,7 @@
       "links": [
         {
           "label": "Discount details",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         }
       ]
     },
@@ -168,7 +168,7 @@
       "links": [
         {
           "label": "All fees",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         }
       ]
     },
@@ -193,7 +193,7 @@
       "links": [
         {
           "label": "About PHICA",
-          "href": "phica.html"
+          "href": "phica"
         }
       ]
     },
@@ -216,7 +216,7 @@
       "links": [
         {
           "label": "Payment rules",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         }
       ]
     },
@@ -238,7 +238,7 @@
       "links": [
         {
           "label": "Special Education",
-          "href": "programs-special-education.html"
+          "href": "programs-special-education"
         }
       ]
     },
@@ -257,7 +257,7 @@
       "links": [
         {
           "label": "Special Education",
-          "href": "programs-special-education.html"
+          "href": "programs-special-education"
         }
       ]
     },
@@ -279,7 +279,7 @@
       "links": [
         {
           "label": "\"C\" Certificate",
-          "href": "programs-c-certificate.html"
+          "href": "programs-c-certificate"
         }
       ]
     },
@@ -302,7 +302,7 @@
       "links": [
         {
           "label": "Science lab training",
-          "href": "programs-science-lab.html"
+          "href": "programs-science-lab"
         }
       ]
     },
@@ -317,7 +317,7 @@
       "links": [
         {
           "label": "Diploma courses",
-          "href": "programs-diploma.html"
+          "href": "programs-diploma"
         }
       ]
     },
@@ -335,11 +335,11 @@
       "links": [
         {
           "label": "Professional certificates",
-          "href": "programs-professional.html"
+          "href": "programs-professional"
         },
         {
           "label": "Search all courses",
-          "href": "programs.html#courses"
+          "href": "programs#courses"
         }
       ]
     },
@@ -359,7 +359,7 @@
       "links": [
         {
           "label": "Skills courses",
-          "href": "programs-skills.html"
+          "href": "programs-skills"
         }
       ]
     },
@@ -385,7 +385,7 @@
       "links": [
         {
           "label": "About TIME Inc.",
-          "href": "about.html"
+          "href": "about"
         }
       ]
     },
@@ -412,11 +412,11 @@
       "links": [
         {
           "label": "Leadership & Faculty",
-          "href": "team.html#leadership"
+          "href": "team#leadership"
         },
         {
           "label": "Dr. Saywrayne’s biography",
-          "href": "founder.html"
+          "href": "founder"
         }
       ]
     },
@@ -447,7 +447,7 @@
       "links": [
         {
           "label": "Privacy policy",
-          "href": "privacy.html"
+          "href": "privacy"
         }
       ]
     },
@@ -470,7 +470,7 @@
       "links": [
         {
           "label": "Leadership & Faculty",
-          "href": "team.html"
+          "href": "team"
         }
       ]
     },
@@ -494,7 +494,7 @@
       "links": [
         {
           "label": "Phìtìa Academy",
-          "href": "phica.html"
+          "href": "phica"
         }
       ]
     },
@@ -522,7 +522,7 @@
       "links": [
         {
           "label": "Donate",
-          "href": "donate.html"
+          "href": "donate"
         },
         {
           "label": "Give via WhatsApp",
@@ -557,15 +557,15 @@
       "links": [
         {
           "label": "Volunteer",
-          "href": "contact.html?topic=Volunteering#contact-form"
+          "href": "contact?topic=Volunteering#contact-form"
         },
         {
           "label": "Become a partner",
-          "href": "contact.html?topic=Becoming%20a%20partner#contact-form"
+          "href": "contact?topic=Becoming%20a%20partner#contact-form"
         },
         {
           "label": "Teach with TIME",
-          "href": "team.html#teach"
+          "href": "team#teach"
         }
       ]
     },
@@ -598,7 +598,7 @@
         },
         {
           "label": "Contact page",
-          "href": "contact.html"
+          "href": "contact"
         }
       ]
     },
@@ -630,7 +630,7 @@
       "links": [
         {
           "label": "Class schedule",
-          "href": "admissions.html#schedule"
+          "href": "admissions#schedule"
         }
       ]
     },
@@ -661,7 +661,7 @@
       "links": [
         {
           "label": "Intake dates",
-          "href": "admissions.html"
+          "href": "admissions"
         }
       ]
     },
@@ -694,7 +694,7 @@
       "links": [
         {
           "label": "How to apply",
-          "href": "admissions.html#apply"
+          "href": "admissions#apply"
         },
         {
           "label": "Apply on TIME Learning",
@@ -736,7 +736,7 @@
       "links": [
         {
           "label": "Full fee table",
-          "href": "admissions.html#fees"
+          "href": "admissions#fees"
         }
       ]
     },
@@ -767,7 +767,7 @@
       "links": [
         {
           "label": "All programs",
-          "href": "programs.html"
+          "href": "programs"
         },
         {
           "label": "Ask about a course",
@@ -802,11 +802,11 @@
       "links": [
         {
           "label": "About us",
-          "href": "about.html"
+          "href": "about"
         },
         {
           "label": "Our founder",
-          "href": "founder.html"
+          "href": "founder"
         }
       ]
     },
@@ -828,7 +828,7 @@
       "links": [
         {
           "label": "Contact form",
-          "href": "contact.html#contact-form"
+          "href": "contact#contact-form"
         }
       ]
     },

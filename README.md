@@ -39,6 +39,8 @@ The website's address is **https://www.timeliberia.org** (registered with Namech
 
 The learning platform is at **https://learn.timeliberia.org** (Vercel project `time-learning`, a CNAME in Namecheap). Every Apply, Sign in and Student Portal link on the website points there. The old `time-learning.vercel.app` address still works.
 
+Pages have clean addresses without `.html` (for example `www.timeliberia.org/about`). `vercel.json` turns on Vercel's `cleanUrls`, so old `.html` links forward to the clean address. GitHub Pages serves the clean addresses as well. Link pages by their clean address (`about`, `contact#contact-form`, and `./` for the home page); the link test rejects `.html` links.
+
 ## Testing
 
 Install once with `npm ci`, then run `npm test`. This runs Playwright browser tests of every page: rendering, links, forms, accessibility (axe), SEO data, offline mode and print. `npm run serve` previews the site at http://127.0.0.1:8080. GitHub Actions runs these tests and the learning portal's backend tests on every pull request.

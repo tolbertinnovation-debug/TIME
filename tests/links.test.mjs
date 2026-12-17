@@ -16,7 +16,9 @@ test('internal links point to existing pages and anchors', () => {
       if (/^(https?:|mailto:|tel:|sms:|data:|javascript:)/.test(href) || href === '') continue;
       const [pathAndQuery, hash] = href.split('#');
       const path = pathAndQuery.split('?')[0];
-      const target = path || file;
+      // Pages are linked by their clean address (about, not about.html; ./ for the home page).
+      if (/\.html$/.test(path)) { broken.push(`${file} → ${href} (use the address without .html)`); continue; }
+      const target = !path ? file : path === './' ? 'index.html' : /^[a-z0-9-]+$/.test(path) ? `${path}.html` : path;
       if (!existsSync(join(ROOT, target))) { broken.push(`${file} → ${href} (missing file)`); continue; }
       // The portal uses #routes handled by its script, not element ids.
       if (hash && !ids(read(target)).has(hash)) broken.push(`${file} → ${href} (missing #${hash})`);

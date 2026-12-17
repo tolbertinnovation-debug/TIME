@@ -527,7 +527,7 @@
     if (window.TIMEAssistant) { use(window.TIMEAssistant); return; }
     if (chatButton.getAttribute("aria-busy")) return;
     chatButton.setAttribute("aria-busy", "true");
-    var fail = function () { window.location.href = "contact.html"; };
+    var fail = function () { window.location.href = "contact"; };
     var script = document.createElement("script");
     script.src = chatButton.getAttribute("data-assistant");
     script.onload = function () {
@@ -580,7 +580,7 @@
       }
       return out;
     };
-    var pageHref = function (n) { return "course.html" + (n > 1 ? "?page=" + n : ""); };
+    var pageHref = function (n) { return "course" + (n > 1 ? "?page=" + n : ""); };
     var pageLink = function (n, label, rel) {
       return '<a class="btn btn-ghost" href="' + pageHref(n) + '" data-page="' + n + '"' + (rel ? ' rel="' + rel + '"' : "") + ">" + label + "</a>";
     };

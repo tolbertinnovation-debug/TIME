@@ -21,7 +21,7 @@ function pageEntry(file, html) {
   let body = between(html, '<main id="main">', '</main>')
     .replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<nav class="page-links"[\s\S]*?<\/nav>/g, '');
   const headings = [...body.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => text(m[1])).filter(Boolean);
-  return { url: file === 'index.html' ? './' : file, title, description, headings: headings.slice(0, 30), text: text(body).slice(0, 3000) };
+  return { url: file === 'index.html' ? './' : file.replace(/\.html$/, ''), title, description, headings: headings.slice(0, 30), text: text(body).slice(0, 3000) };
 }
 
 export function buildIndex() {
@@ -33,7 +33,7 @@ export function buildIndex() {
   }
   for (const p of PROGRAMS) {
     for (const c of p.courses) {
-      entries.push({ type: 'course', url: `course.html#${courseId(p, c.name)}`, title: c.detail ? `${c.name} (${c.detail})` : c.name,
+      entries.push({ type: 'course', url: `course#${courseId(p, c.name)}`, title: c.detail ? `${c.name} (${c.detail})` : c.name,
         description: `${p.name.replace(/"/g, '“')}. ${p.summary}${c.lecturer ? ` Lecturer: ${c.lecturer}.` : ''}`, headings: [p.short], text: '' });
     }
   }
@@ -43,12 +43,12 @@ export function buildIndex() {
     const title = text(m[2].match(/<h3>([\s\S]*?)<\/h3>/)[1]);
     const sub = text(m[2].match(/<p class="book-sub">([\s\S]*?)<\/p>/)?.[1] || '');
     const about = [...m[2].matchAll(/<p>([\s\S]*?)<\/p>/g)].map((x) => text(x[1])).join(' ');
-    entries.push({ type: 'book', url: `books.html#${m[1]}`, title, description: `${sub ? `${sub}. ` : ''}By Dr. Philip V. Saywrayne, III. ${about}`.slice(0, 300), headings: ['Books', 'Publications'], text: '' });
+    entries.push({ type: 'book', url: `books#${m[1]}`, title, description: `${sub ? `${sub}. ` : ''}By Dr. Philip V. Saywrayne, III. ${about}`.slice(0, 300), headings: ['Books', 'Publications'], text: '' });
   }
   const faq = readFileSync(join(ROOT, 'faq.html'), 'utf8');
   for (const m of faq.matchAll(/<details><summary>([\s\S]*?)<\/summary><div class="answer">([\s\S]*?)<\/div><\/details>/g)) {
     const q = text(m[1]);
-    entries.push({ type: 'faq', url: `faq.html?q=${encodeURIComponent(q)}`, title: q, description: text(m[2]).slice(0, 300), headings: ['FAQ'], text: '' });
+    entries.push({ type: 'faq', url: `faq?q=${encodeURIComponent(q)}`, title: q, description: text(m[2]).slice(0, 300), headings: ['FAQ'], text: '' });
   }
   return JSON.stringify({ version: 1, entries }) + '\n';
 }

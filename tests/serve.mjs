@@ -18,14 +18,20 @@ export function startServer(port = 0) {
   const server = createServer(async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      // Mirror Vercel's cleanUrls: /about serves about.html, and /about.html forwards to /about.
+      if (/^\/[a-z0-9-]+\.html$/.test(path) && path !== '/404.html') {
+        res.writeHead(308, { location: path.replace(/(index)?\.html$/, '') + new URL(req.url, 'http://x').search });
+        return res.end();
+      }
       if (path.endsWith('/')) path += 'index.html';
+      else if (!extname(path)) path += '.html';
       const file = normalize(join(ROOT, path));
       if (!file.startsWith(ROOT) || /[\\/](node_modules|\.git)[\\/]/.test(file)) throw new Error('forbidden');
       if (!(await stat(file)).isFile()) throw new Error('not a file');
       res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
       res.end(await readFile(file));
     } catch {
-      // Mirror GitHub Pages: unknown paths get the custom 404 page.
+      // Like Vercel and GitHub Pages: unknown paths get the custom 404 page.
       res.writeHead(404, { 'content-type': TYPES['.html'] });
       res.end(await readFile(join(ROOT, '404.html')));
     }

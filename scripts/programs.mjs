@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, render, PORTAL_URL } from './layout.mjs';
+import { ROOT, render, PORTAL_URL, pageUrl } from './layout.mjs';
 
 const SITE = 'https://www.timeliberia.org/';
 const WA = 'https://wa.me/231888901848';
@@ -64,7 +64,7 @@ function steps(p) {
 function courses(p) {
   return p.courses.map((c, i) => {
     const sub = c.lecturer ? `<small>Lecturer: ${esc(c.lecturer)}</small>` : c.detail ? `<small>${esc(c.detail)}</small>` : '';
-    return `              <li><span class="n">${String(i + 1).padStart(2, '0')}</span><span><a href="course.html#${courseId(p, c.name)}">${esc(c.name)}</a>${sub}</span></li>`;
+    return `              <li><span class="n">${String(i + 1).padStart(2, '0')}</span><span><a href="course#${courseId(p, c.name)}">${esc(c.name)}</a>${sub}</span></li>`;
   }).join('\n');
 }
 
@@ -75,7 +75,7 @@ function main(p, schedule) {
             <span class="eyebrow">${esc(r.category)}</span>
             <h3>${esc(plain(r.name))}</h3>
             <p>${esc(r.summary)}</p>
-            <a class="card-link" href="${r.file}">View program ${ARROW}</a>
+            <a class="card-link" href="${pageUrl(r.file)}">View program ${ARROW}</a>
           </article>`).join('\n');
   const when = p.online
     ? `        <div class="callout reveal">
@@ -88,7 +88,7 @@ function main(p, schedule) {
       <div class="hp-glow" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="wrap hp-grid">
         <div class="hp-text">
-          <p class="crumbs"><a href="index.html">Home</a> &nbsp;/&nbsp; <a href="programs.html">Programs</a> &nbsp;/&nbsp; ${esc(plain(p.short))}</p>
+          <p class="crumbs"><a href="./">Home</a> &nbsp;/&nbsp; <a href="programs">Programs</a> &nbsp;/&nbsp; ${esc(plain(p.short))}</p>
           <span class="eyebrow light">${esc(p.category)}</span>
           <h1>${name}</h1>
           <p class="lead">${esc(p.lead)}</p>
@@ -169,7 +169,7 @@ ${steps(p)}
           <h2>Common questions</h2>
 ${faq(p)}
         </div>
-        <p class="faq-more-link"><a href="faq.html">More answers in our FAQ</a></p>
+        <p class="faq-more-link"><a href="faq">More answers in our FAQ</a></p>
       </div>
     </section>
 
@@ -195,7 +195,7 @@ ${related}
           <div class="btn-row">
             <a class="btn btn-light" href="${PORTAL_URL}/catalogue" target="_blank" rel="noopener">Apply online</a>
             <a class="btn btn-outline-light" href="${WA}?text=${waText}" target="_blank" rel="noopener">Ask on WhatsApp</a>
-            <a class="btn btn-outline-light" href="programs.html">All programs</a>
+            <a class="btn btn-outline-light" href="programs">All programs</a>
           </div>
         </div>
       </div>
@@ -203,12 +203,12 @@ ${related}
 }
 
 function head(base, p) {
-  const url = SITE + p.file;
+  const url = SITE + pageUrl(p.file);
   const title = `${plain(p.name)} | TIME Inc. Liberia`;
   const desc = `${p.lead} Accredited training at TIME Inc., Margibi County, Liberia.`;
   const breadcrumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
-    { '@type': 'ListItem', position: 2, name: 'Programs', item: SITE + 'programs.html' },
+    { '@type': 'ListItem', position: 2, name: 'Programs', item: SITE + 'programs' },
     { '@type': 'ListItem', position: 3, name: plain(p.short), item: url }] };
   const provider = { '@type': 'EducationalOrganization', name: 'Technical Institute for Many Empowerment (TIME) Inc.', url: SITE };
   const list = { '@context': 'https://schema.org', '@type': 'ItemList', name: plain(p.name), itemListElement: p.courses.map((c, i) => ({
@@ -221,7 +221,7 @@ function head(base, p) {
     .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(desc)}`)
     .replace(/(<meta property="og:image" content=")[^"]*/, `$1${SITE}assets/img/${p.image}.jpg`)
-    .replace(new RegExp(`${SITE}programs\\.html`, 'g'), url);
+    .replace(new RegExp(`${SITE}programs(?![\\w-])`, 'g'), url);
   return h.replace('</head>', `  <script type="application/ld+json">${JSON.stringify(breadcrumbs)}</script>\n  <script type="application/ld+json">${JSON.stringify(list)}</script>\n</head>`);
 }
 

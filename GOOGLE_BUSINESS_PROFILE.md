@@ -21,7 +21,7 @@ Copy each value exactly so it matches the website.
 | Address | Phìtìa Academy campus, Slagbaawein Oldfield, Live Smart Community, behind Christian Aid Ministries, Robertsfield Highway, Tower Hill, Margibi County, Liberia |
 | Service areas | Margibi County, Grand Bassa County, Bong County, Montserrado County |
 | Phone | +231 777 891 104 |
-| Website | https://tolbertinnovation-debug.github.io/TIME/ (change to https://www.time-liberia.com once that domain is live) |
+| Website | https://www.timeliberia.org/ (change to https://www.time-liberia.com once that domain is live) |
 | Hours | Monday – Friday, 8:00 AM – 4:00 PM · Saturday and Sunday: closed to visitors (Saturday classes still run 8:00 AM – 3:00 PM) |
 | Opening date | January 2021 |
 

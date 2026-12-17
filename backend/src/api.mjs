@@ -7,9 +7,9 @@ import {handleAnnouncements} from './announcements-api.mjs';
 import {handleTeaching} from './teaching-api.mjs';
 import {handleAdmin} from './admin-api.mjs';
 import {HttpError,createCourseValidator,requireCourse,requireUUID,text,canTeach,canReadSubmission,validDate,checkFile,cleanWorkspace} from './policy.mjs';
-const ORIGIN='https://tolbertinnovation-debug.github.io';
+const ORIGIN='https://www.timeliberia.org';
 const MAX=2900000;
-export function createHandler({query,verify,allowedOrigins=[ORIGIN]}){
+export function createHandler({query,verify,allowedOrigins=[ORIGIN,'https://timeliberia.org','https://tolbertinnovation-debug.github.io']}){
  return {async fetch(request){
   const origin=request.headers.get('origin');
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};

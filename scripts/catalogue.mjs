@@ -108,7 +108,7 @@ export function schoolsSection(cat) {
 // One short note about delivery, shown once instead of on every course.
 export const PLANNED_NOTE = 'How each course is taught (on campus, blended or online) is TIME&rsquo;s current plan. Special Education is already blended; the rest are confirmed before each intake.';
 const RATE = 170; // LRD per US$, as used across the website
-const SITE = 'https://tolbertinnovation-debug.github.io/TIME/';
+const SITE = 'https://www.timeliberia.org/';
 const WA = 'https://wa.me/231888901848';
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const usd = (n) => `US$${n}`;

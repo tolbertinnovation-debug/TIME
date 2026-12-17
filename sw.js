@@ -1,6 +1,6 @@
 // Service worker: lets visitors on slow or patchy connections reopen pages they have
 // already visited, and shows a helpful offline page otherwise.
-const VERSION = "2026-12-15-2";
+const VERSION = "2026-12-17-1";
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const IMAGES = "images-v1";

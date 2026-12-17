@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import { applyWhen, openDueIntakes, takingApplications, today } from "@/lib/intakes";
 
-export const WEBSITE = "https://tolbertinnovation-debug.github.io/TIME/";
+export const WEBSITE = "https://www.timeliberia.org/";
 
 export type Schedule = {
   start: Date;

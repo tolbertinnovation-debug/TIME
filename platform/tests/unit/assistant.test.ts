@@ -16,6 +16,10 @@ import {
 describe("website assistant", () => {
   it("only answers the TIME Inc. website (and a local copy outside production)", () => {
     expect(allowedOrigin(WEBSITE_ORIGIN, true)).toBe(WEBSITE_ORIGIN);
+    expect(allowedOrigin("https://timeliberia.org", true)).toBe("https://timeliberia.org");
+    expect(allowedOrigin("https://tolbertinnovation-debug.github.io", true)).toBe("https://tolbertinnovation-debug.github.io");
+    expect(allowedOrigin("https://www.timeliberia.org.evil.com", true)).toBeNull();
+    expect(allowedOrigin("http://www.timeliberia.org", true)).toBeNull();
     expect(allowedOrigin("https://example.com", true)).toBeNull();
     expect(allowedOrigin("https://tolbertinnovation-debug.github.io.evil.com", true)).toBeNull();
     expect(allowedOrigin("http://localhost:4000", true)).toBeNull();

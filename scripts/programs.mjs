@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, render, PORTAL_URL } from './layout.mjs';
 
-const SITE = 'https://tolbertinnovation-debug.github.io/TIME/';
+const SITE = 'https://www.timeliberia.org/';
 const WA = 'https://wa.me/231888901848';
 export const DATA = JSON.parse(readFileSync(join(ROOT, 'data/programs.json'), 'utf8')).programs;
 

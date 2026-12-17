@@ -118,7 +118,7 @@ test('questions it cannot answer go to a live WhatsApp chat with the question fi
   await page.close();
 });
 
-const AI_URL = 'https://time-learning.vercel.app/api/assistant';
+const AI_URL = 'https://learn.timeliberia.org/api/assistant';
 
 test('questions the website cannot answer go to Grandpa AI, labelled, with WhatsApp one tap away', async () => {
   const page = await openChat();

@@ -49,7 +49,7 @@ test('course.html shows one course from its address, with fee, dates and ways to
   assert.match(await course.textContent(), /US\$175 \(LRD 29,750\)/);
   assert.match(await course.textContent(), /Classes begin March 8, 2027; register by January 4, 2027/);
   assert.match(await course.locator('a[href^="https://wa.me/"]').getAttribute('href'), /QuickBooks/);
-  assert.equal(await course.locator('a', { hasText: 'Apply online' }).getAttribute('href'), 'https://time-learning.vercel.app/catalogue/diploma--quickbooks');
+  assert.equal(await course.locator('a', { hasText: 'Apply online' }).getAttribute('href'), 'https://learn.timeliberia.org/catalogue/diploma--quickbooks');
   assert.match(await page.title(), /^QuickBooks \| TIME Inc\./);
   await page.click('.course-back a[href="course.html"]');
   await page.waitForFunction(() => !document.getElementById('course-page').classList.contains('single'));
@@ -61,7 +61,7 @@ test('course.html shows one course from its address, with fee, dates and ways to
 
 test('"Ask TIME about this course" opens the chat with the course question', async () => {
   const page = await openPage(ctx, 'course.html#diploma--quickbooks', PHONE);
-  await page.route('https://time-learning.vercel.app/api/assistant', (route) => route.abort());
+  await page.route('https://learn.timeliberia.org/api/assistant', (route) => route.abort());
   await page.locator('#diploma--quickbooks [data-ask]').click();
   await page.locator('#time-assistant').waitFor({ state: 'visible' });
   await page.locator('.chat-msg.user', { hasText: 'QuickBooks' }).waitFor();

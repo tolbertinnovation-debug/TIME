@@ -37,6 +37,8 @@ Assets live in `assets/css/style.css`, `assets/js/main.js`, `assets/fonts/` (sel
 
 The website's address is **https://www.timeliberia.org** (registered with Namecheap). Vercel serves it from this repository's root; `timeliberia.org` forwards to `www`. The GitHub Pages copy stays online so older links keep working, and every page's canonical link points to `www.timeliberia.org`.
 
+The learning platform is at **https://learn.timeliberia.org** (Vercel project `time-learning`, a CNAME in Namecheap). Every Apply, Sign in and Student Portal link on the website points there. The old `time-learning.vercel.app` address still works.
+
 ## Testing
 
 Install once with `npm ci`, then run `npm test`. This runs Playwright browser tests of every page: rendering, links, forms, accessibility (axe), SEO data, offline mode and print. `npm run serve` previews the site at http://127.0.0.1:8080. GitHub Actions runs these tests and the learning portal's backend tests on every pull request.

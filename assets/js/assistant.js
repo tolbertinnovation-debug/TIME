@@ -9,7 +9,7 @@
   "use strict";
 
   var WHATSAPP = "https://wa.me/231888901848";
-  var AI_URL = "https://time-learning.vercel.app/api/assistant";
+  var AI_URL = "https://learn.timeliberia.org/api/assistant";
   // Approved answers (fees, dates, courses...) are shown at once. Everything else, including answers
   // pieced together from website text, is written by Grandpa AI from the same information.
   var AI_FOR = ["fallback", "not-listed", "site"];

@@ -9,7 +9,7 @@ export const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // The address of TIME Learning, the online platform. Every link marked data-portal="<page>" on the
 // site points to <PORTAL_URL>/<page>. To move the platform (for example to TIME's own domain), change
 // this line and run `npm run layout`.
-export const PORTAL_URL = 'https://time-learning.vercel.app';
+export const PORTAL_URL = 'https://learn.timeliberia.org';
 // Pages that should highlight a different main-menu item than their own.
 export const MENU_PAGE = { 'course.html': 'programs.html' };
 

@@ -31,7 +31,11 @@ Assets live in `assets/css/style.css`, `assets/js/main.js`, `assets/fonts/` (sel
 1. Merge this branch into `main`.
 2. In the repository, open **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then save.
-4. The site will be live at `https://<username>.github.io/<repo>/` within a minute or two. To use `www.time-liberia.com`, add it under **Custom domain** and point the domain's DNS to GitHub Pages.
+4. The site will be live at `https://<username>.github.io/<repo>/` within a minute or two.
+
+## Domain
+
+The website's address is **https://www.timeliberia.org** (registered with Namecheap). Vercel serves it from this repository's root; `timeliberia.org` forwards to `www`. The GitHub Pages copy stays online so older links keep working, and every page's canonical link points to `www.timeliberia.org`.
 
 ## Testing
 

@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#435e25", width: "device-width", initialScale: 1 };
 
 // TIME's public website, linked from the footer so students can find their way back.
-const WEBSITE = "https://tolbertinnovation-debug.github.io/TIME/";
+const WEBSITE = "https://www.timeliberia.org/";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

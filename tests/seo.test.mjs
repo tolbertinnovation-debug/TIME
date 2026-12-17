@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_PAGES, read } from './helpers.mjs';
 
-const SITE = 'https://tolbertinnovation-debug.github.io/TIME/';
+const SITE = 'https://www.timeliberia.org/';
 const urlFor = (file) => (file === 'index.html' ? SITE : SITE + file);
 const meta = (html, re) => html.match(re)?.[1];
 const noindex = (html) => /<meta name="robots" content="[^"]*noindex/.test(html);

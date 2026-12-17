@@ -5,8 +5,10 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
-export const WEBSITE_ORIGIN = "https://tolbertinnovation-debug.github.io";
-export const DATA_URL = "https://tolbertinnovation-debug.github.io/TIME/data/";
+export const WEBSITE_ORIGIN = "https://www.timeliberia.org";
+// The website answers at www.timeliberia.org; timeliberia.org forwards there, and the old GitHub Pages copy still works.
+export const WEBSITE_ORIGINS = [WEBSITE_ORIGIN, "https://timeliberia.org", "https://tolbertinnovation-debug.github.io"];
+export const DATA_URL = "https://www.timeliberia.org/data/";
 export const GRANDPA_URL = "https://libgrandpaai.com/v1";
 
 // How much one visitor (and the whole website) may ask, so a busy day or a misuse cannot run up the bill.
@@ -28,7 +30,7 @@ export type Ask = z.infer<typeof askSchema>;
 // Only the TIME Inc. website may use this from a browser (and a local copy while it is being worked on).
 export function allowedOrigin(origin: string | null, production: boolean): string | null {
   if (!origin) return null;
-  if (origin === WEBSITE_ORIGIN) return origin;
+  if (WEBSITE_ORIGINS.includes(origin)) return origin;
   if (!production && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
   return null;
 }

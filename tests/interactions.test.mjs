@@ -9,7 +9,7 @@ test('mobile menu opens, closes with Escape and returns focus', async () => {
   const toggle = page.locator('.nav-toggle');
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  await page.locator('#site-nav a[href="programs.html"]').waitFor({ state: 'visible' });
+  await page.locator('#site-nav a[href="programs"]').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.evaluate(() => document.activeElement.className), 'nav-toggle');
@@ -212,7 +212,7 @@ test('the home page shows the outreach video without downloading it up front', a
   assert.equal(await video.getAttribute('preload'), 'none');
   assert.equal(await page.locator('.home-video source').getAttribute('src'), 'assets/video/outreach-2026.mp4');
   assert.match(await page.locator('#home-video-desc').textContent(), /What the video shows/);
-  assert.equal(await page.locator('.home-video a[href="impact.html#video"]').count(), 1);
+  assert.equal(await page.locator('.home-video a[href="impact#video"]').count(), 1);
   await page.waitForLoadState('networkidle');
   assert.ok(await video.isVisible());
   assert.deepEqual(page.problems, []);
@@ -224,17 +224,17 @@ test('the home page has four area buttons, each leading to its own page', async 
   const links = page.locator('.areas a.area');
   assert.equal(await links.count(), 4);
   const expected = [
-    ['time-inc.html', /TIME Inc\.[\s\S]*rolling basis[\s\S]*Registration is in progress/],
-    ['phica.html', /Phìtìa Academy/],
-    ['consultation.html', /Consultation[\s\S]*Education[\s\S]*Agriculture/],
-    ['books.html', /Book Production, Sales & Publications/],
+    ['time-inc', /TIME Inc\.[\s\S]*rolling basis[\s\S]*Registration is in progress/],
+    ['phica', /Phìtìa Academy/],
+    ['consultation', /Consultation[\s\S]*Education[\s\S]*Agriculture/],
+    ['books', /Book Production, Sales & Publications/],
   ];
   for (let i = 0; i < 4; i++) {
     assert.equal(await links.nth(i).getAttribute('href'), expected[i][0]);
     assert.match(await links.nth(i).textContent(), expected[i][1]);
   }
   await links.nth(2).click();
-  await page.waitForURL(/consultation\.html$/);
+  await page.waitForURL(/consultation$/);
   assert.match(await page.locator('h1').textContent(), /Consultation/);
   assert.ok(await page.locator('#education').isVisible() && await page.locator('#agriculture').count() === 1);
   assert.deepEqual(page.problems, []);
@@ -244,7 +244,7 @@ test('the home page has four area buttons, each leading to its own page', async 
 test('area pages link to the contact form with a matching topic', async () => {
   for (const [file, topic] of [['consultation.html', 'Education consultation'], ['consultation.html', 'Agriculture consultation'], ['books.html', 'Books and publications']]) {
     const page = await openPage(ctx, file, PHONE);
-    const href = await page.locator(`a[href^="contact.html?topic=${encodeURIComponent(topic)}"]`).first().getAttribute('href');
+    const href = await page.locator(`a[href^="contact?topic=${encodeURIComponent(topic)}"]`).first().getAttribute('href');
     await page.goto(`${ctx.url}/${href}`);
     assert.equal(await page.inputValue('#f-topic'), topic, `${file} → ${topic}`);
     await page.close();

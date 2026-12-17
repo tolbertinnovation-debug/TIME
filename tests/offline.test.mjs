@@ -24,7 +24,7 @@ async function controlledPage() {
   const context = await ctx.browser.newContext({ viewport: PHONE });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   const page = await context.newPage();
-  await page.goto(`${ctx.url}/index.html`);
+  await page.goto(`${ctx.url}/`);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // now controlled by the service worker
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -33,17 +33,17 @@ async function controlledPage() {
 
 test('visited pages keep working offline; other pages show the offline page', async () => {
   const { context, page } = await controlledPage();
-  await page.goto(`${ctx.url}/about.html`, { waitUntil: 'networkidle' });
+  await page.goto(`${ctx.url}/about`, { waitUntil: 'networkidle' });
   await context.setOffline(true);
 
-  await page.goto(`${ctx.url}/about.html`);
+  await page.goto(`${ctx.url}/about`);
   assert.match(await page.title(), /About/);
   assert.ok(await page.evaluate(() => getComputedStyle(document.body).fontFamily.includes('DM Sans')), 'styles load from cache');
 
-  await page.goto(`${ctx.url}/contact.html?topic=Volunteering`);
+  await page.goto(`${ctx.url}/contact?topic=Volunteering`);
   assert.match(await page.title(), /Contact/, 'pre-cached pages ignore the query string');
 
-  await page.goto(`${ctx.url}/founder.html`);
+  await page.goto(`${ctx.url}/founder`);
   assert.match(await page.title(), /offline/i);
   assert.ok(await page.locator('a[href="tel:+231777891104"]').count());
   await context.close();

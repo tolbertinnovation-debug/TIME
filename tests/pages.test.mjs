@@ -38,6 +38,6 @@ for (const file of SITE_PAGES) {
 test('unknown URLs show the custom 404 page', async () => {
   const page = await openPage(ctx, 'no-such-page.html');
   assert.match(await page.title(), /not found/i);
-  assert.ok(await page.locator('a[href="index.html"]').count());
+  assert.ok(await page.locator('a[href="./"]').count());
   await page.close();
 });

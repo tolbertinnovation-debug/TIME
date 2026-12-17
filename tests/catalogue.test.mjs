@@ -33,9 +33,9 @@ test('the programs page lists every course by school and by program, each linkin
   await page.locator('#school-business-media summary').click();
   const quickbooks = page.locator('#school-business-media li', { hasText: 'QuickBooks' });
   assert.ok(await quickbooks.locator('.mode-online').isVisible());
-  assert.equal(await quickbooks.locator('a').getAttribute('href'), 'course.html#diploma--quickbooks');
+  assert.equal(await quickbooks.locator('a').getAttribute('href'), 'course#diploma--quickbooks');
   assert.equal(await page.locator('#course-tabs [role="tab"]').count(), PROGRAMS.length, 'one tab per program, Special Education included');
-  assert.equal(await page.locator('#course-tabs .course-list li a[href^="course.html#"]').count(), cat.courses.length);
+  assert.equal(await page.locator('#course-tabs .course-list li a[href^="course#"]').count(), cat.courses.length);
   assert.equal(await page.locator('.ph-facts li').nth(1).locator('strong').textContent(), String(cat.courses.length), 'the real number of courses');
   assert.deepEqual(page.problems, []);
   await page.close();
@@ -51,7 +51,7 @@ test('course.html shows one course from its address, with fee, dates and ways to
   assert.match(await course.locator('a[href^="https://wa.me/"]').getAttribute('href'), /QuickBooks/);
   assert.equal(await course.locator('a', { hasText: 'Apply online' }).getAttribute('href'), 'https://learn.timeliberia.org/catalogue/diploma--quickbooks');
   assert.match(await page.title(), /^QuickBooks \| TIME Inc\./);
-  await page.click('.course-back a[href="course.html"]');
+  await page.click('.course-back a[href="course"]');
   await page.waitForFunction(() => !document.getElementById('course-page').classList.contains('single'));
   assert.equal(await page.locator('.course-detail').count(), catalogue().courses.length);
   assert.ok(await page.locator('#special-education--school-leadership-and-management').textContent().then((t) => t.includes('Rev. Yekeku')), 'lecturers are shown where known');
@@ -96,9 +96,9 @@ test('course.html shows the courses 8 at a time, with Previous, Next and page nu
   await page.goBack();
   assert.equal(await nav.locator('[aria-current="page"]').textContent(), String(pages));
 
-  await page.goto(page.url().replace(/course\.html.*/, 'course.html?page=99'));
+  await page.goto(page.url().replace(/course.*/, 'course?page=99'));
   assert.equal(await page.locator('.course-pages [aria-current="page"]').textContent(), String(pages), 'a page past the end shows the last page');
-  await page.goto(page.url().replace(/course\.html.*/, 'course.html?page=3#diploma--quickbooks'));
+  await page.goto(page.url().replace(/course.*/, 'course?page=3#diploma--quickbooks'));
   assert.equal(await page.locator('.course-detail:visible').count(), 1, 'a course address shows that course whatever the page');
   assert.equal(await page.locator('nav.course-pages').isVisible(), false);
   assert.deepEqual(page.problems, []);

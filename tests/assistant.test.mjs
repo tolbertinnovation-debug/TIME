@@ -39,7 +39,7 @@ test('quick replies answer with the approved fees and dates', async () => {
   await page.click('.chat-quick button:has-text("Fees")');
   const fees = await lastReply(page).textContent();
   for (const amount of ['US$80', 'LRD 13,600', 'US$125', 'US$175', 'US$15', 'US$10']) assert.ok(fees.includes(amount), `fees mention ${amount}`);
-  assert.equal(await lastReply(page).locator('a[href="admissions.html#fees"]').count(), 1);
+  assert.equal(await lastReply(page).locator('a[href="admissions#fees"]').count(), 1);
   await page.click('.chat-quick button:has-text("2027 dates")');
   assert.match(await lastReply(page).textContent(), /January 4, 2027[\s\S]*March 8, 2027[\s\S]*October 14, 2027/);
   await page.close();
@@ -68,9 +68,9 @@ test('typed questions are understood', async () => {
 test('it answers from anything on the website, with a link to the section', async () => {
   const page = await openChat();
   const cases = [
-    ['How many books has Dr. Saywrayne written?', /12 books/, 'founder.html'],
+    ['How many books has Dr. Saywrayne written?', /12 books/, 'founder'],
     ['Who is the principal of PHICA?', /Gbassagee/, ''],
-    ['What is your vision?', /God-given potential/, 'about.html'],
+    ['What is your vision?', /God-given potential/, 'about'],
     ['What happened at Kpehpue Town?', /122/, ''],
     ['Who teaches drug dispensing?', /Mr\. Bee/, ''],
     ['Which counties do you serve?', /Grand Bassa/, ''],
@@ -95,7 +95,7 @@ test('it answers from anything on the website, with a link to the section', asyn
 
 test('the website knowledge is up to date and covers every public page', () => {
   assert.equal(read('data/assistant-knowledge.json'), buildKnowledge(), 'run: npm run assistant');
-  const covered = new Set(knowledge.passages.map((p) => p.u.split(/[?#]/)[0]));
+  const covered = new Set(knowledge.passages.map((p) => { const u = p.u.split(/[?#]/)[0]; return u === './' ? 'index.html' : `${u}.html`; }));
   for (const file of SITE_PAGES.filter((f) => !['404.html', 'offline.html', 'search.html'].includes(f))) {
     assert.ok(covered.has(file), `${file} is in the assistant's knowledge`);
   }
@@ -114,7 +114,7 @@ test('questions it cannot answer go to a live WhatsApp chat with the question fi
   assert.equal(await wa.getAttribute('class'), 'chat-live', 'shown as the main button');
   assert.equal(await wa.getAttribute('target'), '_blank');
   assert.equal(await wa.getAttribute('rel'), 'noopener');
-  assert.equal(await lastReply(page).locator('a[href*="contact.html"]').count(), 1);
+  assert.equal(await lastReply(page).locator('a[href*="contact"]').count(), 1);
   await page.close();
 });
 
@@ -143,7 +143,7 @@ test('questions the website cannot answer go to Grandpa AI, labelled, with Whats
   assert.equal(await reply.locator('p').count(), 3, 'two paragraphs and the Grandpa AI note');
   assert.match(await reply.textContent(), /Nursing is not offered[\s\S]*Answered by Grandpa AI/);
   assert.match(await reply.locator('a.chat-live').getAttribute('href'), /^https:\/\/wa\.me\/231888901848\?text=.*nursing/);
-  assert.equal(await reply.locator('a[href="admissions.html#apply"]').count(), 1, 'how to apply is offered');
+  assert.equal(await reply.locator('a[href="admissions#apply"]').count(), 1, 'how to apply is offered');
   assert.equal(await page.locator('.chat-thinking').count(), 0, 'the thinking dots are gone');
   assert.match(await page.locator('.chat-note').textContent(), /Grandpa AI/);
   await page.close();
@@ -259,7 +259,7 @@ test('Escape closes the chat, returns focus, and the conversation carries over t
   assert.ok(await page.locator('#time-assistant').isHidden());
   assert.equal(await page.evaluate(() => document.activeElement.className), 'chat-launcher');
   assert.equal(await page.getAttribute('.chat-launcher', 'aria-expanded'), 'false');
-  await page.goto(`${ctx.url}/programs.html`);
+  await page.goto(`${ctx.url}/programs`);
   await page.click('.chat-launcher');
   await page.locator('.chat-msg.user', { hasText: 'Where are you located?' }).waitFor();
   await page.close();
@@ -302,7 +302,7 @@ test('assistant fees and dates match the Fees & Admissions and PHICA pages', () 
   }
   for (const intent of data.intents) {
     for (const link of intent.links || []) {
-      const file = link.href.split(/[?#]/)[0];
+      const file = link.href.split(/[?#]/)[0].replace(/^\.\/$/, 'index').replace(/^([a-z0-9-]+)$/, '$1.html');
       if (!/^https:/.test(link.href)) assert.doesNotThrow(() => read(file), `${intent.id} links to ${file}`);
     }
   }

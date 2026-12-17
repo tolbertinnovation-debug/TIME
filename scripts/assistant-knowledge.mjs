@@ -41,7 +41,7 @@ function lines(html) {
 
 function pagePassages(file, html) {
   const page = clean(html.match(/<title>([^<]*)<\/title>/)[1]).replace(/\s*\|\s*TIME Inc\..*$/, '');
-  const url = file === 'index.html' ? 'index.html' : file;
+  const url = file === 'index.html' ? './' : file.replace(/\.html$/, '');
   const out = [];
   let anchor = '', heading = page, link = url, text = [];
   const flush = () => {
@@ -55,7 +55,7 @@ function pagePassages(file, html) {
       flush();
       if (line.startsWith('§Q§')) {
         heading = line.slice(3);
-        link = `faq.html?q=${encodeURIComponent(heading)}`;
+        link = `faq?q=${encodeURIComponent(heading)}`;
       } else {
         const [, id, title] = line.split('§').slice(1);
         heading = title || page;
@@ -84,7 +84,7 @@ export function buildKnowledge() {
     const p = cat.programs.find((x) => x.id === c.program_id);
     const k = c.next_cohorts[0];
     return {
-      n: c.title, g: p.short, u: `course.html#${c.id}`,
+      n: c.title, g: p.short, u: `course#${c.id}`,
       f: [`Fee: ${fee(c)}.`, `Length: ${c.duration}.`, `Next start: ${day(k.start_date)}${k.register_by ? ` (register by ${day(k.register_by)})` : ''}.`,
         `Taught: ${MODES[c.delivery_mode].label.toLowerCase()}${c.delivery_confirmed ? '' : ' (planned)'}.`],
       ...(c.lecturer ? { l: c.lecturer } : {}),

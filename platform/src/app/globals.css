@@ -88,6 +88,8 @@ main { flex: 1; padding-block: 28px 64px; }
 .footer-links a { color: #eef3e4; font-weight: 600; text-decoration: none; }
 .footer-links a:hover { color: #fff; text-decoration: underline; }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding-block: 14px 20px; background: linear-gradient(rgba(255, 255, 255, .12), rgba(255, 255, 255, .12)) content-box top / 100% 1px no-repeat; font-size: .78rem; color: #a7b993; }
+.footer-base a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.footer-base a:hover { color: #fff; }
 
 /* Breadcrumb: the small link back to the parent page at the top of a page */
 .stack > p.small:first-child { font-size: .85rem; color: var(--muted); }

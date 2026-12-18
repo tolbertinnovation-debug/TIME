@@ -109,7 +109,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user && <Link href="/help">Help</Link>}
             </nav>
           </div>
-          <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span></div>
+          <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span><span>Powered by <a href="https://tolbertinnovationhub.org" target="_blank" rel="noopener">Tolbert Innovation Hub</a></span></div>
         </footer>
         {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} />}
       </body>

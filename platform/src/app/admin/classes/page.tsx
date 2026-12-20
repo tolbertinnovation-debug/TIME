@@ -18,9 +18,11 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
   await openDueIntakes();
   const allIntakes = await prisma.intake.findMany({ where: { classes: { some: {} } }, orderBy: { startDate: "asc" }, select: { id: true, name: true } });
   const shown = typeof params.intake === "string" ? allIntakes.find((i) => i.id === params.intake) : undefined;
+  // Find a class by its course name: there can be dozens of classes in an intake.
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const [classes, intakes, programs, centres, waiting] = await Promise.all([
     prisma.courseClass.findMany({
-      where: shown ? { intakeId: shown.id } : undefined,
+      where: { ...(shown ? { intakeId: shown.id } : {}), ...(q ? { course: { title: { contains: q, mode: "insensitive" as const } } } : {}) },
       orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }],
       include: { course: true, intake: true, studyCentre: true, staff: { include: { user: true } }, _count: { select: { enrolments: { where: { status: "ACTIVE" } } } } },
     }),
@@ -48,7 +50,10 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
             <option value="">All intakes</option>
             {allIntakes.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
+          <label htmlFor="class-q" className="skip">Course name</label>
+          <input id="class-q" name="q" type="search" placeholder="Course name" defaultValue={q} />
           <button className="btn sm" type="submit">Show</button>
+          {(q || shown) && <Link href="/admin/classes" className="small">Show all</Link>}
         </form>
       )}
       {manage && classes.length > 0 && (
@@ -85,7 +90,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
               )}
             </tr>
           ))}
-          {classes.length === 0 && <tr><td colSpan={manage ? 9 : 7}>No classes yet. They are added when an intake opens.</td></tr>}
+          {classes.length === 0 && <tr><td colSpan={manage ? 9 : 7}>{q ? `No class matches "${q}".` : "No classes yet. They are added when an intake opens."}</td></tr>}
         </tbody>
       </table></div>
       {waitingRows.length > 0 && (

@@ -40,7 +40,7 @@ export function Checklist({ checks }: { checks: { label: string; met: boolean; d
     <ul className="checks">
       {checks.map((c) => (
         <li key={c.label}>
-          <span className={`mark ${c.met ? "met" : ""}`} aria-hidden="true">{c.met ? "✓" : "✕"}</span>
+          <span className={`mark ${c.met ? "met" : ""}`} aria-hidden="true">{c.met ? "✓" : ""}</span>
           <span><strong>{c.label}</strong> <span className="skip">{c.met ? "(met)" : "(not met)"}</span><br /><span className="muted small">{c.detail}</span></span>
         </li>
       ))}

@@ -6,6 +6,7 @@ import "./globals.css";
 import { signOutAction } from "@/app/actions";
 import { Icon } from "@/components/icons";
 import { NavLink } from "@/components/nav-link";
+import { ScrollNav } from "@/components/scroll-nav";
 import { OfflineSupport } from "@/components/offline";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -74,8 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             )}
           </div>
           {user && (
-            <div className="navbar">
-              <nav className="wrap nav" aria-label="Main">
+            <ScrollNav>
                 <NavLink href="/dashboard"><Icon name="home" />Home</NavLink>
                 {can(user.role, "classes.apply") && <NavLink href="/my-classes"><Icon name="book" />My classes</NavLink>}
                 {can(user.role, "classes.apply") && <NavLink href="/fees"><Icon name="wallet" />Fees</NavLink>}
@@ -89,8 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <NavLink href="/community"><Icon name="globe" />Community{unreadCommunity > 0 ? <span className="count">{unreadCommunity > 99 ? "99+" : unreadCommunity}<span className="skip"> new</span></span> : null}</NavLink>
                 <NavLink href="/messages"><Icon name="chat" />Messages{unreadMessages > 0 ? <span className="count">{unreadMessages}<span className="skip"> unread</span></span> : null}</NavLink>
                 <NavLink href="/notifications"><Icon name="bell" />Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
-              </nav>
-            </div>
+            </ScrollNav>
           )}
         </header>
         <main id="main"><div className="wrap"><OfflineSupport signedIn={Boolean(user)} />{children}</div></main>

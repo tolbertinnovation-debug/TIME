@@ -5,7 +5,7 @@ import { FeePill, feeSentence, PAYMENT_STATE } from "@/components/fees";
 import { Notices } from "@/components/notice";
 import { classLabel } from "@/lib/academics";
 import { prisma } from "@/lib/db";
-import { CHARGE_LABEL, formatUsd, METHOD_LABEL } from "@/lib/fees";
+import { CHARGE_LABEL, chargeDetail, formatUsd, METHOD_LABEL } from "@/lib/fees";
 import { feeStatuses, paymentDetails } from "@/lib/fees-data";
 import { formatDate } from "@/lib/format";
 import { requireCapability } from "@/lib/session";
@@ -46,7 +46,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Rec
             <div className="table-wrap"><table>
               <thead><tr><th>Charged</th><th>Amount</th></tr></thead>
               <tbody>
-                {e.charges.map((c) => <tr key={c.id}><td>{CHARGE_LABEL[c.kind]}<br /><span className="muted small">{c.description}</span></td><td className="nowrap">{formatUsd(c.amountCents)}</td></tr>)}
+                {e.charges.map((c) => <tr key={c.id}><td>{CHARGE_LABEL[c.kind]}{chargeDetail(c.kind, c.description) && <><br /><span className="muted small">{chargeDetail(c.kind, c.description)}</span></>}</td><td className="nowrap">{formatUsd(c.amountCents)}</td></tr>)}
                 {e.refunds.map((r) => <tr key={r.id}><td>Refund sent to you{r.paidOn ? ` on ${formatDate(r.paidOn)}` : ""}<br /><span className="muted small">{r.reason}{r.method ? ` · ${METHOD_LABEL[r.method]}, ${r.reference}` : ""}</span></td><td className="nowrap">{formatUsd(r.amountCents)}</td></tr>)}
                 <tr><td><strong>Paid and confirmed{e.refunds.length ? ", less refunds" : ""}</strong></td><td className="nowrap">{formatUsd(status.paidCents)}</td></tr>
                 <tr><td><strong>Balance</strong></td><td className="nowrap"><strong>{formatUsd(status.balanceCents)}</strong></td></tr>

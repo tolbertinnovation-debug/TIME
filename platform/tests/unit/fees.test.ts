@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BALANCE_DAYS, feeStatus, formatUsd, normaliseReference, parseAmount, receiptNumber } from "../../src/lib/fees";
+import { BALANCE_DAYS, chargeDetail, feeStatus, formatUsd, normaliseReference, parseAmount, receiptNumber } from "../../src/lib/fees";
 
 const first = new Date("2027-03-08T00:00:00Z");
 const base = { chargedCents: 17500, paidCents: 8750, firstPaidOn: first, arrangementUntil: null };
@@ -56,5 +56,16 @@ describe("amounts and references", () => {
   it("treats the same reference typed differently as one payment", () => {
     expect(normaliseReference(" mp260502.1184.c ")).toBe("MP260502.1184.C");
     expect(normaliseReference("MP 260502 1184 C")).toBe(normaliseReference("mp2605021184c"));
+  });
+});
+
+describe("the line under a charge's name", () => {
+  it("does not repeat the charge's name", () => {
+    expect(chargeDetail("TUITION", "Tuition: QuickBooks, March 2027")).toBe("QuickBooks, March 2027");
+    expect(chargeDetail("REGISTRATION", "Registration fee")).toBe("");
+  });
+  it("keeps other descriptions as they are", () => {
+    expect(chargeDetail("OTHER", "Lab coat")).toBe("Lab coat");
+    expect(chargeDetail("TUITION", "QuickBooks tuition, second part")).toBe("QuickBooks tuition, second part");
   });
 });

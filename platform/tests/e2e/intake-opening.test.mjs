@@ -132,6 +132,13 @@ test("the registrar closes most of an intake at once, keeping the classes that w
   await submit(reg, 'button:has-text("Reopen ticked classes")');
   await reg.locator(".notice.ok", { hasText: "Students can apply to 2 classes of the March 2027 intake again." }).waitFor();
   assert.equal(Number((await testDb(`SELECT count(*) AS n FROM course_class WHERE status = 'OPEN'`))[0].n), 4);
+
+  // Finding a class by its course name
+  await reg.goto(`${URL_BASE}/admin/classes?q=quickbooks`);
+  const rows = await reg.locator("tbody tr").allInnerTexts();
+  assert.ok(rows.length >= 2 && rows.every((r) => r.includes("QuickBooks")), "only QuickBooks classes are listed");
+  await reg.goto(`${URL_BASE}/admin/classes?q=no-such-course`);
+  assert.match(await reg.locator("tbody").innerText(), /No class matches "no-such-course"/);
   await reg.context().close();
 
   const admin = await as(ctx, ADMIN, DESK);

@@ -53,6 +53,13 @@ export const normaliseReference = (ref: string) => ref.replace(/\s+/g, "").toUpp
 
 export const METHOD_LABEL = { MOBILE_MONEY: "Mobile Money", BANK_TRANSFER: "Bank transfer" } as const;
 export const CHARGE_LABEL = { TUITION: "Tuition", REGISTRATION: "Registration fee", EXAM: "Examination fee", OTHER: "Other", CREDIT: "Balance cancelled" } as const;
+
+// The line under a charge's name, without repeating the name ("Tuition: QuickBooks, March 2027" shows as "QuickBooks, March 2027").
+export function chargeDetail(kind: keyof typeof CHARGE_LABEL, description: string): string {
+  const label = CHARGE_LABEL[kind];
+  const rest = description.toLowerCase().startsWith(`${label.toLowerCase()}:`) ? description.slice(label.length + 1).trim() : description.trim();
+  return rest.toLowerCase() === label.toLowerCase() ? "" : rest;
+}
 // The kinds Finance can add by hand. A credit is only ever added by an approved refund request.
 export const MANUAL_CHARGE_KINDS = ["TUITION", "REGISTRATION", "EXAM", "OTHER"] as const;
 

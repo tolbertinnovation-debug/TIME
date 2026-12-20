@@ -36,6 +36,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
   ]);
   const unreadMessages = await unreadMessageCount(user.id);
+  // A student not yet in a class sees one clear next step: apply, or wait for the registrar's decision.
+  const waitingApplications = can(user.role, "classes.apply") && myEnrolments === 0
+    ? await prisma.approvalRequest.count({ where: { requestedById: user.id, type: "APPLICATION", status: "PENDING" } })
+    : 0;
   // Warn a student whose balance is due soon, or whose access is paused.
   const mine = can(user.role, "classes.apply") ? await prisma.enrolment.findMany({ where: { userId: user.id, status: "ACTIVE" }, select: { id: true } }) : [];
   const fees = [...(await feeStatuses(mine.map((e) => e.id))).values()];
@@ -75,6 +79,21 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <p className="small"><Link href="/community">{freshAnnouncement.body.length > 160 ? "Read it all in the Community" : "Open the TIME Community"}</Link></p>
         </section>
       )}
+      {can(user.role, "classes.apply") && myEnrolments === 0 && (waitingApplications > 0 ? (
+        <section className="card start-card" aria-labelledby="start-h">
+          <p className="eyebrow">Next step</p>
+          <h2 id="start-h">Your application is with the registrar</h2>
+          <p className="muted">You will get a notification here when they decide. Applying for another class is also fine.</p>
+          <div className="row"><Link className="btn ghost sm" href="/apply">See your {waitingApplications === 1 ? "application" : "applications"}</Link></div>
+        </section>
+      ) : (
+        <section className="card start-card" aria-labelledby="start-h">
+          <p className="eyebrow">Start here</p>
+          <h2 id="start-h">Join your first class</h2>
+          <p className="muted">Find a course you like, then apply. Applying is free, and the registrar will reply here.</p>
+          <div className="row"><Link className="btn" href="/catalogue">Browse courses</Link><Link className="btn ghost" href="/apply">Apply to a class</Link></div>
+        </section>
+      ))}
       {!user.photo && (
         <section className="card nudge" aria-labelledby="nudge-h">
           <span className="nudge-icon" aria-hidden="true"><Icon name="camera" size={22} /></span>

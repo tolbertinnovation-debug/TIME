@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+# The upload key and its passwords never go into the repository.
+keystore.properties
+*.jks
+*.keystore

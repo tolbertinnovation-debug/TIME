@@ -7,9 +7,11 @@ import { classLabel } from "@/lib/academics";
 import { audit } from "@/lib/audit";
 import { classAccess } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
+import { DELETION_REASON_MAX, DELETION_SUBJECT, ERASED_NAME, eraseProblem } from "@/lib/account-deletion";
 import { accessProblem, feeStatusOf } from "@/lib/fees-data";
+import { erasedEmail } from "@/lib/phone";
 import { classStaffIds, notify } from "@/lib/notify";
-import { can, classCan, SUPPORT_CATEGORIES, SUPPORT_LABEL, supportCategoriesFor, type SupportCategory } from "@/lib/permissions";
+import { can, classCan, ROLE_LABEL, SUPPORT_CATEGORIES, SUPPORT_LABEL, supportCategoriesFor, type SupportCategory } from "@/lib/permissions";
 import { requireUser, type CurrentUser } from "@/lib/session";
 
 const value = (form: FormData, key: string) => { const v = form.get(key); return typeof v === "string" && v.trim() !== "" ? v : undefined; };
@@ -94,6 +96,58 @@ export async function openTicketAction(form: FormData) {
   await audit({ actor: user, action: "support.opened", summary: `${user.name} asked for help: ${subject} (${SUPPORT_LABEL[category]})`, entityType: "ticket", entityId: ticket.id });
   await notify((await supportStaffIds(category)).filter((id) => id !== user.id), { title: `Help request: ${subject}`, body: `${user.name}: ${body}`, href: `/help/${ticket.id}` });
   back(`/help/${ticket.id}`, "ok", "Your request has been sent. You will see the reply here.");
+}
+
+// A person asks for their account to be deleted. It becomes an account request on the help desk,
+// where an administrator erases the account. Asking twice leads back to the first request.
+export async function requestDeletionAction(form: FormData) {
+  const user = await requireUser();
+  const page = "/account/settings";
+  if (form.get("confirm") !== "yes") back(page, "error", "Tick the box to confirm that you want your account deleted.");
+  const reason = z.string().trim().max(DELETION_REASON_MAX, "Keep your reason under 1,000 characters.").safeParse(form.get("reason") ?? "");
+  if (!reason.success) back(page, "error", firstProblem(reason.error));
+
+  const earlier = await prisma.supportTicket.findFirst({ where: { userId: user.id, category: "ACCOUNT", subject: DELETION_SUBJECT, status: { not: "CLOSED" } }, select: { id: true } });
+  if (earlier) back(`/help/${earlier.id}`, "ok", "You have already asked for your account to be deleted. The TIME office will reply here.");
+
+  const body = `Please delete my TIME Learning account.${reason.data ? `\n\nReason: ${reason.data}` : ""}`;
+  const ticket = await prisma.supportTicket.create({ data: { userId: user.id, subject: DELETION_SUBJECT, category: "ACCOUNT", messages: { create: { authorId: user.id, body } } } });
+  await audit({ actor: user, action: "account.deletion_requested", summary: `${user.name} asked for their account to be deleted`, entityType: "ticket", entityId: ticket.id });
+  await notify((await supportStaffIds("ACCOUNT")).filter((id) => id !== user.id), { title: `${user.name} asked for their account to be deleted`, body: "An administrator can delete it from the request.", href: `/help/${ticket.id}` });
+  back(`/help/${ticket.id}`, "ok", "Your request has been sent. An administrator will delete your account, normally within 7 days, and reply here first.");
+}
+
+// An administrator erases the account behind a deletion request. Personal details and sign-in go;
+// academic and fee records stay, under the name "Deleted account".
+export async function eraseAccountAction(form: FormData) {
+  const user = await requireUser();
+  const ticketId = String(form.get("ticketId") ?? "");
+  const page = `/help/${ticketId}`;
+  const ticket = await prisma.supportTicket.findUnique({ where: { id: ticketId }, include: { user: true } });
+  if (!ticket || ticket.category !== "ACCOUNT" || ticket.subject !== DELETION_SUBJECT) back("/admin/support", "error", "That request no longer exists.");
+  if (form.get("confirm") !== "yes") back(page, "error", "Tick the box to confirm that the account should be deleted.");
+  const target = ticket.user;
+  const problem = eraseProblem({
+    actorId: user.id, actorRole: user.role, targetId: target.id, targetRole: target.role,
+    activeAdminCount: await prisma.user.count({ where: { role: "ADMIN", status: "ACTIVE" } }),
+    alreadyErased: target.email === erasedEmail(target.id),
+  });
+  if (problem) back(page, "error", problem);
+
+  const formerName = target.name;
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: target.id }, data: { name: ERASED_NAME, email: erasedEmail(target.id), emailVerified: false, image: null, phone: null, phoneKey: null, bio: null, county: null, photoAt: null, status: "SUSPENDED" } }),
+    prisma.session.deleteMany({ where: { userId: target.id } }),
+    prisma.account.deleteMany({ where: { userId: target.id } }),
+    prisma.userPhoto.deleteMany({ where: { userId: target.id } }),
+    prisma.notification.deleteMany({ where: { userId: target.id } }),
+    prisma.courseInterest.deleteMany({ where: { userId: target.id } }),
+    prisma.supportMessage.create({ data: { ticketId, authorId: user.id, body: "This account has been deleted. Personal details and sign-in were removed; academic and fee records are kept as explained." } }),
+    prisma.supportTicket.update({ where: { id: ticketId }, data: { status: "CLOSED" } }),
+  ]);
+  await audit({ actor: user, action: "account.erased", summary: `${user.name} deleted an account (${target.studentNumber ?? ROLE_LABEL[target.role]}), as its owner asked`, entityType: "user", entityId: target.id });
+  revalidatePath("/", "layout");
+  back(page, "ok", `${formerName}'s account has been deleted.`);
 }
 
 // The person who opened a request, and the staff who handle its category, may read and reply.

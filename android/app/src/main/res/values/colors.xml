@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The platform's colours: theme #435e25, page #f6f7f2. -->
+    <color name="brand">#435E25</color>
+    <color name="paper">#F6F7F2</color>
+    <color name="divider">#00000000</color>
+    <color name="splash">#FFFFFF</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

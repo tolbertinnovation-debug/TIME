@@ -1,0 +1,57 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+// The upload key is kept outside the repository. Its location and passwords come from
+// keystore.properties (next to this project's settings.gradle.kts) or from environment variables.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
+
+android {
+    namespace = "org.timeliberia.learn"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "org.timeliberia.learn"
+        minSdk = 24
+        targetSdk = 36
+        // Raise versionCode by one for every upload to Google Play.
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        create("upload") {
+            val store = signingValue("storeFile", "TIME_UPLOAD_KEYSTORE")
+            if (store != null) {
+                storeFile = rootProject.file(store)
+                storePassword = signingValue("storePassword", "TIME_UPLOAD_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "TIME_UPLOAD_KEY_ALIAS") ?: "upload"
+                keyPassword = signingValue("keyPassword", "TIME_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            val upload = signingConfigs.getByName("upload")
+            if (upload.storeFile != null) signingConfig = upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+}

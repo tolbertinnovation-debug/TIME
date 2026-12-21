@@ -29,6 +29,8 @@ export function normalisePhone(input: string): string | null {
 const PHONE_DOMAIN = "phone.time-learning.invalid";
 
 export const phoneOnlyEmail = (phoneKey: string) => `${phoneKey.replace(/^\+/, "")}@${PHONE_DOMAIN}`;
+// A deleted account keeps an address of the same kind, so it can never be used or shown again.
+export const erasedEmail = (userId: string) => `deleted-${userId.toLowerCase().replace(/[^a-z0-9]/g, "")}@${PHONE_DOMAIN}`;
 export const isPhoneOnlyEmail = (email: string) => email.toLowerCase().endsWith(`@${PHONE_DOMAIN}`);
 
 // The real email address, or null for an account opened with a phone number.

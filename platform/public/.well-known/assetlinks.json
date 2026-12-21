@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.timeliberia.learn",
+      "sha256_cert_fingerprints": [
+        "08:FA:00:2E:10:53:D1:17:47:66:3A:2C:C4:CC:3A:33:55:46:6C:21:7F:D7:4B:33:74:58:8D:BA:80:73:CA:7E"
+      ]
+    }
+  }
+]

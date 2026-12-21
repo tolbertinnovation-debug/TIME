@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { changePasswordAction, updatePhoneAction } from "@/app/account-actions";
+import { requestDeletionAction } from "@/app/community-actions";
+import { DELETION_KEEPS, DELETION_REASON_MAX, DELETION_REMOVES } from "@/lib/account-deletion";
 import { removePhotoAction, saveProfileAction } from "@/app/profile-actions";
 import { PhotoPicker } from "@/components/photo-picker";
 import { prisma } from "@/lib/db";
@@ -70,6 +72,28 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
           <div className="field"><label htmlFor="next">New password</label><input id="next" name="next" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} maxLength={128} /><p className="small muted">At least {MIN_PASSWORD} characters. A short sentence you can remember works well.</p></div>
           <div className="field"><label htmlFor="repeat">New password again</label><input id="repeat" name="repeat" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} maxLength={128} /></div>
           <div><button className="btn" type="submit">Change password</button></div>
+        </form>
+      </section>
+
+      <section className="card stack" aria-labelledby="delete-h">
+        <h2 id="delete-h">Delete your account</h2>
+        <p className="small muted">You can ask TIME to delete your account. An administrator does it, normally within 7 days, and tells you first through Help.</p>
+        <details>
+          <summary>What is deleted and what is kept</summary>
+          <div className="stack" style={{ marginTop: 8 }}>
+            <p className="small"><strong>Deleted:</strong></p>
+            <ul className="small">{DELETION_REMOVES.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className="small"><strong>Kept, as the law and our accreditation require:</strong></p>
+            <ul className="small">{DELETION_KEEPS.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        </details>
+        <form className="form" action={requestDeletionAction}>
+          <div className="field">
+            <label htmlFor="reason">Why are you leaving? (optional)</label>
+            <textarea id="reason" name="reason" rows={2} maxLength={DELETION_REASON_MAX} />
+          </div>
+          <label className="row" style={{ gap: 8, alignItems: "flex-start" }}><input type="checkbox" name="confirm" value="yes" required style={{ marginTop: 4 }} /><span className="small">I understand that my account will be deleted and I will not be able to sign in again.</span></label>
+          <div><button className="btn danger" type="submit">Ask to delete my account</button></div>
         </form>
       </section>
     </div>

@@ -106,6 +106,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <a href={WEBSITE}>TIME Inc. website</a>
               <Link href="/verify">Check a certificate</Link>
               {user && <Link href="/help">Help</Link>}
+              <a href={`${WEBSITE}privacy`}>Privacy</a>
+              <Link href="/account-deletion">Delete your account</Link>
             </nav>
           </div>
           <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span><span>Powered by <a href="https://tolbertinnovationhub.org" target="_blank" rel="noopener">Tolbert Innovation Hub</a></span></div>

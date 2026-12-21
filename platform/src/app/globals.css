@@ -765,3 +765,6 @@ img.avatar { object-fit: cover; background: var(--olive-soft); }
 .intro { display: grid; gap: 4px; }
 .intro-more summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--olive-deep); width: fit-content; }
 .intro-more[open] summary { margin-bottom: 6px; }
+
+/* Inside the installed app (or the home-screen web app) there is no need to offer the app. */
+@media (display-mode: standalone) { .get-app { display: none; } }

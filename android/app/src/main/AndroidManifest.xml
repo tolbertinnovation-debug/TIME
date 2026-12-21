@@ -69,6 +69,11 @@
             android:configChanges="orientation|screenSize"
             android:exported="false" />
 
+        <!-- Asks for permission to show notifications when the platform wants to send one. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="@string/provider_authority"

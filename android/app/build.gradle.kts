@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Raise versionCode by one for every upload to Google Play.
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
@@ -39,11 +39,18 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // No code shrinking, so the release runs the same code as the launch tests. Version 1.0.0
+            // was shrunk and crashed on a phone; the app is small enough without it.
+            isMinifyEnabled = false
             val upload = signingConfigs.getByName("upload")
             if (upload.storeFile != null) signingConfig = upload
         }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // The browser helper keeps state in static fields, so each launch test gets a fresh process.
+        unitTests.all { it.forkEvery = 1 }
     }
 
     compileOptions {
@@ -54,4 +61,7 @@ android {
 
 dependencies {
     implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

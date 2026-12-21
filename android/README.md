@@ -57,6 +57,15 @@ cd android
 
 Without a key, Gradle still builds, but the release files are unsigned.
 
+## Tests
+
+`./gradlew testReleaseUnitTest` starts the app on simulated phones (Robolectric): one with
+Chrome, where it must hand the platform and its splash screen to Chrome, and one with no
+browser, where it must open its own web view. CI runs them on every pull request.
+
+Code shrinking (R8) is switched off on purpose, so the release runs the same code as these tests.
+Version 1.0.0 was shrunk and crashed on a phone, while the same app unshrunk passes.
+
 ## A new release
 
 1. Raise `versionCode` by one (and `versionName` if you like) in `app/build.gradle.kts`.

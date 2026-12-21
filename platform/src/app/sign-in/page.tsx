@@ -24,6 +24,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
         <button className="btn" type="submit">Sign in</button>
       </form>
       <p className="small muted">New to TIME Learning? <Link href={next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up"}>Create an account</Link>.</p>
+      <p className="small muted get-app">On Android? <a href="https://www.timeliberia.org/app">Get the TIME Learning app</a>.</p>
     </div>
     </AuthShell>
   );

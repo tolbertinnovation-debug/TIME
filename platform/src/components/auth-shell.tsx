@@ -1,8 +1,11 @@
+import Image from "next/image";
+
 // The sign-in and sign-up pages: a short welcome beside the form (above it on a phone).
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-shell">
       <section className="auth-intro" aria-labelledby="auth-intro-h">
+        <span className="auth-logo"><Image src="/logo.png" alt="" width={64} height={64} priority /></span>
         <p className="eyebrow">TIME Inc. · Liberia</p>
         <h2 id="auth-intro-h">Learn, practise and qualify, wherever you are.</h2>
         <ul className="auth-points">

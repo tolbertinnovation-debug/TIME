@@ -18,8 +18,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 
 /**
- * Shown after the app stopped: explains what happened, lets the person carry on in simple mode,
- * and lets them send the error details to TIME (for example on WhatsApp).
+ * Shown after the app stopped: explains what happened, lets the person carry on, and lets them
+ * send the error details to TIME (for example on WhatsApp).
  */
 public class ProblemActivity extends Activity {
   static final String SUPPORT_TEXT =
@@ -46,12 +46,11 @@ public class ProblemActivity extends Activity {
 
     TextView title = text("TIME Learning stopped", 22, true);
     page.addView(title);
-    page.addView(text("Sorry about that. You can keep using TIME Learning in simple mode, which opens "
-        + "the platform inside the app. Please also send the details to TIME so we can fix it.", 16, false));
+    page.addView(text("Sorry about that. Please send the details to TIME so we can fix it, "
+        + "then carry on.", 16, false));
 
-    Button carryOn = button("Continue in simple mode");
+    Button carryOn = button("Continue to TIME Learning");
     carryOn.setOnClickListener(v -> {
-      StartActivity.useSimpleMode(this);
       file.delete();
       startActivity(new Intent(this, WebActivity.class));
       finish();
@@ -72,7 +71,7 @@ public class ProblemActivity extends Activity {
       try {
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.launch_url))));
       } catch (Exception ignored) {
-        // No browser: simple mode still works.
+        // No browser on the phone: the app itself still works.
       }
     });
     page.addView(browser);

@@ -768,3 +768,102 @@ img.avatar { object-fit: cover; background: var(--olive-soft); }
 
 /* Inside the installed app (or the home-screen web app) there is no need to offer the app. */
 @media (display-mode: standalone) { .get-app { display: none; } }
+
+/* ---- App layout ----
+   Inside the TIME Learning Android app (html.app, set before the page is drawn) the platform looks
+   and works like a phone app: a slim top bar, a tab bar along the bottom, no website footer. */
+.app-tabs, .app-sheet, .app-sheet-backdrop { display: none; }
+html.app { -webkit-tap-highlight-color: transparent; }
+html.app body { background: var(--paper); overscroll-behavior-y: none; }
+html.app .site-footer, html.app .navbar, html.app .nav-public, html.app .brand-sub, html.app .who-text,
+html.app .account form, html.app .auth-back, html.app .get-app { display: none !important; }
+html.app .site-header { background: #fff; backdrop-filter: none; box-shadow: none; }
+html.app .topbar { min-height: 56px; }
+html.app .brand img { width: 32px; height: 32px; }
+html.app .brand-name { font-size: 1.05rem; }
+html.app .who { padding: 2px; }
+html.app .avatar { width: 34px; height: 34px; }
+html.app main { padding-top: 16px; }
+html.app body:has(.app-tabs) main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+html.app .auth-intro { padding: 18px 20px; }
+html.app .auth-intro .eyebrow { display: none; }
+html.app .auth-intro h2 { margin-top: 0; font-size: 1.25rem; }
+html.app a, html.app button { -webkit-touch-callout: none; }
+html.app .app-tabs, html.app .btn, html.app .nav a { user-select: none; -webkit-user-select: none; }
+
+/* The tab bar */
+html.app .app-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(20, 32, 25, .05); }
+.app-tabs a, .app-tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 2px 0; border: 0; background: none; font: 600 .72rem/1.2 var(--font-body), sans-serif; color: var(--muted); text-decoration: none; cursor: pointer; }
+.app-tab-icon { position: relative; display: grid; place-items: center; width: 58px; height: 30px; border-radius: 999px; transition: background .2s, color .2s; }
+.app-tab-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-tabs [aria-current="page"] { color: var(--olive-deep); }
+.app-tabs [aria-current="page"] .app-tab-icon { background: var(--olive-soft); }
+.app-tabs a:active .app-tab-icon, .app-tabs button:active .app-tab-icon { background: var(--olive-soft); }
+.app-badge { position: absolute; top: -3px; left: 34px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font: 700 .68rem/18px var(--font-body), sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.app-badge.dot { min-width: 10px; width: 10px; height: 10px; padding: 0; top: 0; left: 36px; }
+
+/* "More": a sheet that slides up over the page */
+html.app .app-sheet-backdrop { display: block; position: fixed; inset: 0; z-index: 36; background: rgba(20, 32, 25, .4); animation: app-fade .2s ease-out; }
+html.app .app-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 37; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 22px 22px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(20, 32, 25, .18); animation: app-rise .24s cubic-bezier(.2, .8, .2, 1); }
+html.sheet-open body { overflow: hidden; }
+.app-sheet-grip { width: 40px; height: 4px; border-radius: 4px; background: var(--line-2); margin: 4px auto 10px; }
+.app-sheet-h { font: 700 .75rem/1 var(--font-body), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 14px 6px 6px; }
+.app-sheet ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.app-sheet li a { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--olive-tint); border: 1px solid var(--line); color: var(--ink); font-weight: 600; font-size: .92rem; text-decoration: none; min-height: 48px; }
+.app-sheet li a .icon { color: var(--olive-deep); }
+.app-sheet li a[aria-current="page"] { background: var(--olive-soft); border-color: var(--olive); }
+.app-sheet li a .count { margin-left: auto; }
+.app-sheet-signout { margin-top: 16px; }
+.app-sheet-signout .btn { width: 100%; justify-content: center; gap: 8px; }
+@keyframes app-rise { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .app-sheet, .app-sheet-backdrop { animation: none !important; } }
+
+/* Things that sit at the bottom of the screen stay above the tab bar. */
+html.app body:has(.app-tabs) .sa { bottom: calc(80px + env(safe-area-inset-bottom)); }
+@media print { .app-tabs, .app-sheet, .app-sheet-backdrop { display: none !important; } }
+
+/* ---- Sign-in and sign-up ---- */
+.auth-logo { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .35); margin-bottom: 14px; }
+.auth-logo img { width: 68px; height: 68px; object-fit: contain; }
+.auth-card { padding: 26px 22px; border-top: 0; border-radius: 22px; }
+.auth-head h1 { font-size: 1.6rem; }
+.auth-head p { margin-top: 4px; }
+.input-icon { position: relative; display: flex; align-items: center; }
+.input-icon > .icon { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
+.input-icon:focus-within > .icon { color: var(--olive-deep); }
+.input-icon input { width: 100%; padding-left: 44px !important; min-height: 52px; border-radius: 14px; }
+.input-icon input[type="password"], .input-icon input[name="password"] { padding-right: 50px; }
+.reveal { position: absolute; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.reveal:hover, .reveal[aria-pressed="true"] { color: var(--olive-deep); }
+.btn.lg { min-height: 52px; border-radius: 14px; font-size: 1.02rem; width: 100%; }
+.auth-forgot { margin-top: -8px; text-align: right; }
+.auth-forgot a { font-weight: 600; text-decoration: none; }
+.auth-forgot a:hover { text-decoration: underline; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .88rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.get-app { text-align: center; }
+
+/* In the app the sign-in screen is a welcome screen of its own: a green panel with the logo,
+   and the form as a card drawn up over it. */
+html.app body:has(.auth-shell) .site-header { display: none; }
+html.app body:has(.auth-shell) main { padding-top: 12px; }
+html.app .auth-shell { gap: 0; }
+html.app .auth-intro { text-align: center; padding: 30px 20px 54px; border-radius: 26px; }
+html.app .auth-intro h2 { font-size: 1.3rem; max-width: 24ch; margin-inline: auto; }
+html.app .auth-intro .eyebrow { display: block; margin-bottom: 6px; }
+html.app .auth-card { position: relative; z-index: 2; margin-top: -34px; width: calc(100% - 12px); box-shadow: 0 14px 34px -14px rgba(20, 32, 25, .3); }
+html.app .auth-head { text-align: center; }
+@media (min-width: 720px) { html.app .auth-shell { grid-template-columns: minmax(0, 440px); justify-content: center; } }
+
+/* App buttons: comfortable to tap, and stacked full width where a card offers a choice. */
+html.app .btn { min-height: 48px; border-radius: 14px; }
+html.app .btn.sm { min-height: 40px; border-radius: 12px; }
+@media (max-width: 520px) {
+  html.app .start-card .row, html.app .nudge .row { flex-direction: column; align-items: stretch; }
+  html.app .start-card .row .btn, html.app .nudge > .btn, html.app .card > form.form > button[type="submit"] { width: 100%; }
+  html.app .nudge { flex-wrap: wrap; }
+  html.app .nudge > .btn { min-height: 46px; }
+}
+html.app .card { border-radius: 18px; }
+html.app input:not([type="checkbox"]):not([type="radio"]), html.app select { min-height: 48px; }

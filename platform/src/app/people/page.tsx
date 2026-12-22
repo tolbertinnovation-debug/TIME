@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
+import { Online } from "@/components/online";
+import { presenceFor } from "@/lib/presence";
 import { Notices } from "@/components/notice";
 import { prisma } from "@/lib/db";
 import { writableAmong } from "@/lib/messages";
@@ -21,6 +23,7 @@ export default async function People({ searchParams }: { searchParams: Promise<R
   const school = schools.some((s) => s.id === one(params.school)) ? one(params.school) : "";
   const people = await directory(user, { q, scope, school });
   const writable = await writableAmong(user, people.map((p) => p.id));
+  const active = await presenceFor(writable);
   const link = (next: Partial<{ q: string; scope: string; school: string }>) => {
     const p = new URLSearchParams(Object.entries({ q, scope, school, ...next }).filter(([, v]) => v && v !== "all") as [string, string][]);
     return `/people${p.size ? `?${p}` : ""}`;
@@ -68,10 +71,11 @@ export default async function People({ searchParams }: { searchParams: Promise<R
           {people.map((p) => (
             <li key={p.id} className="card person-card">
               <Link className="person-main" href={`/people/${p.id}`}>
-                <Avatar name={p.name} photo={p.photo} size={56} />
+                <Online online={active.get(p.id)?.online} seen={active.get(p.id)?.seen}><Avatar name={p.name} photo={p.photo} size={56} /></Online>
                 <span className="person-text">
                   <strong>{p.name}</strong>
                   <span className="small muted">{personLine(p)}</span>
+                  {active.get(p.id)?.seen && <span className={`small presence-text ${active.get(p.id)!.online ? "now" : "muted"}`}>{active.get(p.id)!.seen}</span>}
                   {(p.county || p.classmate) && <span className="person-tags">{p.classmate && <span className="pill ok">Classmate</span>}{p.county && <span className="small muted">{p.county}</span>}</span>}
                 </span>
               </Link>

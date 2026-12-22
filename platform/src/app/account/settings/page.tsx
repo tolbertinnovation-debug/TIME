@@ -2,7 +2,7 @@ import Link from "next/link";
 import { changePasswordAction, updatePhoneAction } from "@/app/account-actions";
 import { requestDeletionAction } from "@/app/community-actions";
 import { DELETION_KEEPS, DELETION_REASON_MAX, DELETION_REMOVES } from "@/lib/account-deletion";
-import { removePhotoAction, saveProfileAction } from "@/app/profile-actions";
+import { removePhotoAction, saveActiveStatusAction, saveProfileAction } from "@/app/profile-actions";
 import { PhotoPicker } from "@/components/photo-picker";
 import { prisma } from "@/lib/db";
 import { BIO_MAX, COUNTY_MAX } from "@/lib/people-rules";
@@ -16,7 +16,7 @@ export const metadata = { title: "Your account" };
 
 export default async function AccountSettings({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
-  const me = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { bio: true, county: true } });
+  const me = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { bio: true, county: true, showActive: true } });
   return (
     <div className="stack lg" style={{ maxWidth: 560 }}>
       <div className="stack">
@@ -43,6 +43,15 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
             <input id="county" name="county" type="text" maxLength={COUNTY_MAX} defaultValue={me.county ?? ""} autoComplete="address-level1" placeholder="e.g. Margibi" />
           </div>
           <div><button className="btn" type="submit">Save profile</button></div>
+        </form>
+      </section>
+
+      <section className="card stack" aria-labelledby="active-h">
+        <h2 id="active-h">Active status</h2>
+        <p className="small muted">People who can message you see a green dot while you are using TIME Learning, or how long ago you were here.</p>
+        <form className="form" action={saveActiveStatusAction}>
+          <label className="row" style={{ gap: 8 }}><input type="checkbox" name="show" value="yes" defaultChecked={me.showActive} /><span>Show when I am active</span></label>
+          <div><button className="btn ghost" type="submit">Save</button></div>
         </form>
       </section>
 

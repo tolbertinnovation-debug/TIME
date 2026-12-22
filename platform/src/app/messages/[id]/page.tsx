@@ -3,14 +3,18 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { Chat, type ChatMessage } from "@/components/chat";
 import { ChatHead } from "@/components/chat-head";
+import { Online } from "@/components/online";
 import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { clock, dayLabel } from "@/lib/chat-format";
 import { prisma } from "@/lib/db";
 import { conversationName, MESSAGE_MAX } from "@/lib/message-rules";
+import { writableAmong } from "@/lib/messages";
 import { isBlockedBetween } from "@/lib/people";
 import { photoUrl } from "@/lib/people-rules";
 import { ROLE_LABEL, type Role } from "@/lib/permissions";
+import { presenceFor } from "@/lib/presence";
+import { AWAY } from "@/lib/presence-rules";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Conversation" };
@@ -32,6 +36,8 @@ export default async function Conversation({ params, searchParams }: { params: P
   const name = conversationName(c.title, others.map((o) => o.name), c.members.length);
   const other = !c.title && others.length === 1 ? others[0] : null;
   const blocked = other && c.directKey ? await isBlockedBetween(user.id, other.id) : false;
+  // Shown only to someone who may still write to them.
+  const here = other && !blocked && (await writableAmong(user, [other.id])).has(other.id) ? (await presenceFor([other.id])).get(other.id) ?? AWAY : AWAY;
   const messages: ChatMessage[] = [...c.messages].reverse().map((m) => ({
     id: m.id, mine: m.authorId === user.id, authorId: m.authorId, author: m.author?.name ?? "A removed account",
     photo: m.author ? photoUrl(m.author.id, m.author.photoAt) : null, body: m.body, day: dayLabel(m.createdAt), time: clock(m.createdAt),
@@ -40,10 +46,11 @@ export default async function Conversation({ params, searchParams }: { params: P
     <div className="chat-screen">
       <ChatHead
         face={other
-          ? <Link href={`/people/${other.id}`} tabIndex={-1} aria-hidden="true"><Avatar name={other.name} photo={photoUrl(other.id, other.photoAt)} size={42} /></Link>
+          ? <Link href={`/people/${other.id}`} tabIndex={-1} aria-hidden="true"><Online online={here.online} seen={here.seen}><Avatar name={other.name} photo={photoUrl(other.id, other.photoAt)} size={42} /></Online></Link>
           : <span className="avatar group" aria-hidden="true"><Icon name="users" size={20} /></span>}
         title={other ? <Link className="plain-link" href={`/people/${other.id}`}>{name}</Link> : name}
         detail={c.title ? `${c.members.length} people` : others.map((o) => ROLE_LABEL[o.role as Role]).join(", ")}
+        status={here}
       >
         {c.title && (
           <details className="members">

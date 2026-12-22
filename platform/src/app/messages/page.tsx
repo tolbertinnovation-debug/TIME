@@ -50,6 +50,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
     preview: lastCommunity ? `${lastCommunity.announcement ? "Announcement · " : ""}${lastCommunity.authorId === user.id ? "You" : lastCommunity.author?.name.split(" ")[0] ?? "Removed account"}: ${short(lastCommunity.body)}` : "Everyone at TIME · No messages yet",
     ...when(lastCommunity?.createdAt),
   };
+  const byId = new Map(people.map((p) => [p.id, p]));
   const chats: ChatRow[] = [
     everyone,
     ...rooms.map((r): ChatRow => ({
@@ -62,6 +63,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
       const last = c.messages[0];
       const who = last?.author?.id === user.id ? "You" : last?.author?.name.split(" ")[0] ?? "Removed account";
       return {
+        ...(!c.title && c._count.members === 2 && first ? { online: byId.get(first.id)?.online, seen: byId.get(first.id)?.seen } : {}),
         key: c.id, href: `/messages/${c.id}#latest`, unread, group: Boolean(c.title), name: conversationName(c.title, c.members.map((m) => m.user.name), c._count.members),
         photo: first && !c.title ? photoUrl(first.id, first.photoAt) : null, icon: c.title || !first ? "users" : undefined,
         preview: last ? `${who}: ${short(last.body)}` : "",

@@ -1070,6 +1070,7 @@ model ChatFile {
   mime                 String
   data                 Bytes
   seconds              Int?
+  wave                 String?
   createdAt            DateTime              @default(now())
   conversationMessages ConversationMessage[]
   classMessages        ClassChatMessage[]

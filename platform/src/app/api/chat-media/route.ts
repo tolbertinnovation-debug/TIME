@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FILES_PER_HOUR, MEDIA_LABEL, mediaType, VOICE_MAX, VOICE_SECONDS } from "@/lib/chat-media";
+import { FILES_PER_HOUR, MEDIA_LABEL, mediaType, VOICE_MAX, VOICE_SECONDS, WAVE_BARS } from "@/lib/chat-media";
 import { chatPlace } from "@/lib/class-chat";
 import { communityPlace } from "@/lib/community";
 import { prisma } from "@/lib/db";
@@ -16,6 +16,7 @@ const fields = z.object({
   to: z.string().max(64).default(""),
   replyTo: z.string().max(64).default(""),
   seconds: z.coerce.number().min(0).max(VOICE_SECONDS + 2).default(0),
+  wave: z.string().regex(new RegExp(`^[0-9]{0,${WAVE_BARS}}$`)).default(""),
 });
 
 const no = (status: number, error: string) => Response.json({ ok: false, error }, { status });
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const input = fields.safeParse(Object.fromEntries([...(form ?? [])].filter(([, v]) => typeof v === "string")));
   const file = form?.get("file");
   if (!input.success || !(file instanceof Blob)) return no(400, "That could not be read.");
-  const { kind, target, to, replyTo, seconds } = input.data;
+  const { kind, target, to, replyTo, seconds, wave } = input.data;
   const data = new Uint8Array(await file.arrayBuffer());
   const mime = mediaType(kind, data);
   if (!mime) return no(400, kind === "photo" ? "That photo could not be used. Try another one." : "That recording could not be used. Please record it again.");
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   const place = target === "class" ? await chatPlace(user, to) : null;
   if (target === "class" && !place) return no(403, "You are not part of this class chat.");
 
-  const { id } = await prisma.chatFile.create({ data: { uploaderId: user.id, kind, mime, data, seconds: kind === "voice" ? Math.round(seconds) : null }, select: { id: true } });
+  const { id } = await prisma.chatFile.create({ data: { uploaderId: user.id, kind, mime, data, seconds: kind === "voice" ? Math.round(seconds) : null, wave: (kind === "voice" && wave) || null }, select: { id: true } });
   const label = MEDIA_LABEL[kind];
   let result: { ok: boolean; error?: string; conversationId?: string };
   try {

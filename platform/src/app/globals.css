@@ -1016,7 +1016,7 @@ html.app .sa-panel { max-height: calc(100dvh - 100px); }
 .media-tray { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 15; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 30px -10px rgba(20, 32, 25, .3); }
 .media-row { display: flex; align-items: center; gap: 8px; }
 .media-preview { max-width: 100%; max-height: 40dvh; object-fit: contain; border-radius: 12px; align-self: center; }
-.media-listen { width: 100%; }
+.media-listen { display: flex; justify-content: center; }
 .media-problem { color: var(--red); }
 .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); animation: rec 1s infinite alternate; }
 @keyframes rec { to { opacity: .3; } }
@@ -1025,11 +1025,31 @@ html.app .sa-panel { max-height: calc(100dvh - 100px); }
 .att-full { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .92); }
 .att-full img { max-width: 100%; max-height: 92dvh; object-fit: contain; }
 .att-full button { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; cursor: pointer; }
-.att-voice { display: flex; align-items: center; gap: 10px; width: min(240px, 62vw); padding: 2px 0; }
-.att-voice button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--olive-deep); color: #fff; cursor: pointer; }
-.mine .att-voice button { background: #fff; color: var(--olive-deep); }
-.att-bar { flex: 1; height: 5px; border-radius: 5px; background: rgba(20, 32, 25, .15); overflow: hidden; }
-.mine .att-bar { background: rgba(255, 255, 255, .3); }
-.att-bar span { display: block; height: 100%; background: var(--olive); }
-.mine .att-bar span { background: #f1d78f; }
-.att-time { flex: none; font-size: .76rem; font-variant-numeric: tabular-nums; }
+/* A voice note: play, its sound wave, speed */
+.att-voice { display: flex; align-items: center; gap: 10px; width: min(264px, 66vw); padding: 2px 0; }
+.att-play { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--olive-deep); color: #fff; cursor: pointer; }
+.mine .att-play { background: #fff; color: var(--olive-deep); }
+.att-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.att-wave { position: relative; display: flex; align-items: center; gap: 2px; height: 28px; }
+.att-wave i { flex: 1; min-width: 1px; border-radius: 2px; background: rgba(20, 32, 25, .24); }
+.att-wave i.heard { background: var(--olive-deep); }
+.mine .att-wave i { background: rgba(255, 255, 255, .42); }
+.mine .att-wave i.heard { background: #f1d78f; }
+.att-wave input { position: absolute; inset: -6px 0; width: 100%; height: 40px; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.att-wave:focus-within { outline: 2px solid var(--olive); outline-offset: 3px; border-radius: 4px; }
+.att-time { font-size: .74rem; font-variant-numeric: tabular-nums; }
+.att-speed { flex: none; min-width: 38px; padding: 4px 6px; border: 0; border-radius: 999px; background: rgba(20, 32, 25, .1); color: inherit; font: 800 .72rem/1.3 inherit; cursor: pointer; }
+.mine .att-speed { background: rgba(255, 255, 255, .22); }
+.media-tray .att-play { background: var(--olive-deep); color: #fff; }
+/* Recording takes over the message box */
+.rec-bar { position: absolute; inset: 0; z-index: 12; display: flex; align-items: center; gap: 8px; padding: 0 6px; background: #fff; color: var(--ink); border-radius: 28px; }
+.rec-tool { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--olive-deep); cursor: pointer; }
+.rec-tool:first-child { color: var(--red); }
+.rec-time { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rec-wave { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 2px; height: 30px; overflow: hidden; }
+.rec-wave i { flex: none; width: 3px; border-radius: 2px; background: var(--olive); }
+/* With nothing typed, the button at the end records; once you type, it sends */
+.mic-btn { order: 9; }
+.composer:has(textarea:placeholder-shown) .mic-btn, .room-row:has(textarea:placeholder-shown) .mic-btn { width: 46px; background: var(--olive-deep); color: #fff; }
+.composer:has(.mic-btn):has(textarea:placeholder-shown) > .send, .room-row:has(.mic-btn):has(textarea:placeholder-shown) > .send { display: none; }
+.composer:not(:has(textarea:placeholder-shown)) .mic-btn, .room-row:not(:has(textarea:placeholder-shown)) .mic-btn { display: none; }

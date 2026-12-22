@@ -40,13 +40,15 @@ async function pickPhoto(page) {
 
 async function recordVoice(page) {
   await page.click('button[aria-label="Record a voice note"]');
-  await page.locator('.media-row:has-text("Recording")').waitFor();
-  await page.waitForTimeout(1600);
-  await page.click('.media-tray button:has-text("Done")');
-  await page.locator(".media-listen").waitFor();
+  await page.locator(".rec-bar").waitFor();
+  await page.waitForTimeout(2200);
+  await page.locator(".rec-wave i").nth(5).waitFor();
+  await shot(page, "recording");
+  await page.click('button[aria-label="Stop and listen first"]');
+  await page.locator(".media-listen .att-voice").waitFor();
 }
 
-const fileOf = (kind) => testDb("SELECT id, mime, octet_length(data) AS size, seconds FROM chat_file WHERE kind = $1 ORDER BY \"createdAt\" DESC LIMIT 1", [kind]).then(([r]) => r);
+const fileOf = (kind) => testDb("SELECT id, mime, octet_length(data) AS size, seconds, wave FROM chat_file WHERE kind = $1 ORDER BY \"createdAt\" DESC LIMIT 1", [kind]).then(([r]) => r);
 
 test("set-up: a class with two students", async () => { classId = await setUpClass(ctx); });
 
@@ -73,9 +75,34 @@ test("a photo and a voice note in a private chat", async () => {
   const voice = await fileOf("voice");
   assert.match(voice.mime, /^audio\//);
   assert.ok(voice.seconds >= 1);
-  await ama.click(".att-voice button");
-  await ama.locator('.att-voice button[aria-label="Pause"]').waitFor();
+  assert.match(voice.wave, /^[0-9]{36}$/);
+  await ama.click(".bubble .att-play");
+  await ama.locator('.bubble .att-play[aria-label="Pause"]').waitFor();
+  await ama.click(".bubble .att-speed");
+  assert.equal(await ama.locator(".bubble .att-speed").innerText(), "1.5×");
+  await ama.click(".bubble .att-play");
+  // Sliding along the wave moves to that moment.
+  await ama.locator(".bubble .att-wave input").fill("1");
+  await ama.waitForFunction(() => Math.abs(document.querySelector(".bubble audio").currentTime - 1) < 0.3);
   await shot(ama, "media-private");
+
+  // With nothing typed the end button records; typing turns it into send.
+  assert.equal(await ama.locator(".composer .send").isVisible(), false);
+  await ama.fill("#reply", "x");
+  assert.equal(await ama.locator(".composer .send").isVisible(), true);
+  assert.equal(await ama.locator(".mic-btn").isVisible(), false);
+  await ama.fill("#reply", "");
+  // A recording can be thrown away, or sent with one tap.
+  const count = () => testDb("SELECT count(*)::int AS n FROM chat_file WHERE kind = 'voice'").then(([r]) => r.n);
+  await ama.click(".mic-btn");
+  await ama.click('button[aria-label="Delete the recording"]');
+  await ama.locator(".rec-bar").waitFor({ state: "hidden" });
+  assert.equal(await count(), 1);
+  await ama.click(".mic-btn");
+  await ama.waitForTimeout(1500);
+  await ama.click('button[aria-label="Send the voice note"]');
+  await ama.locator(".bubble .att-voice").nth(1).waitFor();
+  assert.equal(await count(), 2);
 
   await ama.click(".att-photo");
   await ama.locator(".att-full img").waitFor();

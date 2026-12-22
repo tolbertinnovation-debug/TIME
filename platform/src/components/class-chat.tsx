@@ -56,7 +56,6 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
-  const room = useRef<HTMLDivElement>(null);
 
   const list = useMemo(() => [...items.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [items]);
   const pinned = list.find((m) => m.pinned) ?? null;
@@ -93,9 +92,6 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
 
   useEffect(() => {
     toBottom(false);
-    // Open with the latest messages and the message box in view, as chat apps do.
-    const box = room.current?.getBoundingClientRect();
-    if (box && box.bottom > window.innerHeight) room.current?.scrollIntoView({ block: "end" });
   }, [toBottom]);
   useEffect(() => { if (atBottom.current) toBottom(); }, [list.length, toBottom]);
   useEffect(() => {
@@ -128,7 +124,7 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
   let lastDay = "";
 
   return (
-    <div className="room" ref={room}>
+    <div className="room">
       {pinned && (
         <div className="room-pin" role="note">
           <Icon name="pin" size={18} />
@@ -163,7 +159,7 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
           return (
             <Fragment key={m.id}>
               {divider}
-              <article id={`chat-${m.id}`} className={`room-msg${mine ? " mine" : ""}${m.badge ? " staff" : ""}${m.pinned ? " pinned" : ""}${m.announcement && !m.hidden ? " announce" : ""}`}>
+              <article id={`chat-${m.id}`} tabIndex={-1} className={`room-msg${mine ? " mine" : ""}${m.badge ? " staff" : ""}${m.pinned ? " pinned" : ""}${m.announcement && !m.hidden ? " announce" : ""}`}>
                 {!mine && (m.authorId
                   ? <Link className="room-face" href={`/people/${m.authorId}`} tabIndex={-1} aria-hidden="true"><Avatar name={m.author} photo={m.photo} size={34} /></Link>
                   : <span className="room-face" aria-hidden="true"><Avatar name={m.author} size={34} /></span>)}
@@ -207,10 +203,10 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
           )}
           <div className="room-row">
             <label className="skip" htmlFor="chat-input">{asAnnouncement ? "Your announcement" : `Message ${text.audience}`}</label>
-            <textarea id="chat-input" ref={input} rows={1} maxLength={CHAT_MAX} value={draft} placeholder={asAnnouncement ? "Write the announcement" : locked && !staff ? "Only staff can write just now" : `Message ${text.audience}`}
+            <textarea id="chat-input" ref={input} rows={1} maxLength={CHAT_MAX} value={draft} placeholder={asAnnouncement ? "Write the announcement" : locked && !staff ? "Only staff can write just now" : "Message…"}
               onChange={(e) => { setDraft(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`; }}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-            <button className="btn" type="submit" disabled={sending || !draft.trim()}><Icon name="send" size={18} /><span className="room-send">{asAnnouncement ? "Announce" : "Send"}</span></button>
+            <button className="send" type="submit" title={asAnnouncement ? "Announce" : "Send"} disabled={sending || !draft.trim()}><Icon name="send" size={20} /><span className="skip">{asAnnouncement ? "Announce" : "Send"}</span></button>
           </div>
           {announce && (
             <label className="check room-announce-pick">
@@ -218,7 +214,6 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
               <span><strong>Post as an announcement.</strong> It is pinned at the top and everyone gets a notification.</span>
             </label>
           )}
-          <p className="room-hint small muted">Enter sends · Shift + Enter for a new line. Everyone in {text.audience} can read this chat.</p>
         </form>
       ) : (
         <p className="notice info room-closed" role="status">{text.moderator[0].toUpperCase() + text.moderator.slice(1)} paused the chat. Only staff can write just now.</p>

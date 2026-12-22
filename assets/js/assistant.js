@@ -369,7 +369,7 @@
 
     var head = el("div", "chat-head");
     var logo = el("img");
-    logo.src = "assets/img/time-logo-128.png"; logo.alt = ""; logo.width = 36; logo.height = 36;
+    logo.src = "assets/img/grandpa-ai.webp"; logo.alt = ""; logo.width = 44; logo.height = 44;
     var titles = el("div");
     var title = el("h2", "", "TIME Assistant"); title.id = "chat-title";
     titles.appendChild(title);

@@ -59,7 +59,7 @@ test("in the app, a student gets a tab bar and a More sheet", async () => {
 
   await sheet.locator('a:has-text("Fees")').click();
   await page.waitForURL("**/fees");
-  assert.equal(await sheet.isVisible(), false, "the sheet closes after choosing");
+  await sheet.waitFor({ state: "hidden" }); // the sheet closes after choosing
   assert.equal(await tabs.locator('button[aria-current="page"]').count(), 1, "More is marked while on a page from it");
 
   await tabs.locator('a:has-text("Messages")').click();

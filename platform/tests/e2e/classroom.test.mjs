@@ -1,7 +1,7 @@
 // Class chat: one live room per class for its students and staff.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { as, DESK, PEOPLE, setUpClass, URL_BASE, useApp } from "./helpers.mjs";
+import { as, DESK, PEOPLE, setUpClass, testDb, URL_BASE, useApp } from "./helpers.mjs";
 
 const ctx = useApp();
 const LIVE = { timeout: 15_000 };
@@ -135,4 +135,22 @@ test("everyone in the class receives a chat message, even with the room closed",
   await leo.locator('article:has-text("New messages in the QuickBooks class chat")').first().waitFor();
   await leo.context().close();
   await ben.context().close();
+});
+
+test("on a phone in the app, a class chat and the Community fill the screen", async () => {
+  const [{ id: classId }] = await testDb(`SELECT "classId" AS id FROM enrolment WHERE status = 'ACTIVE' LIMIT 1`);
+  const ama = await as(ctx, PEOPLE.ama);
+  await ama.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mobile TIMELearningApp/1.0.3" }));
+  for (const [path, name] of [[`/classroom/${classId}`, "class"], ["/community", "community"]]) {
+    await ama.goto(`${URL_BASE}${path}`);
+    assert.equal(await ama.locator(".app-tabs").isVisible(), false);
+    const box = await ama.locator("#chat-input").boundingBox();
+    assert.ok(box.y + box.height <= 844 && box.y > 700, `the message box sits at the bottom (${box.y})`);
+    if (process.env.SHOT_DIR) await ama.screenshot({ path: `${process.env.SHOT_DIR}/room-${name}.png` });
+    await ama.click('.room-info summary');
+    assert.equal(await ama.locator(".room-panel").isVisible(), true);
+    if (process.env.SHOT_DIR) await ama.screenshot({ path: `${process.env.SHOT_DIR}/room-${name}-info.png` });
+  }
+  assert.deepEqual(ama.problems, []);
+  await ama.context().close();
 });

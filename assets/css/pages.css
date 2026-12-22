@@ -938,3 +938,20 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-shot { margin: 0; justify-self: center; max-width: 300px; }
 .app-shot img { width: 100%; height: auto; border-radius: 28px; border: 8px solid #17251d; box-shadow: 0 24px 50px -20px rgba(16,32,22,.55); }
 @media (max-width: 800px) { .app-grid { grid-template-columns: 1fr; } .app-shot { max-width: 240px; } }
+
+/* The assistant's face: Grandpa AI */
+.chat-launcher { padding-left: 4px; }
+.chat-launcher svg { display: none; }
+.chat-launcher::before { content: ""; width: 48px; height: 48px; flex: none; background: url("../img/grandpa-ai.webp") center / contain no-repeat; }
+@media (max-width: 760px) {
+  .chat-launcher { width: 58px; height: 58px; padding: 0; }
+  .chat-launcher::before { width: 56px; height: 56px; }
+}
+/* The window, as a chatbot */
+.chat-head img { width: 52px; height: 52px; background: none; border-radius: 0; }
+.chat-head p::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #4ade80; }
+.chat-log { background-color: #e9eedd; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20viewBox%3D%270%200%20240%20240%27%20fill%3D%27none%27%20stroke%3D%27%23435e25%27%20stroke-opacity%3D%27.11%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%2022h30a7%207%200%200%201%207%207v13a7%207%200%200%201-7%207H32l-10%209v-9h-4a7%207%200%200%201-7-7V29a7%207%200%200%201%207-7z%27/%3E%3Cpath%20d%3D%27M96%2034c8-5%2016-5%2022%200%206-5%2014-5%2022%200v28c-8-5-16-5-22%200-6-5-14-5-22%200zM118%2034v28%27/%3E%3Cpath%20d%3D%27M178%2034l26-11%2026%2011-26%2011zM188%2040v13c9%207%2023%207%2032%200V40M230%2034v18%27/%3E%3Cpath%20d%3D%27M24%20112l28-28%2010%2010-28%2028-13%203zM46%2090l10%2010%27/%3E%3Cpath%20d%3D%27M118%2092l6%2012%2013%202-9%209%202%2013-12-6-12%206%202-13-9-9%2013-2z%27/%3E%3Cpath%20d%3D%27M196%2088a17%2017%200%200%201%209%2031v7h-18v-7a17%2017%200%200%201%209-31zM189%20133h14%27/%3E%3Cpath%20d%3D%27M30%20168a22%2015%200%201%200%208%2029l12%206-3-11a15%2015%200%200%200-17-24z%27/%3E%3Cpath%20d%3D%27M98%20170h44v32H98zM98%20172l22%2018%2022-18%27/%3E%3Cpath%20d%3D%27M180%20196l14%2014%2028-30%27/%3E%3Ccircle%20cx%3D%2778%27%20cy%3D%27140%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%2764%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27162%27%20cy%3D%27148%27%20r%3D%274%27/%3E%3Ccircle%20cx%3D%2772%27%20cy%3D%27220%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27226%27%20cy%3D%27160%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2714%27%20r%3D%273%27/%3E%3C/svg%3E"); background-size: 240px 240px; }
+.chat-log .chat-msg.bot, .chat-log .chat-msg.chat-thinking { position: relative; margin-left: 38px; max-width: calc(100% - 46px); border-color: transparent; box-shadow: 0 1px 2px rgba(20,32,25,.1); }
+.chat-log .chat-msg.bot::before, .chat-log .chat-msg.chat-thinking::before { content: ""; position: absolute; left: -38px; bottom: 0; width: 30px; height: 30px; border-radius: 50%; background: #5d7f2e url("../img/grandpa-face.webp") center / cover; box-shadow: 0 0 0 2px var(--white); }
+.chat-form input { border-radius: 999px; padding: 0 16px; }
+.chat-send { border-radius: 999px; background: var(--olive-deep); }

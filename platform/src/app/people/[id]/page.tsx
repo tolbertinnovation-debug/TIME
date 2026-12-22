@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { blockAction, reportAction, unblockAction } from "@/app/profile-actions";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
+import { Online } from "@/components/online";
+import { presenceFor } from "@/lib/presence";
+import { AWAY } from "@/lib/presence-rules";
 import { Notices } from "@/components/notice";
 import { writableAmong } from "@/lib/messages";
 import { personLine, profile } from "@/lib/people";
@@ -21,16 +24,18 @@ export default async function Person({ params, searchParams }: { params: Promise
   if (!p) notFound();
   const me = p.id === user.id;
   const canWrite = !me && (await writableAmong(user, [p.id])).has(p.id);
+  const here = canWrite ? (await presenceFor([p.id])).get(p.id) ?? AWAY : AWAY;
   const reportId = typeof query.report === "string" ? query.report.slice(0, 40) : "";
   const canBlock = !me && user.role === "STUDENT" && canBeBlocked(p.role);
   return (
     <div className="stack lg" style={{ maxWidth: 760 }}>
       <p className="small"><Link href="/people">People</Link></p>
       <section className="card profile-card">
-        <Avatar name={p.name} photo={p.photo} size={112} className="photo-big" />
+        <Online online={here.online} seen={here.seen}><Avatar name={p.name} photo={p.photo} size={112} className="photo-big" /></Online>
         <div className="stack sm profile-text">
           <h1>{p.name}{me && <span className="muted small"> (you)</span>}</h1>
           <p className="muted">{personLine(p)}</p>
+          {here.seen && <p className={`small presence-text ${here.online ? "now" : "muted"}`}>{here.seen}</p>}
           <p className="person-tags">
             {p.classmate && !me && <span className="pill ok">Classmate</span>}
             {p.county && <span className="pill plain">{p.county} County</span>}

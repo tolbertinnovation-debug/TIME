@@ -879,7 +879,7 @@ a, button { touch-action: manipulation; }
 .segmented button[aria-pressed="true"] { background: #fff; color: var(--olive-deep); box-shadow: var(--shadow-1); }
 .faces { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
 .faces a { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; color: var(--ink); font-size: .8rem; font-weight: 600; text-decoration: none; }
-.faces span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faces .face-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .faces .face { width: 58px; height: 58px; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--olive); }
 .pills { display: flex; gap: 8px; }
 .pills button { min-height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 .86rem var(--font-body), sans-serif; color: var(--muted); cursor: pointer; }
@@ -926,3 +926,12 @@ html.app .chat-screen .thread { padding: 10px 10px; }
 html.app .chat-screen .composer { margin: 0 8px calc(8px + env(safe-area-inset-bottom)); }
 html.app .chat-screen > .notice, html.app body:has(.chat-screen) .offline-bar { margin: 8px; }
 html.app body:has(.messages-page) .sa { display: none; }
+
+/* Who is active */
+.presence { position: relative; display: inline-flex; flex: none; }
+.presence-dot { position: absolute; right: 1px; bottom: 1px; width: 14px; height: 14px; border-radius: 50%; background: #2fb457; border: 2.5px solid #fff; }
+.presence-text.now { color: #1c7a38; font-weight: 700; }
+.online-count { padding: 1px 8px; border-radius: 999px; background: #e3f5e8; color: #1c7a38; font-size: .72rem; }
+html.offline .presence-dot, html.offline .presence-text, html.offline .online-count { display: none; }
+.presence-ago { position: absolute; right: -4px; bottom: 0; padding: 0 5px; border-radius: 999px; background: #e3f5e8; color: #1c7a38; border: 2px solid #fff; font: 700 .64rem/15px var(--font-body), sans-serif; }
+html.offline .presence-ago { display: none; }

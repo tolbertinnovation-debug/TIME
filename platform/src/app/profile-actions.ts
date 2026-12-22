@@ -53,6 +53,15 @@ export async function saveProfileAction(form: FormData) {
   back(SETTINGS, "ok", "Your profile has been saved.");
 }
 
+// Whether others see the green dot and "Active 5 min ago".
+export async function saveActiveStatusAction(form: FormData) {
+  const user = await requireUser();
+  const show = form.get("show") === "yes";
+  await prisma.user.update({ where: { id: user.id }, data: { showActive: show } });
+  revalidatePath("/", "layout");
+  back(SETTINGS, "ok", show ? "People can see when you are active." : "Your active status is hidden.");
+}
+
 // Blocking is between students. The blocked student is not told; they simply cannot write any more.
 export async function blockAction(form: FormData) {
   const user = await requireUser();

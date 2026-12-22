@@ -51,6 +51,9 @@ model User {
   bio           String?
   // When the person last changed their profile photo; empty when they have none. The photo is in user_photo.
   photoAt       DateTime?
+  // When the person was last using the platform, and whether others may see it.
+  lastSeenAt    DateTime?
+  showActive    Boolean    @default(true)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 

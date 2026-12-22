@@ -7,6 +7,7 @@ import { classLabel } from "@/lib/academics";
 import { prisma } from "@/lib/db";
 import { isBlockedBetween } from "@/lib/people";
 import { photoUrl } from "@/lib/people-rules";
+import { presence } from "@/lib/presence-rules";
 import {
   directKey,
   isOffice,
@@ -22,7 +23,7 @@ import {
 import { ROLE_LABEL, type Role } from "@/lib/permissions";
 import type { CurrentUser } from "@/lib/session";
 
-export type Contact = { id: string; name: string; detail: string; photo: string | null };
+export type Contact = { id: string; name: string; detail: string; photo: string | null; online: boolean; seen: string };
 export type Group = { key: string; label: string; count: number };
 
 // The classes whose students this person may write to as a group.
@@ -67,11 +68,11 @@ export async function contactsFor(user: CurrentUser): Promise<Contact[]> {
   const people = await prisma.user.findMany({
     where: contactFilter(user, await teachingClassIds(user)),
     orderBy: { name: "asc" },
-    select: { id: true, name: true, role: true, studentNumber: true, photoAt: true },
+    select: { id: true, name: true, role: true, studentNumber: true, photoAt: true, lastSeenAt: true, showActive: true },
   });
   // Student numbers are for staff; students see only each other's role.
   const numbers = isStaff(user.role);
-  return people.map((p) => ({ id: p.id, name: p.name, photo: photoUrl(p.id, p.photoAt), detail: `${ROLE_LABEL[p.role as Role]}${numbers && p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
+  return people.map((p) => ({ id: p.id, name: p.name, photo: photoUrl(p.id, p.photoAt), ...presence(p.lastSeenAt, p.showActive), detail: `${ROLE_LABEL[p.role as Role]}${numbers && p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
 }
 
 export async function groupsFor(user: CurrentUser): Promise<Group[]> {

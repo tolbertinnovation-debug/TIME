@@ -61,6 +61,19 @@ export function OfflineSupport({ userId }: { userId: string | null }) {
     if (userId && online) navigator.serviceWorker?.controller?.postMessage({ type: "keep", path });
   }, [userId, path, online]);
 
+  // While there is no connection, nobody can be shown as active.
+  useEffect(() => { document.documentElement.classList.toggle("offline", !online); }, [online]);
+
+  // Tells the platform, once a minute while the screen is in view, that this person is here.
+  useEffect(() => {
+    if (!userId || !online) return;
+    const here = () => { if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST" }).catch(() => {}); };
+    here();
+    const timer = setInterval(here, 60_000);
+    document.addEventListener("visibilitychange", here);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", here); };
+  }, [userId, online]);
+
   useEffect(() => {
     if (!online) { setWasOffline(true); return; }
     if (!userId) return;

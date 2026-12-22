@@ -140,6 +140,7 @@ export async function eraseAccountAction(form: FormData) {
     prisma.session.deleteMany({ where: { userId: target.id } }),
     prisma.account.deleteMany({ where: { userId: target.id } }),
     prisma.userPhoto.deleteMany({ where: { userId: target.id } }),
+    prisma.chatFile.deleteMany({ where: { uploaderId: target.id } }),
     prisma.notification.deleteMany({ where: { userId: target.id } }),
     prisma.courseInterest.deleteMany({ where: { userId: target.id } }),
     prisma.supportMessage.create({ data: { ticketId, authorId: user.id, body: "This account has been deleted. Personal details and sign-in were removed; academic and fee records are kept as explained." } }),

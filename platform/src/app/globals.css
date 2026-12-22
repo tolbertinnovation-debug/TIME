@@ -1006,3 +1006,30 @@ html.app .chat-screen .composer { margin-top: 8px; }
 /* On a phone the open assistant has its own close button in its header, and must fit the screen. */
 @media (max-width: 640px) { .sa-launch[aria-expanded="true"] { display: none; } }
 html.app .sa-panel { max-height: calc(100dvh - 100px); }
+
+/* Photos and voice notes */
+.composer, .room-row { position: relative; }
+.media-btn { flex: none; display: grid; place-items: center; width: 40px; height: 46px; border: 0; background: none; color: var(--olive-deep); cursor: pointer; border-radius: 50%; }
+.media-btn:disabled { opacity: .4; }
+.chat-screen .composer, .chat-screen .room-row { gap: 2px; }
+.chat-screen .composer textarea, .chat-screen .room-row textarea { min-width: 0; padding-inline: 8px; }
+.media-tray { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 15; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 30px -10px rgba(20, 32, 25, .3); }
+.media-row { display: flex; align-items: center; gap: 8px; }
+.media-preview { max-width: 100%; max-height: 40dvh; object-fit: contain; border-radius: 12px; align-self: center; }
+.media-listen { width: 100%; }
+.media-problem { color: var(--red); }
+.rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); animation: rec 1s infinite alternate; }
+@keyframes rec { to { opacity: .3; } }
+.att-photo { display: block; padding: 0; border: 0; background: rgba(20, 32, 25, .08); border-radius: 12px; overflow: hidden; cursor: pointer; }
+.att-photo img { display: block; width: min(230px, 60vw); height: min(230px, 60vw); object-fit: cover; }
+.att-full { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .92); }
+.att-full img { max-width: 100%; max-height: 92dvh; object-fit: contain; }
+.att-full button { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; cursor: pointer; }
+.att-voice { display: flex; align-items: center; gap: 10px; width: min(240px, 62vw); padding: 2px 0; }
+.att-voice button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--olive-deep); color: #fff; cursor: pointer; }
+.mine .att-voice button { background: #fff; color: var(--olive-deep); }
+.att-bar { flex: 1; height: 5px; border-radius: 5px; background: rgba(20, 32, 25, .15); overflow: hidden; }
+.mine .att-bar { background: rgba(255, 255, 255, .3); }
+.att-bar span { display: block; height: 100%; background: var(--olive); }
+.mine .att-bar span { background: #f1d78f; }
+.att-time { flex: none; font-size: .76rem; font-variant-numeric: tabular-nums; }

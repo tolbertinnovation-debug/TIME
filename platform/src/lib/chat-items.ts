@@ -1,4 +1,5 @@
 // What a chat room (a class chat or the TIME Community) sends to the browser for each message.
+import type { ChatFileRef, MediaKind } from "@/lib/chat-media";
 import { photoUrl } from "@/lib/people-rules";
 
 export type ChatItem = {
@@ -9,6 +10,7 @@ export type ChatItem = {
   // "Lecturer", "Registrar" and so on; empty for a student.
   badge: string;
   body: string;
+  file: ChatFileRef | null;
   hidden: boolean;
   pinned: boolean;
   announcement: boolean;
@@ -18,6 +20,7 @@ export type ChatItem = {
 
 export const chatInclude = {
   author: { select: { id: true, name: true, role: true, photoAt: true } },
+  file: { select: { id: true, kind: true, seconds: true } },
   replyTo: { select: { id: true, body: true, hiddenAt: true, author: { select: { name: true } } } },
 } as const;
 
@@ -28,6 +31,7 @@ type Row = {
   pinnedAt: Date | null;
   hiddenAt: Date | null;
   createdAt: Date;
+  file?: { id: string; kind: string; seconds: number | null } | null;
   announcement?: boolean;
   author: { id: string; name: string; role: string; photoAt: Date | null } | null;
   replyTo: { id: string; body: string; hiddenAt: Date | null; author: { name: string } | null } | null;
@@ -42,6 +46,7 @@ export function toChatItem(m: Row, badge: (author: NonNullable<Row["author"]>) =
     photo: m.author ? photoUrl(m.author.id, m.author.photoAt) : null,
     badge: m.author ? badge(m.author) : "",
     body: m.hiddenAt ? "" : m.body,
+    file: m.file && !m.hiddenAt ? { id: m.file.id, kind: m.file.kind as MediaKind, seconds: m.file.seconds } : null,
     hidden: Boolean(m.hiddenAt),
     pinned: Boolean(m.pinnedAt) && !m.hiddenAt,
     announcement: Boolean(m.announcement),

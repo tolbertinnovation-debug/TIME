@@ -81,6 +81,7 @@ model User {
   classChat        ClassChatMessage[]
   classChatReads   ClassChatRead[]
   photo            UserPhoto?
+  chatFiles        ChatFile[]
   blocking         UserBlock[]           @relation("blocker")
   blockedBy        UserBlock[]           @relation("blocked")
   reportsMade      PersonReport[]        @relation("reporter")
@@ -921,9 +922,12 @@ model ConversationMessage {
   author         User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
   body           String
   createdAt      DateTime     @default(now())
+  fileId String?
+  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, createdAt])
   @@map("conversation_message")
+  @@index([fileId])
 }
 
 // ---- Class chat: one chat room per class, for its students and staff ----
@@ -946,10 +950,13 @@ model ClassChatMessage {
   createdAt DateTime           @default(now())
   // Changes when a message is pinned or removed, so open rooms pick up the change.
   updatedAt DateTime           @updatedAt
+  fileId String?
+  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([classId, createdAt])
   @@index([classId, updatedAt])
   @@map("class_chat_message")
+  @@index([fileId])
 }
 
 model ClassChatRead {
@@ -1022,11 +1029,14 @@ model CommunityMessage {
   hiddenAt     DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
+  fileId String?
+  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([updatedAt])
   @@index([authorId, createdAt])
   @@map("community_message")
+  @@index([fileId])
 }
 
 model CommunityRead {
@@ -1049,4 +1059,22 @@ model CourseInterest {
   @@id([userId, courseId])
   @@index([courseId])
   @@map("course_interest")
+}
+
+// A photo or voice note sent in a chat.
+model ChatFile {
+  id                   String                @id @default(cuid())
+  uploaderId           String?
+  uploader             User?                 @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+  kind                 String
+  mime                 String
+  data                 Bytes
+  seconds              Int?
+  createdAt            DateTime              @default(now())
+  conversationMessages ConversationMessage[]
+  classMessages        ClassChatMessage[]
+  communityMessages    CommunityMessage[]
+
+  @@index([uploaderId, createdAt])
+  @@map("chat_file")
 }

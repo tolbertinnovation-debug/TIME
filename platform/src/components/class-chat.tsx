@@ -2,7 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Attachment } from "@/components/attachment";
 import { Avatar } from "@/components/avatar";
+import { MediaButtons } from "@/components/media-compose";
 import { Icon } from "@/components/icons";
 import type { ChatItem, ChatResult } from "@/lib/chat-items";
 import { CHAT_MAX, CHAT_TIME, dayKey, dayLabel, splitLinks } from "@/lib/chat-text";
@@ -169,7 +171,7 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
                   {m.hidden ? <p className="room-removed">This message was removed.</p> : (
                     <>
                       {m.replyTo && <button type="button" className="room-quote" onClick={() => jump(m.replyTo!.id)}><strong>{m.replyTo.author}</strong><span>{m.replyTo.body}</span></button>}
-                      <p className="room-text"><Text body={m.body} /></p>
+                      {m.file ? <Attachment file={m.file} /> : <p className="room-text"><Text body={m.body} /></p>}
                     </>
                   )}
                   <p className="room-meta">
@@ -202,6 +204,12 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
             </div>
           )}
           <div className="room-row">
+            {!asAnnouncement && (
+              <MediaButtons
+                where={{ target: feed === "/api/community" ? "community" : "class", to: feed.split("/").pop(), replyTo: replyTo?.id }}
+                onSent={() => { atBottom.current = true; setReplyTo(null); void poll(); }}
+              />
+            )}
             <label className="skip" htmlFor="chat-input">{asAnnouncement ? "Your announcement" : `Message ${text.audience}`}</label>
             <textarea id="chat-input" ref={input} rows={1} maxLength={CHAT_MAX} value={draft} placeholder={asAnnouncement ? "Write the announcement" : locked && !staff ? "Only staff can write just now" : "Message…"}
               onChange={(e) => { setDraft(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`; }}

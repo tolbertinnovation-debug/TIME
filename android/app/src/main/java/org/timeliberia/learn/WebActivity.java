@@ -1,10 +1,12 @@
 package org.timeliberia.learn;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +15,7 @@ import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceError;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -33,10 +36,12 @@ import android.widget.ProgressBar;
 public class WebActivity extends Activity {
   static final String HOST = "learn.timeliberia.org";
   private static final int PICK_FILE = 1;
+  private static final int ASK_MICROPHONE = 2;
 
   private WebView web;
   private ProgressBar loading;
   private ValueCallback<Uri[]> filePicked;
+  private PermissionRequest microphone;
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override
@@ -86,6 +91,12 @@ public class WebActivity extends Activity {
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override
+      public void onPermissionRequest(PermissionRequest request) {
+        allowMicrophone(request);
+      }
+
+
+      @Override
       public void onProgressChanged(WebView view, int progress) {
         loading.setProgress(progress);
         loading.setVisibility(progress < 100 ? View.VISIBLE : View.INVISIBLE);
@@ -112,6 +123,35 @@ public class WebActivity extends Activity {
     } else {
       web.loadUrl(startUrl(getIntent()));
     }
+  }
+
+  /**
+   * The platform may use the microphone for voice notes, and nothing else. The first time, Android
+   * asks the person.
+   */
+  void allowMicrophone(PermissionRequest request) {
+    Uri from = request.getOrigin();
+    boolean ours = HOST.equals(from.getHost()) && "https".equals(from.getScheme());
+    boolean audioOnly = request.getResources().length == 1
+        && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0]);
+    if (!ours || !audioOnly) {
+      request.deny();
+    } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+      request.grant(request.getResources());
+    } else {
+      if (microphone != null) microphone.deny();
+      microphone = request;
+      requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, ASK_MICROPHONE);
+    }
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(requestCode, permissions, results);
+    if (requestCode != ASK_MICROPHONE || microphone == null) return;
+    if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) microphone.grant(microphone.getResources());
+    else microphone.deny();
+    microphone = null;
   }
 
   /** Shown instead of the browser's error page when the platform cannot be reached. */

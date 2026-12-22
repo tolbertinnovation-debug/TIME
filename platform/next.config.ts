@@ -21,8 +21,6 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Going back to a page seen a few seconds ago is instant. Sending a form still brings it up to date.
-  experimental: { staleTimes: { dynamic: 20 } },
   async headers() {
     return [
       {

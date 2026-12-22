@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { replyAction } from "@/app/message-actions";
 import { Avatar } from "@/components/avatar";
+import { Attachment } from "@/components/attachment";
 import { Icon } from "@/components/icons";
+import { MediaButtons } from "@/components/media-compose";
+import type { ChatFileRef } from "@/lib/chat-media";
 import { clock, dayLabel } from "@/lib/chat-format";
 import { discard, flush, newId, OUTBOX_EVENT, queue, retry, SENT_EVENT, TRIED_EVENT, waiting, type Waiting } from "@/lib/outbox";
 
-export type ChatMessage = { id: string; mine: boolean; authorId: string | null; author: string; photo: string | null; body: string; day: string; time: string };
+export type ChatMessage = { id: string; mine: boolean; authorId: string | null; author: string; photo: string | null; body: string; file: ChatFileRef | null; day: string; time: string };
 
 // An open chat: the messages, like a phone's messaging app, and the box to write in. A message
 // shows the moment it is sent; with no connection it waits and goes when the connection is back.
@@ -91,7 +94,7 @@ export function Chat({ userId, conversationId, toUserId, group, blocked, message
                 {!m.mine && <span className="msg-face">{lastOfRun && <Avatar name={m.author} photo={m.photo} size={28} />}</span>}
                 <article id={i === messages.length - 1 ? "latest" : undefined} className={`bubble ${m.mine ? "mine" : ""}`}>
                   {!m.mine && group && firstOfRun && <p className="bubble-who">{m.author}</p>}
-                  <p className="bubble-text">{m.body}</p>
+                  {m.file ? <Attachment file={m.file} /> : <p className="bubble-text">{m.body}</p>}
                   <p className="bubble-time">{m.time}</p>
                 </article>
               </div>
@@ -125,6 +128,11 @@ export function Chat({ userId, conversationId, toUserId, group, blocked, message
         <form className="composer" action={replyAction} onSubmit={send}>
           <input type="hidden" name="conversationId" value={conversationId ?? ""} />
           <input type="hidden" name="toUserId" value={toUserId ?? ""} />
+          <MediaButtons
+            where={conversationId ? { target: "conversation", to: conversationId } : { target: "person", to: toUserId }}
+            // The first message to someone makes the conversation: move to it.
+            onSent={(r) => (conversationId ? router.refresh() : router.replace(`/messages/${r.conversationId}#latest`))}
+          />
           <label className="skip" htmlFor="reply">Your message</label>
           <textarea id="reply" ref={field} name="body" required maxLength={max} rows={1} placeholder="Message…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} />
           <button className="send" type="submit" title="Send"><Icon name="send" size={20} /><span className="skip">Send</span></button>

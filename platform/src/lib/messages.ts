@@ -139,10 +139,10 @@ export async function groupConversation(title: string, memberIds: string[]): Pro
 }
 
 // Adds a message and counts it as unread for everyone else in the conversation.
-export async function postMessage(conversationId: string, authorId: string, body: string, id?: string) {
+export async function postMessage(conversationId: string, authorId: string, body: string, id?: string, fileId?: string) {
   const now = new Date();
   await prisma.$transaction([
-    prisma.conversationMessage.create({ data: { id, conversationId, authorId, body, createdAt: now } }),
+    prisma.conversationMessage.create({ data: { id, conversationId, authorId, body, fileId, createdAt: now } }),
     prisma.conversation.update({ where: { id: conversationId }, data: { lastAt: now } }),
     prisma.conversationMember.updateMany({ where: { conversationId, userId: { not: authorId } }, data: { unread: { increment: 1 } } }),
     prisma.conversationMember.updateMany({ where: { conversationId, userId: authorId }, data: { unread: 0 } }),
@@ -155,7 +155,7 @@ const refused = (status: number, error: string): Sent => ({ ok: false, status, e
 // One message in a private or group conversation: either one the sender is already in, or to one
 // person they may write to. With a clientId (the phone's own id for the message), sending the
 // same message again after a lost connection does not post it twice.
-export async function sendChat(user: CurrentUser, to: { conversationId?: string; toUserId?: string }, text: string, clientId?: string): Promise<Sent> {
+export async function sendChat(user: CurrentUser, to: { conversationId?: string; toUserId?: string }, text: string, clientId?: string, fileId?: string): Promise<Sent> {
   const body = text.trim();
   if (!body) return refused(400, "Write your message.");
   if (body.length > MESSAGE_MAX) return refused(400, `Keep your message under ${MESSAGE_MAX.toLocaleString("en")} characters.`);
@@ -183,7 +183,7 @@ export async function sendChat(user: CurrentUser, to: { conversationId?: string;
   }
   conversationId ??= await directConversation(user.id, other!);
   try {
-    await postMessage(conversationId, user.id, body, id);
+    await postMessage(conversationId, user.id, body, id, fileId);
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
   }

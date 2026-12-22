@@ -22,6 +22,7 @@ the platform uses nothing that only Chrome offers, so from 1.0.3 the app uses it
 | Target | API 36 |
 | Other sites | open in the phone's browser |
 | No internet | a "You're offline" page with *Try again* |
+| Voice notes | the platform may use the microphone; Android asks the person the first time |
 | Downloads | saved to the phone's Downloads folder (Android 10 and later) |
 
 ## How the app proves it belongs to the platform

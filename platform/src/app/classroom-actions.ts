@@ -2,8 +2,8 @@
 
 import { audit } from "@/lib/audit";
 import type { ChatResult } from "@/lib/chat-items";
-import { CHAT_MAX, CHAT_PER_MINUTE } from "@/lib/chat-text";
-import { announceChat, chatPlace } from "@/lib/class-chat";
+import { chatPlace } from "@/lib/class-chat";
+import { sendToClass } from "@/lib/room-send";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
@@ -18,21 +18,7 @@ async function place(classId: unknown) {
 export async function sendChatAction(classId: string, body: string, replyToId?: string | null): Promise<ChatResult> {
   const p = await place(classId);
   if (!p) return { error: "You are not part of this class chat." };
-  const text = typeof body === "string" ? body.trim() : "";
-  if (!text) return { error: "Write a message first." };
-  if (text.length > CHAT_MAX) return { error: `Keep your message under ${CHAT_MAX.toLocaleString("en")} characters.` };
-  if (!p.staff) {
-    const cls = await prisma.courseClass.findUnique({ where: { id: classId }, select: { chatLocked: true } });
-    if (cls?.chatLocked) return { error: "Only the class staff can write here just now." };
-  }
-  const recent = await prisma.classChatMessage.count({ where: { classId, authorId: p.user.id, createdAt: { gte: new Date(Date.now() - 60_000) } } });
-  if (recent >= CHAT_PER_MINUTE) return { error: "You are sending messages very fast. Please wait a moment." };
-  // A reply must answer a message in this same room.
-  const reply = replyToId ? await prisma.classChatMessage.findFirst({ where: { id: replyToId, classId, hiddenAt: null }, select: { id: true } }) : null;
-  await prisma.classChatMessage.create({ data: { classId, authorId: p.user.id, body: text, replyToId: reply?.id ?? null } });
-  // Everyone in the class receives it: a notification, and the count on Messages in the menu.
-  await announceChat(classId, p.user.id, p.user.name, text);
-  return { ok: true };
+  return sendToClass(p.user, p, classId, body, replyToId);
 }
 
 // The author can remove their own message; the lecturer can remove any.

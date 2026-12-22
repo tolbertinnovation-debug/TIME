@@ -7,6 +7,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Application;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
@@ -58,6 +61,47 @@ public class AppTest {
     assertTrue(page.contains("href='https://learn.timeliberia.org/messages?a=1&amp;b=2'"));
     WebActivity.showOffline(web, "https://example.com/'><script>");
     assertTrue(Shadows.shadowOf(web).getLastLoadDataWithBaseURL().data.contains("href='https://learn.timeliberia.org/dashboard'"));
+  }
+
+  @Test
+  public void givesTheMicrophoneToThePlatformOnlyAndAsksFirst() {
+    WebActivity a = Robolectric.buildActivity(WebActivity.class, new Intent(Intent.ACTION_MAIN)).setup().get();
+    String audio = PermissionRequest.RESOURCE_AUDIO_CAPTURE;
+
+    Asked stranger = new Asked("https://example.com/", audio);
+    a.allowMicrophone(stranger);
+    assertTrue(stranger.denied);
+    Asked camera = new Asked("https://learn.timeliberia.org/", PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+    a.allowMicrophone(camera);
+    assertTrue(camera.denied);
+
+    Asked first = new Asked("https://learn.timeliberia.org/", audio);
+    a.allowMicrophone(first);
+    assertFalse(first.denied || first.granted);
+    a.onRequestPermissionsResult(2, new String[] {Manifest.permission.RECORD_AUDIO}, new int[] {PackageManager.PERMISSION_GRANTED});
+    assertTrue(first.granted);
+
+    Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
+    Asked later = new Asked("https://learn.timeliberia.org/", audio);
+    a.allowMicrophone(later);
+    assertTrue(later.granted);
+  }
+
+  private static final class Asked extends PermissionRequest {
+    private final Uri from;
+    private final String wants;
+    boolean granted;
+    boolean denied;
+
+    Asked(String from, String wants) {
+      this.from = Uri.parse(from);
+      this.wants = wants;
+    }
+
+    @Override public Uri getOrigin() { return from; }
+    @Override public String[] getResources() { return new String[] {wants}; }
+    @Override public void grant(String[] resources) { granted = true; }
+    @Override public void deny() { denied = true; }
   }
 
   @Test

@@ -7,6 +7,7 @@ import { Online } from "@/components/online";
 import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { clock, dayLabel } from "@/lib/chat-format";
+import type { MediaKind } from "@/lib/chat-media";
 import { prisma } from "@/lib/db";
 import { conversationName, MESSAGE_MAX } from "@/lib/message-rules";
 import { writableAmong } from "@/lib/messages";
@@ -29,7 +30,7 @@ export default async function Conversation({ params, searchParams }: { params: P
     where: { id },
     include: {
       members: { include: { user: { select: { id: true, name: true, role: true, photoAt: true } } }, orderBy: { user: { name: "asc" } } },
-      messages: { orderBy: { createdAt: "desc" }, take: 200, include: { author: { select: { id: true, name: true, photoAt: true } } } },
+      messages: { orderBy: { createdAt: "desc" }, take: 200, include: { author: { select: { id: true, name: true, photoAt: true } }, file: { select: { id: true, kind: true, seconds: true } } } },
     },
   });
   const others = c.members.filter((m) => m.userId !== user.id).map((m) => m.user);
@@ -40,7 +41,7 @@ export default async function Conversation({ params, searchParams }: { params: P
   const here = other && !blocked && (await writableAmong(user, [other.id])).has(other.id) ? (await presenceFor([other.id])).get(other.id) ?? AWAY : AWAY;
   const messages: ChatMessage[] = [...c.messages].reverse().map((m) => ({
     id: m.id, mine: m.authorId === user.id, authorId: m.authorId, author: m.author?.name ?? "A removed account",
-    photo: m.author ? photoUrl(m.author.id, m.author.photoAt) : null, body: m.body, day: dayLabel(m.createdAt), time: clock(m.createdAt),
+    photo: m.author ? photoUrl(m.author.id, m.author.photoAt) : null, body: m.body, file: m.file ? { id: m.file.id, kind: m.file.kind as MediaKind, seconds: m.file.seconds } : null, day: dayLabel(m.createdAt), time: clock(m.createdAt),
   }));
   return (
     <div className="chat-screen">

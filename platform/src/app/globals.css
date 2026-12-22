@@ -804,7 +804,7 @@ html.app .app-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1
 
 /* "More": a sheet that slides up over the page */
 html.app .app-sheet-backdrop { display: block; position: fixed; inset: 0; z-index: 36; background: rgba(20, 32, 25, .4); animation: app-fade .2s ease-out; }
-html.app .app-sheet:not([hidden]) { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 37; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 22px 22px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(20, 32, 25, .18); animation: app-rise .24s cubic-bezier(.2, .8, .2, 1); }
+html.app .app-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 37; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 22px 22px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(20, 32, 25, .18); animation: app-rise .24s cubic-bezier(.2, .8, .2, 1); }
 html.sheet-open body { overflow: hidden; }
 .app-sheet-grip { width: 40px; height: 4px; border-radius: 4px; background: var(--line-2); margin: 4px auto 10px; }
 .app-sheet-h { font: 700 .75rem/1 var(--font-body), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 14px 6px 6px; }

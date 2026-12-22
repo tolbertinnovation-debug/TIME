@@ -57,11 +57,20 @@ cd android
 
 Without a key, Gradle still builds, but the release files are unsigned.
 
+## If the app stops
+
+`TimeApp` saves the details of any crash. On the next launch, `StartActivity` shows
+`ProblemActivity` instead of trying again. That screen explains what happened, lets the person
+send the details to TIME (for example on WhatsApp), and offers **simple mode**: `WebActivity`,
+the platform in the app's own web view, used from then on for that version. A newer version
+tries Chrome again.
+
 ## Tests
 
 `./gradlew testReleaseUnitTest` starts the app on simulated phones (Robolectric): one with
 Chrome, where it must hand the platform and its splash screen to Chrome, and one with no
-browser, where it must open its own web view. CI runs them on every pull request.
+browser, where it must open its own web view. It also checks the crash screen and simple mode.
+CI runs them on every pull request.
 
 Code shrinking (R8) is switched off on purpose, so the release runs the same code as these tests.
 Version 1.0.0 was shrunk and crashed on a phone, while the same app unshrunk passes.

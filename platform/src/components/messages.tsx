@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 
 type Contact = { id: string; name: string; detail: string };
@@ -41,20 +40,4 @@ export function PeoplePicker({ contacts, initial }: { contacts: Contact[]; initi
       )}
     </div>
   );
-}
-
-// Keeps an open conversation current: new messages appear without reloading, and it opens at the latest one.
-export function LiveThread({ count, children }: { count: number; children: React.ReactNode }) {
-  const router = useRouter();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [count]);
-  useEffect(() => {
-    // The first refresh updates the unread counts in the menu; then it checks every 15 seconds while the page is in view.
-    router.refresh();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 15_000);
-    return () => clearInterval(timer);
-  }, [router]);
-  return <div className="thread" ref={box} role="log" aria-live="polite" aria-label="Messages">{children}</div>;
 }

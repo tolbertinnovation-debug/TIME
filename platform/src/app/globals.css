@@ -477,8 +477,8 @@ label.check input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
 .bubble-text { white-space: pre-line; overflow-wrap: anywhere; }
 .bubble-time { margin-top: 4px; font-size: .72rem; color: var(--muted); text-align: right; }
 .bubble.mine .bubble-time { color: #d7e2c4; }
-.composer { display: flex; gap: 10px; align-items: flex-end; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); }
-.composer textarea { min-height: 48px; flex: 1; border: 0; box-shadow: none; background: transparent; resize: none; }
+.composer { display: flex; gap: 8px; align-items: flex-end; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow-1); }
+.composer textarea { min-height: 44px; max-height: 140px; flex: 1; border: 0; box-shadow: none; background: transparent; resize: none; padding: 10px 14px; field-sizing: content; }
 .composer textarea:focus { box-shadow: none; }
 .composer:focus-within { border-color: var(--olive-deep); box-shadow: 0 0 0 3px rgba(116, 139, 50, .22); }
 .hero-actions { margin-top: 6px; }
@@ -867,3 +867,62 @@ html.app .btn.sm { min-height: 40px; border-radius: 12px; }
 }
 html.app .card { border-radius: 18px; }
 html.app input:not([type="checkbox"]):not([type="radio"]), html.app select { min-height: 48px; }
+
+/* ---- Chats ---- */
+.nav-progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 60; background: var(--olive); animation: nav-progress 8s cubic-bezier(.1, .8, .3, 1) forwards; pointer-events: none; }
+@keyframes nav-progress { from { width: 8%; } to { width: 92%; } }
+a:active, button:active { opacity: .75; }
+a, button { touch-action: manipulation; }
+
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--olive-tint); border: 1px solid var(--line); }
+.segmented button { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 42px; border: 0; border-radius: 999px; background: none; font: 700 .95rem var(--font-body), sans-serif; color: var(--muted); cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: #fff; color: var(--olive-deep); box-shadow: var(--shadow-1); }
+.faces { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
+.faces a { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; color: var(--ink); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.faces span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faces .face { width: 58px; height: 58px; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--olive); }
+.pills { display: flex; gap: 8px; }
+.pills button { min-height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 .86rem var(--font-body), sans-serif; color: var(--muted); cursor: pointer; }
+.pills button[aria-pressed="true"] { background: var(--olive-deep); border-color: var(--olive-deep); color: #fff; }
+.inbox .avatar, html.app .inbox .avatar { width: 54px; height: 54px; font-size: 1rem; flex: none; }
+.person-chat { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--olive-soft); color: var(--olive-deep); }
+
+.chat-screen { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 760px; margin-inline: auto; height: calc(100dvh - 190px); min-height: 440px; }
+.chat-screen .convo-head { flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.chat-screen .convo-head h1 { font-size: 1.1rem; margin: 0; line-height: 1.25; }
+.chat-screen .convo-head .avatar.group { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--olive-soft); color: var(--olive-deep); }
+.chat-screen .members { flex: none; font-size: .85rem; }
+.chat-screen .members ul { position: absolute; right: 16px; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-1); padding: 10px 16px; margin: 6px 0 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.chat-screen .convo-head > a { text-decoration: none; }
+.chat-back { flex: none; display: grid; place-items: center; width: 36px; height: 40px; margin-left: -6px; color: var(--olive-deep); }
+.chat-screen .thread { flex: 1; min-height: 0; max-height: none; gap: 2px; padding: 10px 4px; background: none; border: 0; scroll-behavior: auto; }
+.thread > :first-child { margin-top: auto; }
+.thread-empty { margin-bottom: auto; text-align: center; }
+.day { display: flex; justify-content: center; margin: 12px 0 8px; }
+.day span { padding: 3px 12px; border-radius: 999px; background: var(--olive-soft); color: var(--olive-deep); font-size: .74rem; font-weight: 700; }
+.msg { display: flex; flex-direction: column; }
+.msg.end { margin-bottom: 8px; }
+.msg-row { display: flex; align-items: flex-end; gap: 8px; }
+.msg.mine .msg-row { justify-content: flex-end; }
+.msg-face { flex: none; width: 28px; }
+.chat-screen .bubble { max-width: min(78%, 520px); padding: 8px 13px; border-radius: 18px; box-shadow: none; }
+.chat-screen .msg.end .bubble { border-bottom-left-radius: 6px; }
+.chat-screen .msg.end .bubble.mine { border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+.chat-screen .bubble-time { margin-top: 2px; font-size: .68rem; }
+.bubble.waiting { opacity: .65; }
+.msg-problem { align-self: flex-end; color: var(--red); text-align: right; }
+.msg-problem button { border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline; color: inherit; cursor: pointer; }
+.send { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--olive-deep); color: #fff; cursor: pointer; }
+body:has(.chat-screen) .site-footer, body:has(.chat-screen) .sa { display: none; }
+@media (max-width: 640px) { body:has(.chat-screen) .navbar { display: none; } .chat-screen { height: calc(100dvh - 110px); } }
+
+/* In the app an open chat fills the screen, as in other chat apps. */
+html.app body:has(.chat-screen) .site-header, html.app body:has(.chat-screen) .app-tabs { display: none; }
+html.app body:has(.chat-screen) main { padding: 0; }
+html.app body:has(.chat-screen) main .wrap { display: flex; flex-direction: column; height: 100dvh; padding: 0; width: 100%; max-width: none; }
+html.app .chat-screen { flex: 1; height: auto; min-height: 0; width: 100%; max-width: none; margin: 0; gap: 0; }
+html.app .chat-screen .convo-head { padding: 8px 12px; background: #fff; }
+html.app .chat-screen .thread { padding: 10px 10px; }
+html.app .chat-screen .composer { margin: 0 8px calc(8px + env(safe-area-inset-bottom)); }
+html.app .chat-screen > .notice, html.app body:has(.chat-screen) .offline-bar { margin: 8px; }
+html.app body:has(.messages-page) .sa { display: none; }

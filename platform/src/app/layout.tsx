@@ -9,6 +9,7 @@ import { NavLink } from "@/components/nav-link";
 import { ScrollNav } from "@/components/scroll-nav";
 import { AppTabs, type MenuItem } from "@/components/app-tabs";
 import { OfflineSupport } from "@/components/offline";
+import { NavProgress } from "@/components/nav-progress";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { isStaff } from "@/lib/message-rules";
@@ -79,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><script dangerouslySetInnerHTML={{ __html: APP_MODE }} /></head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
+        <NavProgress />
         <header className="site-header">
           <div className="wrap topbar">
             <Link className="brand" href={user ? "/dashboard" : "/sign-in"}>
@@ -113,7 +115,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </ScrollNav>
           )}
         </header>
-        <main id="main"><div className="wrap"><OfflineSupport signedIn={Boolean(user)} />{children}</div></main>
+        <main id="main"><div className="wrap"><OfflineSupport userId={user?.id ?? null} />{children}</div></main>
         <footer className="site-footer no-print">
           <div className="wrap footer-inner">
             <div className="footer-brand">

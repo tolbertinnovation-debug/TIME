@@ -85,7 +85,7 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
       {open && (
         <section className="sa-panel" id="staff-assistant" role="dialog" aria-modal="false" aria-labelledby="sa-title" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
           <header className="sa-head">
-            <span className="sa-badge" aria-hidden="true"><Icon name="spark" size={20} /></span>
+            <img className="sa-badge" src="/grandpa-ai.webp" alt="" width={44} height={44} />
             <div>
               <h2 id="sa-title">TIME Assistant</h2>
               <p>For staff · answers by Grandpa AI</p>
@@ -94,6 +94,11 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
             <button type="button" className="sa-icon" onClick={close} aria-label="Close the assistant"><Icon name="close" size={18} /></button>
           </header>
           <div className="sa-log" ref={log} role="log" aria-live="polite">
+            <div className="sa-hero">
+              <img src="/grandpa-ai.webp" alt="" width={88} height={88} />
+              <strong>Grandpa AI</strong>
+              <span>AI chatbot · your TIME helper</span>
+            </div>
             <div className="sa-msg bot">
               <p>Hello {firstName}. I can tell you what is waiting for you, explain how to do things on TIME Learning, and write messages, announcements, reminders and quiz questions for you.</p>
             </div>
@@ -118,7 +123,7 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
         </section>
       )}
       <button type="button" ref={launcher} className="sa-launch" aria-expanded={open} aria-controls="staff-assistant" onClick={() => (open ? close() : setOpen(true))}>
-        <Icon name={open ? "close" : "spark"} size={20} /><span>{open ? "Close" : "Assistant"}</span>
+        {open ? <Icon name="close" size={20} /> : <img className="sa-face" src="/grandpa-ai.webp" alt="" width={44} height={44} />}<span>{open ? "Close" : "Assistant"}</span>
       </button>
     </div>
   );

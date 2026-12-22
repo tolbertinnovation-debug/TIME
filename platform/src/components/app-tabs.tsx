@@ -53,7 +53,7 @@ export function AppTabs({ tabs, more, children }: { tabs: MenuItem[]; more: { ti
                   <li key={i.href}>
                     {group.outside
                       ? <a href={i.href}><Icon name={i.icon} size={20} /><span>{i.label}</span></a>
-                      : <Link href={i.href} aria-current={here(i.href) ? "page" : undefined}><Icon name={i.icon} size={20} /><span>{i.label}</span>{i.count ? <span className="count">{i.count > 99 ? "99+" : i.count}</span> : null}</Link>}
+                      : <Link href={i.href} onClick={() => setOpen(false)} aria-current={here(i.href) ? "page" : undefined}><Icon name={i.icon} size={20} /><span>{i.label}</span>{i.count ? <span className="count">{i.count > 99 ? "99+" : i.count}</span> : null}</Link>}
                   </li>
                 ))}
               </ul>

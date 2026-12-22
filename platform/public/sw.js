@@ -42,7 +42,7 @@ const everyday = (pathname) =>
 const cacheFor = (pathname) => (saveable(pathname) ? PAGES : everyday(pathname) && pathname !== "/messages/new" ? APP : null);
 
 const isAppFile = (pathname) =>
-  pathname.startsWith("/_next/static/") || pathname.startsWith("/_next/image") || pathname.startsWith("/icons/") || pathname === "/logo.png" || pathname === OFFLINE_PAGE;
+  pathname.startsWith("/_next/static/") || pathname.startsWith("/_next/image") || pathname.startsWith("/icons/") || pathname === "/logo.png" || pathname === "/grandpa-ai.webp" || pathname === "/grandpa-face.webp" || pathname === OFFLINE_PAGE;
 
 const isPage = (response) =>
   response.ok && response.type === "basic" && !response.redirected && (response.headers.get("content-type") || "").includes("text/html");

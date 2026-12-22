@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Raise versionCode by one for every upload to Google Play.
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     signingConfigs {
@@ -51,6 +51,10 @@ android {
         unitTests.isIncludeAndroidResources = true
         // The browser helper keeps state in static fields, so each launch test gets a fresh process.
         unitTests.all { it.forkEvery = 1 }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

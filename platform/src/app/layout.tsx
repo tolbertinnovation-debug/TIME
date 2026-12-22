@@ -7,6 +7,7 @@ import { signOutAction } from "@/app/actions";
 import { Icon } from "@/components/icons";
 import { NavLink } from "@/components/nav-link";
 import { ScrollNav } from "@/components/scroll-nav";
+import { AppTabs, type MenuItem } from "@/components/app-tabs";
 import { OfflineSupport } from "@/components/offline";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -34,6 +35,11 @@ export const viewport: Viewport = { themeColor: "#435e25", width: "device-width"
 // TIME's public website, linked from the footer so students can find their way back.
 const WEBSITE = "https://www.timeliberia.org/";
 
+// Marks the page as running inside the TIME Learning Android app (its own web view says so in its
+// user agent; Chrome's Trusted Web Activity and a home-screen install show as "standalone"), before
+// the page is drawn, so the app layout appears at once with no flash of the website layout.
+const APP_MODE = `try{if(/TIMELearningApp/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches)document.documentElement.classList.add("app")}catch(e){}`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   const [unread, unreadMessages, unreadCommunity] = user
@@ -44,8 +50,33 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       communityUnread(user.id),
     ])
     : [0, 0, 0];
+  // The main menu, used for the row of tabs at the top in a browser and the tab bar in the app.
+  const menu: MenuItem[] | null = user ? [
+    { href: "/dashboard", icon: "home", label: "Home" },
+    ...(can(user.role, "classes.apply") ? [
+      { href: "/my-classes", icon: "book", label: "My classes" },
+      { href: "/fees", icon: "wallet", label: "Fees" },
+      { href: "/certificates", icon: "award", label: "Certificates" },
+      { href: "/apply", icon: "pen", label: "Apply" },
+    ] satisfies MenuItem[] : []),
+    ...(can(user.role, "finance.view") ? [{ href: "/finance", icon: "chart", label: "Finance" }] satisfies MenuItem[] : []),
+    ...(user.role === "LECTURER" || user.role === "FACILITATOR" ? [{ href: "/teach", icon: "board", label: "My classes" }] satisfies MenuItem[] : []),
+    { href: "/catalogue", icon: "grid", label: "Programs" },
+    ...(can(user.role, "admin.area") ? [{ href: "/admin", icon: "shield", label: "Administration" }] satisfies MenuItem[] : []),
+    { href: "/help", icon: "help", label: "Help" },
+    { href: "/community", icon: "globe", label: "Community", count: unreadCommunity },
+    { href: "/messages", icon: "chat", label: "Messages", count: unreadMessages },
+    { href: "/notifications", icon: "bell", label: "Notifications", count: unread },
+  ] : null;
+  // In the app: Home, the person's main work, Messages and Notifications along the bottom.
+  const main = menu && ["/my-classes", "/teach", "/admin", "/finance", "/catalogue"].map((h) => menu.find((m) => m.href === h)).find(Boolean);
+  const tabs = menu && [menu[0], ...(main ? [{ ...main, label: main.href === "/admin" ? "Admin" : main.label === "My classes" ? "Classes" : main.label }] : []),
+    ...menu.filter((m) => m.href === "/messages" || m.href === "/notifications").map((m) => ({ ...m, label: m.href === "/notifications" ? "Alerts" : m.label }))];
+  const rest = menu && tabs ? menu.filter((m) => !tabs.some((t) => t.href === m.href)) : [];
+
   return (
-    <html lang="en" className={`${body.variable} ${display.variable} ${blackletter.variable}`}>
+    <html lang="en" className={`${body.variable} ${display.variable} ${blackletter.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: APP_MODE }} /></head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <header className="site-header">
@@ -74,21 +105,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </nav>
             )}
           </div>
-          {user && (
+          {user && menu && (
             <ScrollNav>
-                <NavLink href="/dashboard"><Icon name="home" />Home</NavLink>
-                {can(user.role, "classes.apply") && <NavLink href="/my-classes"><Icon name="book" />My classes</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/fees"><Icon name="wallet" />Fees</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/certificates"><Icon name="award" />Certificates</NavLink>}
-                {can(user.role, "classes.apply") && <NavLink href="/apply"><Icon name="pen" />Apply</NavLink>}
-                {can(user.role, "finance.view") && <NavLink href="/finance"><Icon name="chart" />Finance</NavLink>}
-                {(user.role === "LECTURER" || user.role === "FACILITATOR") && <NavLink href="/teach"><Icon name="board" />My classes</NavLink>}
-                <NavLink href="/catalogue"><Icon name="grid" />Programs</NavLink>
-                {can(user.role, "admin.area") && <NavLink href="/admin"><Icon name="shield" />Administration</NavLink>}
-                <NavLink href="/help"><Icon name="help" />Help</NavLink>
-                <NavLink href="/community"><Icon name="globe" />Community{unreadCommunity > 0 ? <span className="count">{unreadCommunity > 99 ? "99+" : unreadCommunity}<span className="skip"> new</span></span> : null}</NavLink>
-                <NavLink href="/messages"><Icon name="chat" />Messages{unreadMessages > 0 ? <span className="count">{unreadMessages}<span className="skip"> unread</span></span> : null}</NavLink>
-                <NavLink href="/notifications"><Icon name="bell" />Notifications{unread > 0 ? <span className="count">{unread}<span className="skip"> unread</span></span> : null}</NavLink>
+              {menu.map((m) => (
+                <NavLink key={m.href} href={m.href}><Icon name={m.icon} />{m.label}{m.count ? <span className="count">{m.count > 99 ? "99+" : m.count}<span className="skip">{m.href === "/community" ? " new" : " unread"}</span></span> : null}</NavLink>
+              ))}
             </ScrollNav>
           )}
         </header>
@@ -112,6 +133,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
           <div className="wrap footer-base"><span>© {new Date().getFullYear()} TIME Inc. · Liberia</span><span>Accredited by the Bureau of Teacher Education, Ministry of Education</span><span>Powered by <a href="https://tolbertinnovationhub.org" target="_blank" rel="noopener">Tolbert Innovation Hub</a></span></div>
         </footer>
+        {user && tabs && (
+          <AppTabs
+            tabs={tabs}
+            more={[
+              { title: "Menu", items: [...rest, { href: "/account/settings", icon: "user", label: "Your account" }] },
+              { title: "TIME Inc.", outside: true, items: [
+                { href: WEBSITE, icon: "link", label: "TIME Inc. website" },
+                { href: `${WEBSITE}privacy`, icon: "shield", label: "Privacy" },
+                { href: "/account-deletion", icon: "block", label: "Delete your account" },
+              ] },
+            ]}
+          >
+            <form action={signOutAction} className="app-sheet-signout"><button className="btn ghost" type="submit"><Icon name="signout" size={18} />Sign out</button></form>
+          </AppTabs>
+        )}
         {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} />}
       </body>
     </html>

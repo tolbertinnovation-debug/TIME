@@ -1,6 +1,11 @@
 // Small line icons drawn for TIME Learning (24 × 24, stroked in the current text colour).
 // They are decoration only: every icon sits beside a text label, so screen readers skip them.
 const PATHS = {
+  user: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"],
+  link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
+  lock: ["M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z", "M8 11V8a4 4 0 0 1 8 0v3", "M12 15v2"],
+  eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
+  eyeoff: ["M4 4l16 16", "M9.9 5.2A10.6 10.6 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.8M6.5 6.6C3.700 8.500 2 12 2 12s3.500 7 10 7a10 10 0 0 0 4.300-.9", "M9.9 9.9a3 3 0 0 0 4.2 4.2"],
   home: ["M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
   book: ["M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14", "M8 7h8M8 11h6"],
   wallet: ["M3 7a2 2 0 0 1 2-2h13v4", "M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z", "M16.5 14.5h.01"],

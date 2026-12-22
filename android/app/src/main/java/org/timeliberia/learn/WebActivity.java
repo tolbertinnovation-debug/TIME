@@ -2,41 +2,72 @@ package org.timeliberia.learn;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.WebResourceError;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.URLUtil;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 
 /**
- * Simple mode: the platform inside the app's own web view. Used when opening it in Chrome went
- * wrong on this phone. Links to other sites open in the phone's browser.
+ * The app: TIME Learning in the app's own web view. The platform sees "TIMELearningApp" in the
+ * user agent and shows its app layout (tab bar, no website footer). Links to other sites open in
+ * the phone's browser. If the app stopped last time, {@link ProblemActivity} is shown first.
  */
 public class WebActivity extends Activity {
   static final String HOST = "learn.timeliberia.org";
   private static final int PICK_FILE = 1;
 
   private WebView web;
+  private ProgressBar loading;
   private ValueCallback<Uri[]> filePicked;
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    if (new java.io.File(getFilesDir(), TimeApp.CRASH_FILE).exists()) {
+      startActivity(new Intent(this, ProblemActivity.class));
+      finish();
+      return;
+    }
     web = new WebView(this);
     web.setBackgroundColor(Color.parseColor("#F6F7F2"));
-    SystemBars.pad(web, 0);
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
     settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);
+    // Tells the platform it is inside the app, so it shows its app layout (tab bar, no footer).
+    settings.setUserAgentString(settings.getUserAgentString() + " TIMELearningApp/" + BuildConfig.VERSION_NAME);
+
+    // A thin loading line along the top, in TIME's green.
+    loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+    loading.setMax(100);
+    loading.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#748B32")));
+    loading.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
+    FrameLayout screen = new FrameLayout(this);
+    screen.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    FrameLayout.LayoutParams bar = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(3 * getResources().getDisplayMetrics().density));
+    loading.setIndeterminate(false);
+    screen.addView(loading, bar);
+    SystemBars.pad(screen, 0);
     CookieManager.getInstance().setAcceptCookie(true);
 
     web.setWebViewClient(new WebViewClient() {
@@ -47,8 +78,19 @@ public class WebActivity extends Activity {
         openOutside(url);
         return true;
       }
+
+      @Override
+      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (request.isForMainFrame()) showOffline(view, request.getUrl().toString());
+      }
     });
     web.setWebChromeClient(new WebChromeClient() {
+      @Override
+      public void onProgressChanged(WebView view, int progress) {
+        loading.setProgress(progress);
+        loading.setVisibility(progress < 100 ? View.VISIBLE : View.INVISIBLE);
+      }
+
       @Override
       public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
         if (filePicked != null) filePicked.onReceiveValue(null);
@@ -62,9 +104,9 @@ public class WebActivity extends Activity {
         }
       }
     });
-    web.setDownloadListener((url, userAgent, disposition, mimeType, length) -> openOutside(Uri.parse(url)));
+    web.setDownloadListener(this::download);
 
-    setContentView(web);
+    setContentView(screen);
     if (savedInstanceState != null) {
       web.restoreState(savedInstanceState);
     } else {
@@ -72,10 +114,53 @@ public class WebActivity extends Activity {
     }
   }
 
+  /** Shown instead of the browser's error page when the platform cannot be reached. */
+  static void showOffline(WebView view, String failedUrl) {
+    Uri failed = Uri.parse(failedUrl);
+    String retry = HOST.equals(failed.getHost()) && "https".equals(failed.getScheme())
+        ? android.text.TextUtils.htmlEncode(failedUrl) : "https://" + HOST + "/dashboard";
+    String page = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
+        + "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F7F2;"
+        + "font-family:sans-serif;color:#142019;text-align:center}main{padding:32px}"
+        + "h1{font-size:1.35rem;margin:16px 0 8px}p{color:#5A685F;line-height:1.5;margin:0 0 24px}"
+        + ".dot{width:72px;height:72px;border-radius:50%;background:#EEF3E4;display:grid;place-items:center;margin:auto;font-size:34px}"
+        + "a{display:inline-block;padding:14px 28px;border-radius:12px;background:#435E25;color:#fff;"
+        + "font-weight:700;text-decoration:none}</style></head><body><main><div class=dot>&#128246;</div>"
+        + "<h1>You're offline</h1><p>TIME Learning needs the internet to open this page.<br>"
+        + "Check your data or Wi-Fi, then try again.</p><a href='" + retry + "'>Try again</a></main></body></html>";
+    view.loadDataWithBaseURL("https://" + HOST + "/", page, "text/html", "utf-8", failedUrl);
+  }
+
   static String startUrl(Intent intent) {
     Uri data = intent == null ? null : intent.getData();
     if (data != null && HOST.equals(data.getHost()) && "https".equals(data.getScheme())) return data.toString();
     return "https://" + HOST + "/dashboard";
+  }
+
+  /**
+   * Files from the platform (for example the administrators' reports) are saved to the phone's
+   * Downloads folder with the person's sign-in, so they arrive as the platform sent them.
+   */
+  private void download(String url, String userAgent, String disposition, String mimeType, long length) {
+    Uri uri = Uri.parse(url);
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !HOST.equals(uri.getHost())) {
+      openOutside(uri);
+      return;
+    }
+    try {
+      String name = URLUtil.guessFileName(url, disposition, mimeType);
+      DownloadManager.Request request = new DownloadManager.Request(uri)
+          .setMimeType(mimeType)
+          .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url))
+          .addRequestHeader("User-Agent", userAgent)
+          .setTitle(name)
+          .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+          .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+      ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
+      Toast.makeText(this, "Downloading " + name, Toast.LENGTH_SHORT).show();
+    } catch (Exception e) {
+      openOutside(uri);
+    }
   }
 
   private void openOutside(Uri url) {
@@ -95,16 +180,23 @@ public class WebActivity extends Activity {
     }
   }
 
+  /** A link to the platform (from WhatsApp, a shortcut...) while the app is already open. */
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    if (web != null && intent.getData() != null) web.loadUrl(startUrl(intent));
+  }
+
   @Override
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
-    web.saveState(outState);
+    if (web != null) web.saveState(outState);
   }
 
   @SuppressWarnings("deprecation")
   @Override
   public void onBackPressed() {
-    if (web.canGoBack()) {
+    if (web != null && web.canGoBack()) {
       web.goBack();
     } else {
       super.onBackPressed();

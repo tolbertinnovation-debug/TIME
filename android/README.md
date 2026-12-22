@@ -2,10 +2,16 @@
 
 The Android app for the TIME Learning platform (https://learn.timeliberia.org).
 
-It is a **Trusted Web Activity**: the app opens the platform full screen in the phone's own
-browser engine, with no address bar, its own icon and splash screen, and the platform's
-notifications. Every change to the platform reaches the app at once, so the app only needs a
-new release when something in this folder changes.
+The app opens the platform full screen in its own web view (`WebActivity`), with no address
+bar, white system bars and its own icon. The web view adds `TIMELearningApp/<version>` to its user
+agent; the platform sees it and switches to its **app layout**: a slim top bar, a tab bar along the
+bottom (Home, Classes, Messages, Alerts, More) and no website footer (see `AppTabs` and the
+"App layout" section of `platform/src/app/globals.css`). Every change to the platform reaches the
+app at once, so the app only needs a new release when something in this folder changes.
+
+Versions 1.0.0 to 1.0.2 were a Trusted Web Activity (the platform in Chrome). That crashed on a
+real phone in a way simulated phones could not reproduce, while the app's own web view worked, and
+the platform uses nothing that only Chrome offers, so from 1.0.3 the app uses its own web view.
 
 | | |
 |---|---|
@@ -14,15 +20,14 @@ new release when something in this folder changes.
 | Links opened in the app | every `https://learn.timeliberia.org/...` link, for example from WhatsApp |
 | Minimum Android | 7.0 (API 24) |
 | Target | API 36 |
-| Library | `com.google.androidbrowserhelper:androidbrowserhelper` |
-
-On a phone with no browser that supports Trusted Web Activities, the app falls back to a
-built-in WebView.
+| Other sites | open in the phone's browser |
+| No internet | a "You're offline" page with *Try again* |
+| Downloads | saved to the phone's Downloads folder (Android 10 and later) |
 
 ## How the app proves it belongs to the platform
 
 `platform/public/.well-known/assetlinks.json` lists the SHA-256 fingerprints of the keys allowed
-to sign the app. Without a matching fingerprint the app still works but shows an address bar.
+to sign the app. Android uses it to open `learn.timeliberia.org` links straight in the app.
 
 It must list:
 
@@ -59,21 +64,18 @@ Without a key, Gradle still builds, but the release files are unsigned.
 
 ## If the app stops
 
-`TimeApp` saves the details of any crash. On the next launch, `StartActivity` shows
-`ProblemActivity` instead of trying again. That screen explains what happened, lets the person
-send the details to TIME (for example on WhatsApp), and offers **simple mode**: `WebActivity`,
-the platform in the app's own web view, used from then on for that version. A newer version
-tries Chrome again.
+`TimeApp` saves the details of any crash. On the next launch, `WebActivity` shows
+`ProblemActivity` first. That screen explains what happened, lets the person send the details to
+TIME (for example on WhatsApp) or open the platform in the browser, and then carries on.
 
 ## Tests
 
-`./gradlew testReleaseUnitTest` starts the app on simulated phones (Robolectric): one with
-Chrome, where it must hand the platform and its splash screen to Chrome, and one with no
-browser, where it must open its own web view. It also checks the crash screen and simple mode.
-CI runs them on every pull request.
+`./gradlew testReleaseUnitTest` starts the app on simulated phones (Robolectric) running Android 8,
+11, 13, 15 and 16: it must open the dashboard and tell the platform it is the app, open platform
+links (and only those), show the offline page, and show the crash screen after a crash. CI runs
+them on every pull request.
 
-Code shrinking (R8) is switched off on purpose, so the release runs the same code as these tests.
-Version 1.0.0 was shrunk and crashed on a phone, while the same app unshrunk passes.
+Code shrinking (R8) is switched off on purpose, so the release runs exactly the code the tests run.
 
 ## A new release
 

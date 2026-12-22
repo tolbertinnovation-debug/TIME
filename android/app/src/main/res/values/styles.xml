@@ -5,6 +5,11 @@
         <item name="android:statusBarColor">@color/brand</item>
         <item name="android:navigationBarColor">@color/paper</item>
     </style>
-    <!-- The launcher hands over to the browser at once, so it shows nothing itself. -->
-    <style name="LauncherTheme" parent="android:Theme.Translucent.NoTitleBar" />
+    <!-- The app: white bars with dark icons, matching the platform's white top bar and tab bar. -->
+    <style name="WebTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/bar</item>
+        <item name="android:statusBarColor">@color/bar</item>
+        <item name="android:navigationBarColor">@color/bar</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

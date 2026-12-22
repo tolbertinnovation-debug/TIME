@@ -7,9 +7,8 @@ import { back, firstProblem } from "@/lib/action-helpers";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { STUDENT_RECIPIENT_MAX } from "@/lib/people-rules";
-import { isBlockedBetween } from "@/lib/people";
 import { GROUP_MAX, MESSAGE_MAX, SEPARATE_MAX, STUDENT_PER_HOUR, isStaff } from "@/lib/message-rules";
-import { directConversation, groupConversation, postMessage, postToEach, resolveRecipients } from "@/lib/messages";
+import { directConversation, groupConversation, postMessage, postToEach, resolveRecipients, sendChat } from "@/lib/messages";
 import { requireUser } from "@/lib/session";
 
 const bodySchema = z.string().trim().min(1, "Write your message.").max(MESSAGE_MAX, `Keep your message under ${MESSAGE_MAX.toLocaleString("en")} characters.`);
@@ -73,23 +72,13 @@ export async function sendMessageAction(form: FormData) {
   back("/messages", "ok", `Sent to ${recipients.length} people. Each reply comes back to you privately.`);
 }
 
-// A private conversation between two people where one has blocked the other.
-async function blockedInPrivate(conversationId: string, userId: string): Promise<boolean> {
-  const c = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { directKey: true, members: { select: { userId: true } } } });
-  const other = c?.directKey ? c.members.find((m) => m.userId !== userId)?.userId : undefined;
-  return other ? isBlockedBetween(userId, other) : false;
-}
-
+// A reply sent without scripts; with them, the chat sends through /api/messages.
 export async function replyAction(form: FormData) {
   const user = await requireUser();
   const conversationId = String(form.get("conversationId") ?? "");
-  const member = await prisma.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId: user.id } } });
-  if (!member) back("/messages", "error", "That conversation is not yours.");
-  const body = bodySchema.safeParse(form.get("body") ?? "");
-  if (!body.success) back(`/messages/${conversationId}`, "error", firstProblem(body.error));
-  if (!isStaff(user.role) && (await tooMany(user.id))) back(`/messages/${conversationId}`, "error", "You have sent a lot of messages in the last hour. Please wait a little.");
-  if (await blockedInPrivate(conversationId, user.id)) back(`/messages/${conversationId}`, "error", "You can no longer write to this person.");
-  await postMessage(conversationId, user.id, body.data);
+  const toUserId = String(form.get("toUserId") ?? "");
+  const sent = await sendChat(user, { conversationId: conversationId || undefined, toUserId: toUserId || undefined }, String(form.get("body") ?? ""));
+  if (!sent.ok) back(conversationId ? `/messages/${conversationId}` : "/messages", "error", sent.error);
   revalidatePath("/", "layout");
-  redirect(`/messages/${conversationId}#latest`);
+  redirect(`/messages/${sent.conversationId}#latest`);
 }

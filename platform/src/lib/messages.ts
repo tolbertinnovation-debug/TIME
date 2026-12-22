@@ -5,20 +5,24 @@
 import { Prisma } from "@/generated/prisma/client";
 import { classLabel } from "@/lib/academics";
 import { prisma } from "@/lib/db";
+import { isBlockedBetween } from "@/lib/people";
+import { photoUrl } from "@/lib/people-rules";
 import {
   directKey,
   isOffice,
   isStaff,
   isTeaching,
+  MESSAGE_MAX,
   ROLE_GROUPS,
   roleGroupsFor,
   STUDENT_OFFICE_ROLES,
+  STUDENT_PER_HOUR,
   type RoleGroupKey,
 } from "@/lib/message-rules";
 import { ROLE_LABEL, type Role } from "@/lib/permissions";
 import type { CurrentUser } from "@/lib/session";
 
-export type Contact = { id: string; name: string; detail: string };
+export type Contact = { id: string; name: string; detail: string; photo: string | null };
 export type Group = { key: string; label: string; count: number };
 
 // The classes whose students this person may write to as a group.
@@ -63,11 +67,11 @@ export async function contactsFor(user: CurrentUser): Promise<Contact[]> {
   const people = await prisma.user.findMany({
     where: contactFilter(user, await teachingClassIds(user)),
     orderBy: { name: "asc" },
-    select: { id: true, name: true, role: true, studentNumber: true },
+    select: { id: true, name: true, role: true, studentNumber: true, photoAt: true },
   });
   // Student numbers are for staff; students see only each other's role.
   const numbers = isStaff(user.role);
-  return people.map((p) => ({ id: p.id, name: p.name, detail: `${ROLE_LABEL[p.role as Role]}${numbers && p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
+  return people.map((p) => ({ id: p.id, name: p.name, photo: photoUrl(p.id, p.photoAt), detail: `${ROLE_LABEL[p.role as Role]}${numbers && p.studentNumber ? ` · ${p.studentNumber}` : ""}` }));
 }
 
 export async function groupsFor(user: CurrentUser): Promise<Group[]> {
@@ -134,14 +138,55 @@ export async function groupConversation(title: string, memberIds: string[]): Pro
 }
 
 // Adds a message and counts it as unread for everyone else in the conversation.
-export async function postMessage(conversationId: string, authorId: string, body: string) {
+export async function postMessage(conversationId: string, authorId: string, body: string, id?: string) {
   const now = new Date();
   await prisma.$transaction([
-    prisma.conversationMessage.create({ data: { conversationId, authorId, body, createdAt: now } }),
+    prisma.conversationMessage.create({ data: { id, conversationId, authorId, body, createdAt: now } }),
     prisma.conversation.update({ where: { id: conversationId }, data: { lastAt: now } }),
     prisma.conversationMember.updateMany({ where: { conversationId, userId: { not: authorId } }, data: { unread: { increment: 1 } } }),
     prisma.conversationMember.updateMany({ where: { conversationId, userId: authorId }, data: { unread: 0 } }),
   ]);
+}
+
+export type Sent = { ok: true; conversationId: string } | { ok: false; status: number; error: string };
+const refused = (status: number, error: string): Sent => ({ ok: false, status, error });
+
+// One message in a private or group conversation: either one the sender is already in, or to one
+// person they may write to. With a clientId (the phone's own id for the message), sending the
+// same message again after a lost connection does not post it twice.
+export async function sendChat(user: CurrentUser, to: { conversationId?: string; toUserId?: string }, text: string, clientId?: string): Promise<Sent> {
+  const body = text.trim();
+  if (!body) return refused(400, "Write your message.");
+  if (body.length > MESSAGE_MAX) return refused(400, `Keep your message under ${MESSAGE_MAX.toLocaleString("en")} characters.`);
+  const id = clientId ? `m_${user.id}_${clientId}` : undefined;
+  if (id) {
+    const before = await prisma.conversationMessage.findUnique({ where: { id }, select: { conversationId: true } });
+    if (before) return { ok: true, conversationId: before.conversationId };
+  }
+
+  let conversationId = to.conversationId;
+  let other: string | undefined;
+  if (conversationId) {
+    const c = await prisma.conversation.findFirst({ where: { id: conversationId, members: { some: { userId: user.id } } }, select: { directKey: true, members: { select: { userId: true } } } });
+    if (!c) return refused(404, "That conversation is not yours.");
+    if (c.directKey) other = c.members.find((m) => m.userId !== user.id)?.userId;
+  } else {
+    other = to.toUserId;
+    if (!other || !(await writableAmong(user, [other])).has(other)) return refused(403, "You cannot write to this person.");
+  }
+  if (other && (await isBlockedBetween(user.id, other))) return refused(403, "You can no longer write to this person.");
+  if (!isStaff(user.role)) {
+    const since = new Date(Date.now() - 60 * 60 * 1000);
+    const recent = await prisma.conversationMessage.count({ where: { authorId: user.id, createdAt: { gte: since } } });
+    if (recent >= STUDENT_PER_HOUR) return refused(429, "You have sent a lot of messages in the last hour. Please wait a little.");
+  }
+  conversationId ??= await directConversation(user.id, other!);
+  try {
+    await postMessage(conversationId, user.id, body, id);
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
+  }
+  return { ok: true, conversationId };
 }
 
 // The same message to many people, each in their private conversation with the sender, in a few

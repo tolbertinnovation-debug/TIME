@@ -1,14 +1,44 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { flush, keepOnly, waiting } from "@/lib/outbox";
 
-// Must match the name in public/sw.js.
-const PAGES_CACHE = "time-pages-v1";
+// Must match the names in public/sw.js.
+const PRIVATE_CACHES = ["time-pages-v1", "time-app-v1"];
+const OWNER = "time-owner";
+const forget = () => PRIVATE_CACHES.forEach((name) => caches.delete(name).catch(() => {}));
 
-// Starts the service worker (public/sw.js), shows a banner while there is no connection,
-// and removes saved lessons from the phone whenever nobody is signed in.
-export function OfflineSupport({ signedIn }: { signedIn: boolean }) {
-  const [offline, setOffline] = useState(false);
+// Whether the platform can be reached. The browser's own answer is not enough: inside the Android
+// app it can say "online" with no data, so a tiny file is also asked for now and then.
+function useOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    let stopped = false;
+    const check = async () => {
+      let ok = navigator.onLine;
+      if (ok) {
+        try { ok = (await fetch("/ping.txt", { cache: "no-store", signal: AbortSignal.timeout(10_000) })).ok; } catch { ok = false; }
+      }
+      if (!stopped) setOnline(ok);
+    };
+    void check();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void check(); }, 15_000);
+    const events = ["online", "offline", "visibilitychange"];
+    events.forEach((e) => window.addEventListener(e, check));
+    return () => { stopped = true; clearInterval(timer); events.forEach((e) => window.removeEventListener(e, check)); };
+  }, []);
+  return online;
+}
+
+// Starts the service worker (public/sw.js), shows a banner while there is no connection, sends
+// waiting messages and brings the screen up to date when it returns, and removes kept pages from
+// the phone whenever nobody is signed in or someone else signs in.
+export function OfflineSupport({ userId }: { userId: string | null }) {
+  const router = useRouter();
+  const path = usePathname();
+  const online = useOnline();
+  const [wasOffline, setWasOffline] = useState(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
@@ -17,22 +47,33 @@ export function OfflineSupport({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   useEffect(() => {
-    // Saved lessons belong to the person who saved them: signing out clears them.
-    if (!signedIn && "caches" in window && navigator.onLine) caches.delete(PAGES_CACHE).catch(() => {});
-  }, [signedIn]);
+    if (!("caches" in window)) return;
+    // Kept pages belong to the person who opened them: signing out clears them.
+    if (!userId) { if (navigator.onLine) forget(); return; }
+    try {
+      const owner = localStorage.getItem(OWNER);
+      if (owner && owner !== userId) { forget(); keepOnly(userId); }
+      localStorage.setItem(OWNER, userId);
+    } catch { /* storage is switched off */ }
+  }, [userId]);
 
   useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
-  }, []);
+    if (userId && online) navigator.serviceWorker?.controller?.postMessage({ type: "keep", path });
+  }, [userId, path, online]);
 
-  if (!offline) return null;
+  useEffect(() => {
+    if (!online) { setWasOffline(true); return; }
+    if (!userId) return;
+    void flush(userId);
+    if (wasOffline) { setWasOffline(false); router.refresh(); }
+    const timer = setInterval(() => { if (waiting(userId).length) void flush(userId); }, 8_000);
+    return () => clearInterval(timer);
+  }, [online, userId, wasOffline, router]);
+
+  if (online) return null;
   return (
     <p className="offline-bar" role="status">
-      You have no connection. You can read saved lessons. Marking lessons complete, handing in work and payments need a connection.
+      You have no connection. You can read saved lessons and recent pages. Messages you write are sent when you are back online.
     </p>
   );
 }

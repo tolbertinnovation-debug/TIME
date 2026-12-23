@@ -14,7 +14,7 @@ public repository after 60 days with no activity.
 ## Backlog
 
 ### Needs a decision or an account from TIME
-1. **What happens after the January 4, 2027 registration date.** The home banner hides it; program pages, FAQ and Admissions still state it.
+1. **After March 8, 2027:** set the registration dates for the October 14 intake.
 2. **Database backups.** Confirm the Neon restore window, and test one restore. Backups must not be stored in this public repository.
 3. **Password reset and email or SMS notices.** Needs a provider.
 4. **Separate file storage** for chat photos and voice notes, before the database fills.

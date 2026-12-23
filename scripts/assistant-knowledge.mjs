@@ -85,7 +85,7 @@ export function buildKnowledge() {
     const k = c.next_cohorts[0];
     return {
       n: c.title, g: p.short, u: `course#${c.id}`,
-      f: [`Fee: ${fee(c)}.`, `Length: ${c.duration}.`, `Next start: ${day(k.start_date)}${k.register_by ? ` (register by ${day(k.register_by)})` : ''}.`,
+      f: [`Fee: ${fee(c)}.`, `Length: ${c.duration}.`, `Next start: ${day(k.start_date)}${k.register_from ? ` (registration ${day(k.register_from)} to ${day(k.register_by)})` : ''}.`,
         `Taught: ${MODES[c.delivery_mode].label.toLowerCase()}${c.delivery_confirmed ? '' : ' (planned)'}.`],
       ...(c.lecturer ? { l: c.lecturer } : {}),
     };

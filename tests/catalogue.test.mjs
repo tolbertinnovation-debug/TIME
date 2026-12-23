@@ -47,7 +47,7 @@ test('course.html shows one course from its address, with fee, dates and ways to
   assert.equal(await page.locator('.course-detail:visible').count(), 1);
   const course = page.locator('#diploma--quickbooks');
   assert.match(await course.textContent(), /US\$175 \(LRD 29,750\)/);
-  assert.match(await course.textContent(), /Classes begin March 8, 2027; register by January 4, 2027/);
+  assert.match(await course.textContent(), /Classes begin March 8, 2027; registration January 4, 2027 to March 8, 2027/);
   assert.match(await course.locator('a[href^="https://wa.me/"]').getAttribute('href'), /QuickBooks/);
   assert.equal(await course.locator('a', { hasText: 'Apply online' }).getAttribute('href'), 'https://learn.timeliberia.org/catalogue/diploma--quickbooks');
   assert.match(await page.title(), /^QuickBooks \| TIME Inc\./);

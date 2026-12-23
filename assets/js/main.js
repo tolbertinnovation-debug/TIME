@@ -648,6 +648,8 @@
   document.querySelectorAll("[data-countdown]").forEach(function (box) {
     var end = Date.parse(box.getAttribute("data-countdown"));
     if (isNaN(end)) return;
+    var opens = Date.parse(box.getAttribute("data-countdown-opens")) || 0;
+    var caption = box.parentNode.querySelector(".adh-card-label");
     var parts = [["days", "day"], ["hours", "hour"], ["minutes", "minute"]].map(function (u) {
       var cell = document.createElement("span"), num = document.createElement("strong"), label = document.createElement("small");
       cell.className = "adh-cd-unit";
@@ -655,7 +657,9 @@
       return { num: num, label: label, names: u, cell: cell };
     });
     function tick() {
-      var left = end - Date.now();
+      var opening = opens - Date.now() > 0;
+      if (caption) caption.textContent = opening ? "Registration opens in" : "Registration closes in";
+      var left = (opening ? opens : end) - Date.now();
       if (left <= 0) { box.textContent = "Registration for this intake has closed. Ask admissions about the next intake."; return false; }
       var values = [Math.floor(left / 864e5), Math.floor(left / 36e5) % 24, Math.floor(left / 6e4) % 60];
       parts.forEach(function (p, i) { p.num.textContent = values[i]; p.label.textContent = values[i] === 1 ? p.names[1] : p.names[0]; });
@@ -799,12 +803,9 @@
   }
 })();
 
-// The intake banner stops showing dates that have passed (Liberia keeps UTC).
+// The intake banner goes once registration has ended (Liberia keeps UTC).
 (() => {
   const banner = document.querySelector('.graduation-announcement');
-  const [register, begin] = banner ? banner.querySelectorAll('time') : [];
-  if (!register || !begin) return;
-  const passed = (time) => Date.now() > Date.parse(`${time.getAttribute('datetime')}T23:59:59Z`);
-  if (passed(begin)) banner.remove();
-  else if (passed(register)) banner.querySelector('p').replaceChildren('Classes begin ', begin);
+  const ends = banner && [...banner.querySelectorAll('time')].pop();
+  if (ends && Date.now() > Date.parse(`${ends.getAttribute('datetime')}T23:59:59Z`)) banner.remove();
 })();

@@ -1079,3 +1079,19 @@ model ChatFile {
   @@index([uploaderId, createdAt])
   @@map("chat_file")
 }
+
+// A fault the platform met, one row for each kind (the id is a fingerprint of the other details).
+model AppError {
+  id         String    @id
+  // "server" or "phone" (the page in the person's browser)
+  source     String
+  place      String
+  message    String
+  count      Int       @default(1)
+  notifiedAt DateTime?
+  firstAt    DateTime  @default(now())
+  lastAt     DateTime  @default(now())
+
+  @@index([lastAt])
+  @@map("app_error")
+}

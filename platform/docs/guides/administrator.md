@@ -14,6 +14,7 @@ You can see everything and step in anywhere. Use that power sparingly: each offi
 ## Oversight
 
 - **Activity:** every sign-in, failed sign-in, application, payment, mark, approval and change, newest first. Filter by person, kind and date.
+- **System health:** pages that failed (never who was using them), how fast the database answers, and how much storage chat photos and voice notes take. You are notified about a new kind of problem; choose **Mark as fixed** once it is dealt with.
 - **Approvals:** every request waiting anywhere. If an office is unable to decide in time, you can decide in its place. Say why in the note.
 - **Administration** home shows accounts by role and the latest activity.
 

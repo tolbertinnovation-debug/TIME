@@ -9,6 +9,7 @@ import { NavLink } from "@/components/nav-link";
 import { ScrollNav } from "@/components/scroll-nav";
 import { AppTabs, type MenuItem } from "@/components/app-tabs";
 import { OfflineSupport } from "@/components/offline";
+import { FaultReporter } from "@/components/fault-reporter";
 import { NavProgress } from "@/components/nav-progress";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -81,6 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <NavProgress />
+        {user && <FaultReporter />}
         <header className="site-header">
           <div className="wrap topbar">
             <Link className="brand" href={user ? "/dashboard" : "/sign-in"}>

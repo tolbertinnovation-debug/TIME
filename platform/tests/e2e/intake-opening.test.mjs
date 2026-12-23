@@ -8,6 +8,8 @@ const ctx = useApp({}, { keepOpeningDates: true });
 const QB = "diploma--quickbooks";
 
 test("the intake opens by itself: every course gets a weekday and a Saturday class", async () => {
+  // Registration really opens on 4 January 2027; here the day has already come.
+  await testDb(`UPDATE intake SET "opensOn" = '2026-09-08' WHERE name = 'March 2027'`);
   const visitor = await person(ctx);
   await visitor.goto(`${URL_BASE}/catalogue/${QB}`);
   assert.match(await visitor.locator(".course-apply").innerText(), /Create an account to apply/);

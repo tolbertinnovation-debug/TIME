@@ -11,7 +11,7 @@ test('the report finds dates however they are written, and counts the days', () 
   assert.ok(daysUntil('2027-01-04', Date.parse('2027-01-06T00:00:00Z')) < 0);
 });
 
-test('the home banner drops dates once they have passed', async () => {
+test('the home banner shows the registration dates, then goes when registration ends', async () => {
   const banner = async (now) => {
     const page = await openPage(ctx, 'index.html');
     await page.clock.setFixedTime(new Date(now));
@@ -20,9 +20,7 @@ test('the home banner drops dates once they have passed', async () => {
     await page.close();
     return text.join(' ');
   };
-  assert.match(await banner('2027-01-04T20:00:00Z'), /Register by January 4/);
-  const later = await banner('2027-01-05T08:00:00Z');
-  assert.ok(!later.includes('Register by') && /Classes begin March 8/.test(later), later);
+  assert.match(await banner('2027-03-08T20:00:00Z'), /Registration January 4 – March 8/);
   assert.equal(await banner('2027-03-09T08:00:00Z'), '');
 });
 

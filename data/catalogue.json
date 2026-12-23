@@ -139,7 +139,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -171,7 +172,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -203,7 +205,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -235,7 +238,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -267,7 +271,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -299,7 +304,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -331,7 +337,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -363,7 +370,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -395,7 +403,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -427,7 +436,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -459,7 +469,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -491,7 +502,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -523,7 +535,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -555,7 +568,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -587,7 +601,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -619,7 +634,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -651,7 +667,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -683,7 +700,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -715,7 +733,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -747,7 +766,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -779,7 +799,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -811,7 +832,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -843,7 +865,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -875,7 +898,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -907,7 +931,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -939,7 +964,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -971,7 +997,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1003,7 +1030,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1035,7 +1063,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1067,7 +1096,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1099,7 +1129,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1131,7 +1162,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1163,7 +1195,8 @@
       "delivery_confirmed": false,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1195,7 +1228,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1227,7 +1261,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1259,7 +1294,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1291,7 +1327,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1323,7 +1360,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1355,7 +1393,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1387,7 +1426,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",
@@ -1419,7 +1459,8 @@
       "delivery_confirmed": true,
       "next_cohorts": [
         {
-          "register_by": "2027-01-04",
+          "register_from": "2027-01-04",
+          "register_by": "2027-03-08",
           "start_date": "2027-03-08",
           "tracks": [
             "weekday",

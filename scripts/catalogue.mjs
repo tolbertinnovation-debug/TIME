@@ -62,7 +62,7 @@ export function catalogue() {
         tuition_usd: p.tuition ?? null, installments: p.installments ? 2 : null,
         delivery_mode: d.mode, delivery_confirmed: d.confirmed,
         next_cohorts: [
-          { register_by: '2027-01-04', start_date: '2027-03-08', tracks: ['weekday', 'saturday'] },
+          { register_from: '2027-01-04', register_by: '2027-03-08', start_date: '2027-03-08', tracks: ['weekday', 'saturday'] },
           { register_by: null, start_date: '2027-10-14', tracks: ['weekday', 'saturday'] },
         ],
       });
@@ -195,7 +195,7 @@ function courseArticle(c) {
     ['Duration', esc(c.duration)],
     ['Fee', esc(fee(c))],
     ['How it is taught', `${mode.label}${c.delivery_confirmed ? '' : ' (planned)'}. ${esc(p.online ? 'About 60% online and 40% in person.' : mode.text)}`],
-    ['Next start', `Classes begin ${day(first.start_date)}${first.register_by ? `; register by ${day(first.register_by)}` : ''}. Next intake: ${day(second.start_date)}.`],
+    ['Next start', `Classes begin ${day(first.start_date)}${first.register_from ? `; registration ${day(first.register_from)} to ${day(first.register_by)}` : ''}. Next intake: ${day(second.start_date)}.`],
     ...(p.online ? [] : [['Class times', 'Weekday afternoons or Saturdays']]),
     ...(src.lecturer ? [['Lecturer', esc(src.lecturer)]] : []),
   ];

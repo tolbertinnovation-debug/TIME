@@ -224,7 +224,7 @@ test('the home page has four area buttons, each leading to its own page', async 
   const links = page.locator('.areas a.area');
   assert.equal(await links.count(), 4);
   const expected = [
-    ['time-inc', /TIME Inc\.[\s\S]*rolling basis[\s\S]*Registration is in progress/],
+    ['time-inc', /TIME Inc\.[\s\S]*January 4 – March 8, 2027/],
     ['phica', /Phìtìa Academy/],
     ['consultation', /Consultation[\s\S]*Education[\s\S]*Agriculture/],
     ['books', /Book Production, Sales & Publications/],
@@ -268,7 +268,8 @@ test('the books page shows both book covers with order buttons', async () => {
 test('the Fees & Admissions hero counts down to the registration deadline', async () => {
   const page = await openPage(ctx, 'admissions.html', PHONE);
   const units = page.locator('.adh-countdown .adh-cd-unit');
-  const left = Date.parse('2027-01-04T16:00:00Z') - Date.now();
+  const opens = Date.parse('2027-01-04T00:00:00Z');
+  const left = (opens > Date.now() ? opens : Date.parse('2027-03-08T16:00:00Z')) - Date.now();
   if (left > 0) {
     assert.equal(await units.count(), 3);
     assert.equal(Number(await units.first().locator('strong').textContent()), Math.floor(left / 864e5));

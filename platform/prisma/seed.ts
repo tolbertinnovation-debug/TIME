@@ -9,7 +9,7 @@ type CatalogueCourse = {
   id: string; title: string; school_id: string; program_id: string; program: string;
   duration: string | null; tuition_usd: number | null; installments: number | null;
   delivery_mode: "online" | "blended" | "on-campus"; delivery_confirmed: boolean; lecturer?: string | null;
-  next_cohorts?: { register_by: string | null; start_date: string }[];
+  next_cohorts?: { register_from?: string; register_by: string | null; start_date: string }[];
 };
 type CatalogueProgram = { id: string; title: string; short: string; summary: string; learn: string[]; page: string };
 type Catalogue = { schools: { id: string; title: string; short: string; blurb: string }[]; programs?: CatalogueProgram[]; courses: CatalogueCourse[] };
@@ -42,13 +42,13 @@ async function main() {
   }
   // Intakes come from the start dates the website publishes. They start as "planned" and open by
   // themselves six months before classes start, unless the registrar has set another opening date.
-  const intakes = new Map<string, string | null>();
-  for (const c of cat.courses) for (const k of c.next_cohorts ?? []) if (!intakes.has(k.start_date)) intakes.set(k.start_date, k.register_by);
+  const intakes = new Map<string, { registerFrom?: string; registerBy: string | null }>();
+  for (const c of cat.courses) for (const k of c.next_cohorts ?? []) if (!intakes.has(k.start_date)) intakes.set(k.start_date, { registerFrom: k.register_from, registerBy: k.register_by });
   const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  for (const [start, registerBy] of intakes) {
+  for (const [start, { registerFrom, registerBy }] of intakes) {
     const name = monthYear.format(new Date(start));
     const data = { startDate: new Date(start), registerBy: registerBy ? new Date(registerBy) : null };
-    const opensOn = defaultOpensOn(data.startDate);
+    const opensOn = registerFrom ? new Date(registerFrom) : defaultOpensOn(data.startDate);
     await prisma.intake.upsert({ where: { name }, create: { name, ...data, opensOn }, update: data });
     await prisma.intake.updateMany({ where: { name, opensOn: null, status: "PLANNED" }, data: { opensOn } });
   }

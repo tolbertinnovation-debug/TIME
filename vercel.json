@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "main": true, "**": false } },
   "cleanUrls": true,
   "redirects": [
     { "source": "/(backend|platform|android|scripts|tests|partials|node_modules)/(.*)", "destination": "/", "permanent": false },

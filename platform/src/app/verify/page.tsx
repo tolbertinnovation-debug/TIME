@@ -23,7 +23,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<R
       {asked && (cert ? (
         <section className="card stack" aria-labelledby="result-h">
           <div className="row between"><h2 id="result-h">{cert.revokedAt ? "This certificate has been revoked" : "This certificate is genuine"}</h2><span className={`pill ${cert.revokedAt ? "bad" : "ok"}`}>{cert.revokedAt ? "Revoked" : "Valid"}</span></div>
-          <div className="table-wrap"><table><tbody>
+          <div tabIndex={0} className="table-wrap"><table><tbody>
             <tr><th scope="row">ID number</th><td>{cert.number}</td></tr>
             <tr><th scope="row">Awarded to</th><td>{cert.holderName}</td></tr>
             <tr><th scope="row">Award</th><td>{cert.title}, {cert.field}</td></tr>

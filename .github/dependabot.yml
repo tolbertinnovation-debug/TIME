@@ -51,6 +51,9 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
+      # Newer versions need a newer Android build target than the app uses (compileSdk 36).
+      - dependency-name: "androidx.core:core"
+        versions: [">=1.18.0"]
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions

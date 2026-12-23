@@ -28,7 +28,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
           <p><strong>How an intake opens.</strong> On its <em>applications open</em> date, an intake opens by itself: every course gets a weekday and a Saturday class, and students can apply until the <em>register by</em> date. Then close the classes that will not run on the <a href="/admin/classes">Classes</a> page. <strong>Open for applications</strong> does the same at once.</p>
           <p className="small muted">An intake with no opening date waits until you open it. Students who asked to be told about a course get a notification when it opens.</p>
         </div>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Intake</th><th>Classes start</th><th>Applications open</th><th>Register by</th><th>Classes</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {intakes.map((i) => (
@@ -76,7 +76,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
       <section className="stack" aria-labelledby="centres-h">
         <h2 id="centres-h">Study centres</h2>
         <p className="muted">Where blended classes meet in person.</p>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Centre</th><th>County</th><th>Address</th><th>Classes</th></tr></thead>
           <tbody>
             {centres.map((c) => <tr key={c.id}><td><strong>{c.name}</strong></td><td>{c.county}</td><td>{c.address ?? "—"}</td><td>{c._count.classes}</td></tr>)}

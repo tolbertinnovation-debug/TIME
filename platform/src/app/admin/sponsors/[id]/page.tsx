@@ -30,7 +30,7 @@ export default async function SponsorPage({ params, searchParams }: { params: Pr
       </div>
       <section className="stack" aria-labelledby="students-h">
         <h2 id="students-h">Sponsored students</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Student</th><th>Class</th><th>Consent to share progress</th><th></th></tr></thead>
           <tbody>
             {sponsor.sponsorships.map((s) => (

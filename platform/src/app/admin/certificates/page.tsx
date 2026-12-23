@@ -35,7 +35,7 @@ export default async function AdminCertificates({ searchParams }: { searchParams
           <button className="btn sm" type="submit">Search</button>
         </form>
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>ID number</th><th>Awarded to</th><th>Award</th><th>Awarded on</th><th>Issued by</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {certs.map((c) => (

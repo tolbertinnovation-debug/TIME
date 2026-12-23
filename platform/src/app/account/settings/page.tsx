@@ -57,7 +57,7 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
 
       <section className="card stack" aria-labelledby="details-h">
         <h2 id="details-h">Your details</h2>
-        <div className="table-wrap"><table><tbody>
+        <div tabIndex={0} className="table-wrap"><table><tbody>
           <tr><th scope="row">Name</th><td>{user.name}</td></tr>
           <tr><th scope="row">Email</th><td>{realEmail(user.email) ?? <span className="muted">None. You sign in with your phone number.</span>}</td></tr>
           <tr><th scope="row">Role</th><td>{ROLE_LABEL[user.role]}</td></tr>

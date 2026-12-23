@@ -89,7 +89,7 @@ export default async function LearnClass({ params, searchParams }: { params: Pro
       {result && (
         <section className="card stack" aria-labelledby="result-h">
           <div className="row between"><h2 id="result-h">Your result: {result.total} of 100</h2><span className={`pill ${result.passed ? "ok" : "bad"}`}>{result.passed ? "Pass" : `Below the pass mark of ${PASS_MARK}`}</span></div>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Part</th><th>Your points</th><th>Out of</th></tr></thead>
             <tbody>
               <tr><td>{CATEGORY_LABEL.CONTINUOUS}</td><td>{result.continuous}</td><td>{WEIGHTS.CONTINUOUS}</td></tr>

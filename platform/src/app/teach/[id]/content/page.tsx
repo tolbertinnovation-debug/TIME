@@ -36,7 +36,7 @@ export default async function Content({ params, searchParams }: { params: Promis
       {modules.map((m) => (
         <section className="stack" key={m.id} aria-label={m.title}>
           <h2>{m.title}</h2>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Lesson</th><th>Kind</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {m.lessons.map((l) => {

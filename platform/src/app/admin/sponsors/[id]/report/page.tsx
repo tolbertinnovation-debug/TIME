@@ -45,7 +45,7 @@ export default async function SponsorReport({ params, searchParams }: { params: 
             <section className="card stack" key={sid} aria-label={e.user.name}>
               <h2>{e.user.name} <span className="muted small">· {e.user.studentNumber ?? "no student number"}</span></h2>
               <p className="muted">{classLabel(e.class)}</p>
-              <div className="table-wrap"><table><tbody>
+              <div tabIndex={0} className="table-wrap"><table><tbody>
                 <tr><th scope="row">Enrolment</th><td>{ENROLMENT_LABEL[e.status]}</td></tr>
                 <tr><th scope="row">Attendance</th><td>{att === null ? "Not recorded yet" : `${att}% of sessions`}</td></tr>
                 <tr><th scope="row">Assessments handed in</th><td>{handedIn} of {e.class.assessments.length}</td></tr>

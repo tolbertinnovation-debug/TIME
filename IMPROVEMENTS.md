@@ -24,8 +24,8 @@ public repository after 60 days with no activity.
 8. **The retired old portal** (`backend/`): its packages have serious warnings, and its server and accounts are still online. Decide to delete or move the data, then remove it.
 
 ### Next to build
-1. Automatic accessibility checks for TIME Learning (the website has them).
-2. Error reporting from TIME Learning, so failures are seen without someone complaining.
-3. Show the administrator how much storage chat files use.
-4. Push notifications for new messages in the Android app.
-5. Lesson and assignment file uploads (after storage is chosen).
+1. Error reporting from TIME Learning, so failures are seen without someone complaining.
+2. Show the administrator how much storage chat files use.
+3. Push notifications for new messages in the Android app.
+4. Lesson and assignment file uploads (after storage is chosen).
+5. Move the Android app to the next build target, then update `androidx.core`.

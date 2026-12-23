@@ -17,7 +17,7 @@ export default async function Sponsors({ searchParams }: { searchParams: Promise
         <Intro more="A sponsor does not sign in. With the student's consent, you send them a summary of the student's progress each term.">People and organisations who pay for a student&apos;s training.</Intro>
         <Notices params={await searchParams} />
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Sponsor</th><th>Contact</th><th>Students</th><th>Agreed to share</th></tr></thead>
         <tbody>
           {sponsors.map((s) => (

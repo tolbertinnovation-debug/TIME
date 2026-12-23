@@ -31,7 +31,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<Rec
       {tickets.length > 0 && (
         <section className="stack" aria-labelledby="mine-h">
           <h2 id="mine-h">Your requests</h2>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Request</th><th>About</th><th>Updated</th><th>Status</th></tr></thead>
             <tbody>{tickets.map((t) => (
               <tr key={t.id}><td><Link href={`/help/${t.id}`}><strong>{t.subject}</strong></Link></td><td>{SUPPORT_LABEL[t.category]}</td><td className="nowrap">{formatDateTime(t.updatedAt)}</td><td><span className={`pill ${TICKET_STATUS[t.status][0]}`}>{TICKET_STATUS[t.status][1]}</span></td></tr>

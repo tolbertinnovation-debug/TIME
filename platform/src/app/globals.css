@@ -1053,3 +1053,4 @@ html.app .sa-panel { max-height: calc(100dvh - 100px); }
 .composer:has(textarea:placeholder-shown) .mic-btn, .room-row:has(textarea:placeholder-shown) .mic-btn { width: 46px; background: var(--olive-deep); color: #fff; }
 .composer:has(.mic-btn):has(textarea:placeholder-shown) > .send, .room-row:has(.mic-btn):has(textarea:placeholder-shown) > .send { display: none; }
 .composer:not(:has(textarea:placeholder-shown)) .mic-btn, .room-row:not(:has(textarea:placeholder-shown)) .mic-btn { display: none; }
+.table-wrap:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 2px; }

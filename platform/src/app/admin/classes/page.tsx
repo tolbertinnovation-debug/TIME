@@ -64,7 +64,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           <button className="btn ghost sm" type="submit" name="status" value="OPEN">Reopen ticked classes</button>
         </form>
       )}
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr>{manage && <th><TickAll form="bulk-classes" label="Tick every class in the list" /></th>}<th>Course</th><th>Intake</th><th>Schedule</th><th>Study</th><th>Lecturer</th><th>Enrolled</th><th>Applications</th>{manage && <th></th>}</tr></thead>
         <tbody>
           {classes.map((c) => (
@@ -97,7 +97,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
         <section className="stack" aria-labelledby="waiting-h">
           <h2 id="waiting-h">Students waiting for a course</h2>
           <p className="muted">They asked to be told when these courses open. Each gets a notification as soon as a class of the course takes applications.</p>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Course</th><th>Waiting</th></tr></thead>
             <tbody>{waitingRows.map((w) => <tr key={w.id}><td>{w.title}</td><td>{w.count}</td></tr>)}</tbody>
           </table></div>

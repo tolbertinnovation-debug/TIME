@@ -58,7 +58,7 @@ export default async function Refunds({ searchParams }: { searchParams: Promise<
 
       <section className="stack" aria-labelledby="sent-h">
         <h2 id="sent-h">Sent</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Sent on</th><th>Student</th><th>Amount</th><th>How</th><th>Reason</th><th>Approved by</th><th>Sent by</th></tr></thead>
           <tbody>
             {sent.map((r) => (

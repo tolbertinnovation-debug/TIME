@@ -23,7 +23,7 @@ export default async function Sessions({ params, searchParams }: { params: Promi
         <TeachNav classId={id} access={access} />
         <Notices params={await searchParams} />
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>When</th><th>Session</th><th>Kind</th><th>Attendance</th><th>Recording</th><th></th></tr></thead>
         <tbody>
           {sessions.map((s) => {

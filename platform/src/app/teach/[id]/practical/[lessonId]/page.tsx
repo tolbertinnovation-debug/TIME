@@ -29,7 +29,7 @@ export default async function SignOff({ params, searchParams }: { params: Promis
       {enrolments.length === 0 ? <p className="card">No students are enrolled in this class yet.</p> : (
         <form className="form" action={signOffPracticalAction}>
           <input type="hidden" name="classId" value={id} /><input type="hidden" name="lessonId" value={lessonId} />
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Completed</th><th>Student</th><th>Signed off</th></tr></thead>
             <tbody>
               {enrolments.map((e) => {

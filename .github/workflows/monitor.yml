@@ -1,0 +1,36 @@
+# Every half hour: are the website, the app download and TIME Learning working? A failure opens an
+# issue (GitHub emails the repository's owners); recovery closes it.
+name: Site monitor
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: site-monitor
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "Site monitor: something is not working"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the live sites
+        id: check
+        run: node scripts/automation/monitor.mjs > result.md && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+      - name: Open, or close, the issue
+        run: |
+          cat result.md
+          number=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == env.TITLE) | .number" | head -1)
+          if [ "${{ steps.check.outputs.ok }}" = "false" ]; then
+            if [ -z "$number" ]; then gh issue create --title "$TITLE" --body-file result.md; fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Everything is answering again."
+          fi

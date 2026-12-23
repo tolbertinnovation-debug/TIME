@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, PEOPLE, URL_BASE, signIn, signUp, useApp } from "./helpers.mjs";
+import { ADMIN, PEOPLE, URL_BASE, signIn, signUp, useApp, person } from "./helpers.mjs";
 
 // Inside the Android app the platform looks like a phone app: a tab bar at the bottom, a "More"
 // sheet for the rest of the menu, and no website footer. In a browser nothing changes.
@@ -86,5 +86,12 @@ test("in a normal browser nothing changes", async () => {
   assert.equal(await page.locator(".navbar").isVisible(), true);
   assert.equal(await page.locator(".site-footer").isVisible(), true);
   assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test("a wrong address shows a friendly page", async () => {
+  const page = await person(ctx);
+  await page.goto(`${URL_BASE}/no-such-page`);
+  await page.locator('h1:has-text("Page not found")').waitFor();
   await page.context().close();
 });

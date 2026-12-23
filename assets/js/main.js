@@ -798,3 +798,13 @@
     });
   }
 })();
+
+// The intake banner stops showing dates that have passed (Liberia keeps UTC).
+(() => {
+  const banner = document.querySelector('.graduation-announcement');
+  const [register, begin] = banner ? banner.querySelectorAll('time') : [];
+  if (!register || !begin) return;
+  const passed = (time) => Date.now() > Date.parse(`${time.getAttribute('datetime')}T23:59:59Z`);
+  if (passed(begin)) banner.remove();
+  else if (passed(register)) banner.querySelector('p').replaceChildren('Classes begin ', begin);
+})();

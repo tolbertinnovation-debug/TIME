@@ -1,0 +1,27 @@
+# Every Monday: what has gone out of date, broken or slow. One issue, rewritten each week.
+name: Weekly improvement report
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "Weekly improvement report"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/automation/report.mjs | tee report.md
+      - name: Write it to the issue
+        run: |
+          number=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == env.TITLE) | .number" | head -1)
+          if [ -z "$number" ]; then gh issue create --title "$TITLE" --body-file report.md; else gh issue edit "$number" --body-file report.md; fi

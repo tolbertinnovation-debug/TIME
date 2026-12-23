@@ -19,6 +19,8 @@ export const CAPABILITIES = {
   "admin.area": ["ADMIN", "LEADERSHIP", "REGISTRAR", "FINANCE"],
   // Read the full activity log
   "activity.view": ["ADMIN", "LEADERSHIP"],
+  // See faults, speed and storage
+  "system.view": ["ADMIN"],
   // See the list of accounts
   "users.view": ["ADMIN", "LEADERSHIP", "REGISTRAR"],
   // Change roles, suspend and restore accounts

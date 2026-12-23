@@ -41,6 +41,6 @@ for (const [size, viewport] of [["phone", PHONE], ["desktop", DESK]]) {
 
   test(`an administrator's pages, on a ${size}`, async () => {
     const page = await as(ctx, ADMIN, viewport);
-    assert.deepEqual(await check(page, ["/dashboard", "/admin", "/admin/users", "/admin/classes", "/admin/approvals", "/admin/setup", "/admin/activity", "/admin/support", "/finance", "/finance/students"]), []);
+    assert.deepEqual(await check(page, ["/dashboard", "/admin", "/admin/users", "/admin/classes", "/admin/approvals", "/admin/setup", "/admin/activity", "/admin/system", "/admin/support", "/finance", "/finance/students"]), []);
   });
 }

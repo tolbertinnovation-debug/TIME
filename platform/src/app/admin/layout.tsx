@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {can(user.role, "people.moderate") && <NavLink href="/admin/conduct">Reported people</NavLink>}
         {can(user.role, "users.view") && <NavLink href="/admin/users">Accounts</NavLink>}
         {can(user.role, "activity.view") && <NavLink href="/admin/activity">Activity</NavLink>}
+        {can(user.role, "system.view") && <NavLink href="/admin/system">System health</NavLink>}
       </nav>
       {children}
     </div>

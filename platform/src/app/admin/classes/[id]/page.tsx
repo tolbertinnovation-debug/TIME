@@ -71,7 +71,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
 
       <section className="stack" aria-labelledby="staff-h">
         <h2 id="staff-h">Lecturer and facilitators</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Name</th><th>Role</th><th>Email</th>{manage && <th></th>}</tr></thead>
           <tbody>
             {cls.staff.map((s) => (

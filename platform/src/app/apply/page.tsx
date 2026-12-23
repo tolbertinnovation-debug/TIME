@@ -68,7 +68,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
       {requests.length > 0 && (
         <section className="stack" aria-labelledby="apps-h">
           <h2 id="apps-h">Your applications</h2>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Sent</th><th>Class</th><th>Status</th><th>Registrar's note</th><th></th></tr></thead>
             <tbody>
               {requests.map((r) => (

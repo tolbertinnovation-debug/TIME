@@ -34,7 +34,7 @@ export default async function AdminOverview() {
       </div>
       <section className="stack" aria-labelledby="roles-h">
         <h2 id="roles-h">Accounts by role</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Role</th><th>Accounts</th></tr></thead>
           <tbody>{ROLES.map((r) => <tr key={r}><td>{ROLE_LABEL[r]}</td><td>{count.get(r) ?? 0}</td></tr>)}</tbody>
         </table></div>
@@ -42,7 +42,7 @@ export default async function AdminOverview() {
       {seeActivity && (
         <section className="stack" aria-labelledby="recent-h">
           <div className="row between"><h2 id="recent-h">Latest activity</h2><Link href="/admin/activity">See all activity</Link></div>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>When</th><th>What happened</th></tr></thead>
             <tbody>{recent.map((a) => <tr key={a.id}><td className="nowrap">{formatDateTime(a.createdAt)}</td><td>{a.summary}</td></tr>)}</tbody>
           </table></div>

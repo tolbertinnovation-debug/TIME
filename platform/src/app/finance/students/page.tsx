@@ -42,7 +42,7 @@ export default async function Balances({ searchParams }: { searchParams: Promise
           <button className="btn sm" type="submit">Search</button>
         </form>
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Student</th><th>Class</th><th>Charged</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th></tr></thead>
         <tbody>
           {rows.map((e) => {

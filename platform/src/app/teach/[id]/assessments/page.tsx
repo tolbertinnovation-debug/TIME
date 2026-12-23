@@ -31,7 +31,7 @@ export default async function Assessments({ params, searchParams }: { params: Pr
         return (
           <section className="stack" key={c} aria-label={CATEGORY_LABEL[c]}>
             <h2>{CATEGORY_LABEL[c]} <span className="muted small">· {WEIGHTS[c]} points</span></h2>
-            <div className="table-wrap"><table>
+            <div tabIndex={0} className="table-wrap"><table>
               <thead><tr><th>Assessment</th><th>How</th><th>Out of</th><th>Due</th><th>Handed in</th><th>Status</th></tr></thead>
               <tbody>
                 {items.map((a) => (

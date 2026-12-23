@@ -39,7 +39,7 @@ export default async function Conduct({ searchParams }: { searchParams: Promise<
       {done.length > 0 && (
         <section className="stack" aria-labelledby="done-h">
           <h2 id="done-h">Recently dealt with</h2>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>About</th><th>Reported by</th><th>Dealt with</th></tr></thead>
             <tbody>{done.map((r) => <tr key={r.id}><td><Link href={`/people/${r.reported.id}`}>{r.reported.name}</Link></td><td>{r.reporter?.name ?? "A removed account"}</td><td>{r.handledBy?.name ?? "—"} · {r.handledAt ? formatDateTime(r.handledAt) : ""}</td></tr>)}</tbody>
           </table></div>

@@ -20,7 +20,7 @@ export async function EvaluationSummary({ classId }: { classId: string }) {
   return (
     <div className="stack lg">
       <p className="muted">{s.responses} of {enrolled} students answered. Answers are anonymous: nobody at TIME can see who wrote what.</p>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Question</th><th>Average out of 5</th><th>Very good</th><th>Good</th><th>Fair</th><th>Poor</th><th>Very poor</th></tr></thead>
         <tbody>
           {QUESTIONS.map((q) => (

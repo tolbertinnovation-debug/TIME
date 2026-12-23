@@ -44,7 +44,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
         </form>
         <p className="muted small">{total} {total === 1 ? "account" : "accounts"}</p>
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Name</th><th>Email</th><th>Student no.</th><th>Joined</th><th>Status</th><th>Role</th>{manage && <th>Account</th>}</tr></thead>
         <tbody>
           {users.map((u) => (

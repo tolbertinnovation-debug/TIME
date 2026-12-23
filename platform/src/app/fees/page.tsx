@@ -43,7 +43,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Rec
           <article className="card stack" key={e.id}>
             <div className="row between"><h2>{classLabel(e.class)}</h2><FeePill status={status} /></div>
             <p>{feeSentence(status, e.arrangementUntil)}</p>
-            <div className="table-wrap"><table>
+            <div tabIndex={0} className="table-wrap"><table>
               <thead><tr><th>Charged</th><th>Amount</th></tr></thead>
               <tbody>
                 {e.charges.map((c) => <tr key={c.id}><td>{CHARGE_LABEL[c.kind]}{chargeDetail(c.kind, c.description) && <><br /><span className="muted small">{chargeDetail(c.kind, c.description)}</span></>}</td><td className="nowrap">{formatUsd(c.amountCents)}</td></tr>)}
@@ -53,7 +53,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
             {e.payments.length > 0 && (
-              <div className="table-wrap"><table>
+              <div tabIndex={0} className="table-wrap"><table>
                 <thead><tr><th>Paid on</th><th>Amount</th><th>How</th><th>Reference</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                   {e.payments.map((p) => (

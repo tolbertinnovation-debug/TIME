@@ -41,7 +41,7 @@ export default async function StaffAccess({ searchParams }: { searchParams: Prom
       {requests.length > 0 && (
         <section className="stack" aria-labelledby="mine-h">
           <h2 id="mine-h">Your requests</h2>
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Sent</th><th>Role</th><th>Status</th><th>Decision note</th><th></th></tr></thead>
             <tbody>
               {requests.map((r) => {

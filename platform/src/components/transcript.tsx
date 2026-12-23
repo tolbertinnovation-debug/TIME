@@ -23,14 +23,14 @@ export async function Transcript({ userId }: { userId: string }) {
         <p className="small muted">{ADDRESS}</p>
         <h2 style={{ marginTop: 8 }}>Academic transcript</h2>
       </header>
-      <div className="table-wrap"><table><tbody>
+      <div tabIndex={0} className="table-wrap"><table><tbody>
         <tr><th scope="row">Student</th><td><strong>{student.name}</strong></td></tr>
         <tr><th scope="row">Student number</th><td>{student.studentNumber ?? "Not yet given"}</td></tr>
         {student.county && <tr><th scope="row">County</th><td>{student.county}</td></tr>}
         <tr><th scope="row">Date produced</th><td>{formatDate(new Date())}</td></tr>
       </tbody></table></div>
       {rows.length === 0 ? <p>No classes are on record for this student.</p> : (
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr>
             <th>Course</th><th>Intake</th><th>Status</th>
             <th title="Continuous assessment">CA /{WEIGHTS.CONTINUOUS}</th><th title="Assignments and practical activities">A&amp;P /{WEIGHTS.ASSIGNMENT}</th>

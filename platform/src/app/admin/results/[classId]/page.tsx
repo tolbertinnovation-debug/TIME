@@ -26,7 +26,7 @@ export default async function ReviewResults({ params }: { params: Promise<{ clas
       <GradebookTable rows={book.rows} />
       <section className="stack" aria-labelledby="set-h">
         <h2 id="set-h">What the class was assessed on</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Assessment</th><th>Part of the grade</th><th>Out of</th><th>Marked</th></tr></thead>
           <tbody>{book.assessments.map((a) => <tr key={a.id}><td>{a.title}</td><td>{CATEGORY_LABEL[a.category]}</td><td>{a.maxScore}</td><td>{a.submissions.filter((s) => s.score !== null).length}</td></tr>)}</tbody>
         </table></div>

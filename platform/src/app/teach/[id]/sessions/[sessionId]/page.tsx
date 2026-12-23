@@ -28,7 +28,7 @@ export default async function TakeAttendance({ params, searchParams }: { params:
       {enrolments.length === 0 ? <p className="card">No students are enrolled in this class yet.</p> : (
         <form className="form" action={saveAttendanceAction}>
           <input type="hidden" name="classId" value={id} /><input type="hidden" name="sessionId" value={sessionId} />
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Student</th><th>Attendance</th></tr></thead>
             <tbody>
               {enrolments.map((e) => (

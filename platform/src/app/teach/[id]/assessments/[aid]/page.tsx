@@ -86,7 +86,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
 
       <section className="stack" aria-labelledby="work-h">
         <h2 id="work-h">Students' work</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Student</th><th>Handed in</th><th>Mark</th><th></th></tr></thead>
           <tbody>
             {enrolments.map((e) => {

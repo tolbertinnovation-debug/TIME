@@ -42,7 +42,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
 
       <section className="stack" aria-labelledby="charges-h">
         <h2 id="charges-h">Charges</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Date</th><th>Charge</th><th>Amount</th></tr></thead>
           <tbody>
             {e.charges.map((c) => <tr key={c.id}><td className="nowrap">{formatDate(c.createdAt)}</td><td>{CHARGE_LABEL[c.kind]}: {c.description}</td><td className="nowrap">{formatUsd(c.amountCents)}</td></tr>)}
@@ -65,7 +65,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
 
       <section className="stack" aria-labelledby="payments-h">
         <h2 id="payments-h">Payments</h2>
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Paid on</th><th>Amount</th><th>How</th><th>Reference</th><th>Status</th><th>Receipt</th></tr></thead>
           <tbody>
             {e.payments.map((p) => (
@@ -98,7 +98,7 @@ export default async function Statement({ params, searchParams }: { params: Prom
         <h2 id="refunds-h">Refunds</h2>
         {figures.pendingRequests > 0 && <p className="notice info" role="status">A refund request is waiting for approval by academic leadership.</p>}
         {e.refunds.length > 0 ? (
-          <div className="table-wrap"><table>
+          <div tabIndex={0} className="table-wrap"><table>
             <thead><tr><th>Approved</th><th>Amount</th><th>Reason</th><th>Status</th><th>Sent</th></tr></thead>
             <tbody>
               {e.refunds.map((r) => (

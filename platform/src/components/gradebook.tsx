@@ -8,7 +8,7 @@ const STATE = { IN_REVIEW: ["wait", "Waiting for approval"], PUBLISHED: ["ok", "
 // The class gradebook: the four parts of the grade, the total out of 100, and pass or below the pass mark.
 export function GradebookTable({ rows }: { rows: Row[] }) {
   return (
-    <div className="table-wrap"><table>
+    <div tabIndex={0} className="table-wrap"><table>
       <thead><tr>
         <th>Student</th>
         <th>Continuous /{WEIGHTS.CONTINUOUS}</th><th>Assignments &amp; practical /{WEIGHTS.ASSIGNMENT}</th><th>Midterm /{WEIGHTS.MIDTERM}</th><th>Final /{WEIGHTS.FINAL}</th>

@@ -8,7 +8,7 @@ type Row = { id: string; status: keyof typeof PILL; enrolledAt: Date; user: { na
 // The list of students in a class, shown to staff.
 export function Roster({ enrolments }: { enrolments: Row[] }) {
   return (
-    <div className="table-wrap"><table>
+    <div tabIndex={0} className="table-wrap"><table>
       <thead><tr><th>Student</th><th>Student number</th><th>County</th><th>Phone</th><th>Enrolled</th><th>Status</th></tr></thead>
       <tbody>
         {enrolments.map((e) => (

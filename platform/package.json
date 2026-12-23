@@ -2,7 +2,9 @@
   "name": "time-learning-platform",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "description": "TIME Learning: the online learning platform for TIME Inc. (Next.js, Prisma, Better Auth, PostgreSQL).",
   "scripts": {
     "dev": "next dev",
@@ -33,6 +35,7 @@
     "@types/pg": "^8.11.10",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "axe-core": "^4.14.1",
     "dotenv": "^17.2.0",
     "playwright": "1.63.0",
     "prisma": "7.10.1",

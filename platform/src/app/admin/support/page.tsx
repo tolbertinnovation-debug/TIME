@@ -30,7 +30,7 @@ export default async function SupportDesk({ searchParams }: { searchParams: Prom
           <Link href="/admin/support?show=closed" aria-current={closed ? "page" : undefined}>Closed</Link>
         </nav>
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Request</th><th>From</th><th>About</th><th>Updated</th><th>Status</th></tr></thead>
         <tbody>
           {tickets.map((t) => (

@@ -24,7 +24,7 @@ export default async function Evaluations() {
         <h1>Course evaluations</h1>
         <p className="muted">What students said about each class. Answers are anonymous, and a class&apos;s results appear once at least {MIN_RESPONSES} students have answered.</p>
       </div>
-      <div className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Class</th><th>Lecturer</th><th>Answered</th><th>Overall, out of 5</th></tr></thead>
         <tbody>
           {classes.map((c) => {

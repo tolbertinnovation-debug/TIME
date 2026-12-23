@@ -21,7 +21,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
       <article className="card stack">
         <div className="row between"><h1 style={{ fontSize: "1.4rem" }}>Receipt {p.receiptNumber}</h1><span className="pill ok">Payment confirmed</span></div>
         <p className="muted">Technical Institute for Many Empowerment (TIME) Inc.</p>
-        <div className="table-wrap"><table><tbody>
+        <div tabIndex={0} className="table-wrap"><table><tbody>
           <tr><th scope="row">Received from</th><td>{p.enrolment.user.name}{p.enrolment.user.studentNumber ? ` (${p.enrolment.user.studentNumber})` : ""}</td></tr>
           <tr><th scope="row">For</th><td>{classLabel(p.enrolment.class)}</td></tr>
           <tr><th scope="row">Amount</th><td><strong>{formatUsd(p.amountCents)}</strong></td></tr>

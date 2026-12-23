@@ -62,7 +62,7 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
         {enrolments.length > 0 && (flagged > 0
           ? <p className="notice info" role="status">{flagged} {flagged === 1 ? "student needs" : "students need"} your attention. The last column says why.</p>
           : <p className="small muted">No student is flagged for low attendance, falling behind on lessons or missed work.</p>)}
-        <div className="table-wrap"><table>
+        <div tabIndex={0} className="table-wrap"><table>
           <thead><tr><th>Student</th><th>Student number</th><th>Phone</th><th>Online lessons</th><th>Practical</th><th>Attendance</th><th>Needs attention</th><th><span className="skip">Message</span></th></tr></thead>
           <tbody>
             {enrolments.map((e) => {

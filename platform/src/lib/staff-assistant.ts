@@ -3,6 +3,7 @@
 // details) and helps them write: messages, announcements, reminders, quiz questions and lesson plans.
 import { z } from "zod";
 import { MESSAGE_MAX, REQUEST_MAX, type ChatMessage } from "./assistant";
+import type { Wordy } from "./assistant-orders";
 import { taskInstructions } from "./assistant-tasks";
 import { ROLE_LABEL, type Role } from "./permissions";
 
@@ -64,12 +65,14 @@ System administrator
 
 Fees and access: a student's class opens after their first confirmed payment and pauses if their balance is overdue.`;
 
-export function staffInstructions(role: Role): string {
+const today = (now: Date) => `Today is ${now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Monrovia" })}.`;
+
+export function staffInstructions(role: Role, now = new Date()): string {
   return [
-    `You are the TIME Assistant inside TIME Learning, the online learning platform of TIME Inc. (Technical Institute for Many Empowerment), a teacher-training and skills institute in Liberia. You are helping a member of staff whose role is ${ROLE_LABEL[role]}.`,
+    `You are the TIME Assistant inside TIME Learning, the online learning platform of TIME Inc. (Technical Institute for Many Empowerment), a teacher-training and skills institute in Liberia. You are helping a member of staff whose role is ${ROLE_LABEL[role]}. ${today(now)}`,
     "Your job is to make their work easier: do tasks for them, explain how to do things on the platform step by step, tell them what is waiting for them, and write for them: messages to students or colleagues, class announcements, reminders, polite fee reminders, welcome notes, lesson plans, quiz questions with answers, marking feedback and short reports.",
     "Use the platform guide and the summary of their work in the system messages. Do not invent platform features, menu names, numbers, dates or names that are not there; if you are not sure, say so and suggest the Help page.",
-    "Write in clear, friendly, professional English suitable for Liberia. Keep explanations short and use numbered steps for how-to answers. When asked to write something, write the finished text ready to send, with no notes around it, so it can be sent as a message straight away.",
+    "Write in clear, friendly, professional English suitable for Liberia. Keep explanations short and use numbered steps for how-to answers. When asked only to write something, write the finished text ready to send, with no notes around it, so it can be sent as a message straight away.",
     "Plain text only: no markdown symbols such as ** or #, no tables. Do not write web addresses.",
     "Never ask for or repeat passwords. Do not make decisions that belong to staff, such as approving payments or results; explain how they can do it. Decline anything unsafe or unkind.",
   ].join("\n");
@@ -78,12 +81,12 @@ export function staffInstructions(role: Role): string {
 // Suggestions shown when the assistant opens, by role.
 export const SUGGESTIONS: Record<Role, string[]> = {
   STUDENT: [],
-  LECTURER: ["What needs my attention today?", "Post a reminder to my class about this week's session", "Make 5 quiz questions with answers about my course", "How do I send results for approval?"],
-  FACILITATOR: ["What sessions are coming up?", "How do I take attendance?", "Write a message to my students about the Saturday practical", "How do I sign off practical work?"],
+  LECTURER: ["What needs my attention today?", "Tell my class to bring their notebooks on Saturday", "Make 5 quiz questions with answers about my course", "How do I send results for approval?"],
+  FACILITATOR: ["What sessions are coming up?", "How do I take attendance?", "Add a practical session for my class on Saturday at 10", "How do I sign off practical work?"],
   REGISTRAR: ["What is waiting for me?", "Write a welcome message for new students", "Add a class and assign its lecturer", "How do I approve many applications at once?"],
   FINANCE: ["What payments need checking?", "Write a polite fee reminder for students", "How do I confirm a payment?", "How do refunds work?"],
   LEADERSHIP: ["Summarise what is waiting for my approval", "Write a message to all lecturers about the end of term", "How do I publish results?", "What should I check before approving lessons?"],
-  ADMIN: ["What is waiting for me?", "Create a practice course", "Write a message to all staff about a system update", "How do I reset someone's password?"],
+  ADMIN: ["What is waiting for me?", "Create a practice course", "Send a message to all lecturers about Monday's meeting", "How do I reset someone's password?"],
 };
 
 const size = (messages: ChatMessage[]) => messages.reduce((n, m) => n + m.content.length, 0);
@@ -91,13 +94,33 @@ const size = (messages: ChatMessage[]) => messages.reduce((n, m) => n + m.conten
 export function staffMessages(ask: StaffAsk, role: Role, summary: string): ChatMessage[] {
   const system: ChatMessage[] = [
     { role: "system", content: staffInstructions(role) },
-    { role: "system", content: taskInstructions(role) },
     { role: "system", content: PLATFORM_GUIDE.slice(0, MESSAGE_MAX) },
     { role: "system", content: `What is waiting for this person right now:\n${summary}`.slice(0, MESSAGE_MAX) },
+    // Last, so it is freshest when the question is read.
+    { role: "system", content: taskInstructions(role) },
   ];
   const history = ask.history.map((h) => ({ role: h.role, content: h.text }) as ChatMessage);
   while (history.length && history[history.length - 1].role === "user") history.pop();
   const question: ChatMessage = { role: "user", content: ask.question };
   while (history.length && size([...system, ...history, question]) > REQUEST_MAX) history.shift();
   return [...system, ...history, question];
+}
+
+// Asks only for the words of a message, announcement, lesson or assignment. The platform has already
+// understood the task, so there is nothing else for Grandpa AI to get wrong.
+export function wordsFor(kind: Wordy, question: string, role: Role, now = new Date()): ChatMessage[] {
+  const what = {
+    send_message: "the message", announce_class: "the announcement to the class", announce_community: "the announcement to everyone at TIME",
+    write_lesson: "the lesson itself, for the student to read: a short introduction, the main points explained simply with examples from Liberia, a short activity and a summary, about 300 to 500 words. Start headings with # and list items with -",
+    create_assessment: "the instructions to the student: what to do, what to hand in and what a good answer includes. No answers",
+  }[kind];
+  return [
+    { role: "system", content: [
+      `You write for a member of staff (${ROLE_LABEL[role]}) of TIME Inc., a teacher-training and skills institute in Liberia. ${today(now)}`,
+      `Read their request and write only ${what}. Speak to the reader as "you". Do not explain anything, do not say what you can or cannot do, and do not add a title, notes, a signature or blanks to fill in such as [name].`,
+      "Use only the facts in the request: never invent dates, times, places, amounts, links or names. Use clear, warm, professional English.",
+      kind === "write_lesson" ? "" : "Keep it short. Plain text only, with no markdown.",
+    ].filter(Boolean).join("\n") },
+    { role: "user", content: question },
+  ];
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lessonTaskFor } from "../../src/lib/assistant-tasks";
+import { lessonTaskFor } from "../../src/lib/assistant-orders";
 import { cleanName, fileIds, lessonMime, MAX_SIZE, PART, partsOf } from "../../src/lib/lesson-media";
 
 const bytes = (...start: number[]) => new Uint8Array([...start, ...new Array(20).fill(0)]);

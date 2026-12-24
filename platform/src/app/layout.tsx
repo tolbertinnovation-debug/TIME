@@ -153,7 +153,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <form action={signOutAction} className="app-sheet-signout"><button className="btn ghost" type="submit"><Icon name="signout" size={18} />Sign out</button></form>
           </AppTabs>
         )}
-        {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} canAddFiles={mayAddLessonFiles(user.role)} />}
+        {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant role={user.role} firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} canAddFiles={mayAddLessonFiles(user.role)} />}
       </body>
     </html>
   );

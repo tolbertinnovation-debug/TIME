@@ -68,7 +68,7 @@ export async function prepareForm(user: CurrentUser, { kind, args: a }: TaskAsk)
   switch (kind) {
     case "give_teaching_role": {
       const people = await candidates(a.person ?? "");
-      if (!people.length) return { problem: a.person ? `No account was found for “${a.person}”. They need to create an account on TIME Learning first.` : "Tell me the person's full name and I will find their account." };
+      if (!people.length) return { problem: a.person ? `No account was found for “${a.person}”. They need to create an account on TIME Learning first.` : 'Type the person\'s full name, for example: "Make Mary Doe a lecturer".' };
       const roles = [{ value: "LECTURER", label: "Lecturer" }, { value: "FACILITATOR", label: "Study centre facilitator" }];
       return done([select("userId", "Person", people, chosen(people, a.person)), select("role", "Role", roles, /facilit/i.test(a.role ?? "") ? "FACILITATOR" : "LECTURER")],
         "Check that this is the right person: lecturers see their students' work and marks. An account has one role, so a student's own student pages close.");

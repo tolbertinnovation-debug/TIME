@@ -38,7 +38,7 @@ export function taskInstructions(role: Role): string {
     'TASK {"task":"assign_staff","person":"Mary Doe","class":"QuickBooks March 2027 weekday"}',
     "The platform then opens a form with those details for the person to check, and it is done when they press the button. So never say that a task is already done.",
     "Use only what the person said, and leave out anything they did not say: they can fill it in. Never invent names, dates or links. For messages, announcements, lessons and instructions, write the full text yourself. Put everything on one line and write \\n for a new line inside the text.",
-    "If they only ask how something is done, or ask you to write something without sending it, answer normally with no TASK line.",
+    "If they only ask how something is done, or ask for words without saying who they are for, answer normally with no TASK line. If they then say to send, post, save or do it, write the TASK line with those words in it.",
     ...(teaches(role) ? ["With the + button they can attach photos, documents, videos and voice recordings for a lesson. You cannot open attached files, only see how many there are: never describe what is in them. When files are attached, use write_lesson for a new lesson, or add_to_lesson for one that already exists."] : []),
     "The tasks, with their details:",
     ...tasksFor(role).map((k) => `- ${k}: ${TASKS[k].args}`),
@@ -85,43 +85,7 @@ export function readTasks(raw: string, role: Role): { text: string; tasks: TaskA
   return { text: text.replace(/```(?:json)?/g, "").trim(), tasks };
 }
 
-// Files were attached: they go to the first lesson task, and one is opened if there is none.
-export function lessonTaskFor(question: string, tasks: TaskAsk[], role: Role): TaskAsk[] {
-  if (!TASKS.write_lesson.allowed(role) || tasks.some((t) => t.kind === "write_lesson" || t.kind === "add_to_lesson")) return tasks;
-  const existing = /\b(?:to|in|into)\s+(?:the|my|this|that)\s+(?:draft\s+|existing\s+)?lesson\b(?:\s+(?:called|named|about|on|titled))?\s*(.*)/i.exec(question);
-  if (existing) return [{ kind: "add_to_lesson", args: { lesson: tidy(existing[1]) } }, ...tasks];
-  const about = /\blesson\s+(?:about|on|called|named|titled)\s+(.+?)(?=\s+(?:for|in|with|using|from)\b|[,.;]|$)/i.exec(question);
-  const title = tidy(about?.[1]);
-  return [{ kind: "write_lesson", args: title ? { title: title[0].toUpperCase() + title.slice(1) } : {} }, ...tasks];
-}
-
-const MONTH = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d\d)\b/i;
-const tidy = (s: string | undefined) => (s ?? "").replace(/^["“'\s]+|["”'\s.]+$/g, "");
-
-// Plain orders the platform can read without Grandpa AI, for when it answers with steps or not at all.
-export function guessTask(question: string, role: Role): TaskAsk | null {
-  const q = question.trim().replace(/\s+/g, " ").replace(/^(?:please|kindly|can you|could you|i want you to|help me(?: to)?)\s+/i, "").replace(/^please\s+/i, "");
-  const task = (kind: TaskKind, args: Record<string, string>): TaskAsk | null => (TASKS[kind].allowed(role) ? { kind, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v)) } : null);
-  const person = tidy(q.match(/\b(?:make|assign|with)\s+((?:[A-Z][\w.'-]*\s?){1,5})(?=\s*(?:the|a|as)\b)/)?.[1]);
-
-  if (/^(?:create|add|make|start|set up)\s+(?:a|an|the|one|new|\s)*(?:new|trial|test|practice|demo)?\s*course\b/i.test(q)) {
-    const title = tidy(q.match(/\b(?:named?|called|titled)\s+["“]?(.+?)["”]?(?=\s+(?:and|for|with|in|on|to)\b|[,.;]|$)/i)?.[1]);
-    return task("create_practice_course", { title, lecturer: person, intake: q.match(MONTH)?.[0] ?? "" });
-  }
-  if (/^(?:create|add|set up)\s+(?:a|an|the|new|weekday|saturday|online|\s)*class\b/i.test(q)) {
-    return task("create_class", {
-      course: tidy(q.match(/\bclass\s+(?:for|of|in)\s+(.+?)(?=\s+(?:for|in|on|with|and|starting)\b|[,.;]|$)/i)?.[1]),
-      intake: q.match(MONTH)?.[0] ?? "", schedule: q.match(/\b(weekday|saturday)/i)?.[1] ?? "", study: q.match(/\b(online|blended)\b/i)?.[1] ?? "",
-    });
-  }
-  const assign = q.match(/^(?:assign|put)\s+(.+?)\s+(?:as\s+(?:the\s+|a\s+)?(?:lecturer|facilitator)\s+)?(?:to|on|for|of|in)\s+(.+)$/i);
-  if (assign) return task("assign_staff", { person: tidy(assign[1]), class: tidy(assign[2]) });
-  const role_ = q.match(/^make\s+(.+?)\s+(?:a|an|the)\s+(lecturer|facilitator|study centre facilitator)\b(?:\s+(?:of|for|in)\s+(.+))?$/i);
-  if (role_) return role_[3] ? task("assign_staff", { person: tidy(role_[1]), class: tidy(role_[3]) }) : task("give_teaching_role", { person: tidy(role_[1]), role: role_[2] });
-  return null;
-}
-
-const SKIP = new Set(["the", "a", "an", "of", "for", "in", "on", "to", "and", "class", "course", "intake", "mr", "mrs", "ms", "dr", "students"]);
+const SKIP = new Set(["my", "our", "all", "the", "a", "an", "of", "for", "in", "on", "to", "and", "class", "course", "intake", "mr", "mrs", "ms", "dr", "students"]);
 export const words = (s: string) => [...new Set((s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) ?? []).filter((w) => !SKIP.has(w)))];
 const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
 

@@ -108,7 +108,7 @@ test("staff get an assistant inside the platform that knows their work and draft
   const admin = await as(ctxApp, ADMIN, DESK);
   await admin.goto(`${URL_BASE}/dashboard`);
   await admin.click(".sa-launch");
-  await admin.click('.sa-suggest button >> nth=0');
+  await admin.click('.sa-suggest button:not(.sa-can) >> nth=0');
   await admin.locator('.sa-msg.bot p:has-text("Evening classes depend on the program")').waitFor();
   const sent = received.at(-1).body.messages;
   assert.match(sent[0].content, /System administrator/);

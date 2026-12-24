@@ -102,3 +102,46 @@ test("a wrong detail is explained, and cancelling changes nothing, even when Gra
   assert.equal(await count(), before);
   await rita.context().close();
 });
+
+test("a clear order is done by the platform, and Grandpa AI only writes the words", async () => {
+  const leo = await as(ctx, PEOPLE.lecturer);
+  await leo.goto(`${URL_BASE}/dashboard`);
+  reply = "Dear class,\nPlease bring your notebooks on Saturday.\n[Your Name]";
+  await say(leo, "Please tell my class to bring their notebooks on Saturday");
+  await leo.locator('.sa-task h3:has-text("Post an announcement to a class")').waitFor();
+  assert.equal(await leo.inputValue(".sa-task textarea"), "Dear class,\nPlease bring your notebooks on Saturday.");
+  assert.equal(await leo.inputValue(".sa-task input[name=title]"), "Bring your notebooks on Saturday");
+  assert.equal(sent.length, 2, "asked only for the words");
+  assert.ok(!JSON.stringify(sent).includes("TASK"));
+  await leo.waitForTimeout(600);
+  await shot(leo, "order-form");
+  await leo.click('.sa-task button:has-text("Cancel")');
+
+  // It says it cannot: its words are not used, and simple ones are there instead.
+  reply = "I cannot post this for you from here. Go to My classes.";
+  await say(leo, "Tell my class to bring their notebooks on Saturday");
+  await leo.locator(".sa-task textarea").waitFor();
+  assert.equal(await leo.inputValue(".sa-task textarea"), "Dear class,\n\nPlease bring your notebooks on Saturday.\n\nThank you.");
+  await leo.click('.sa-task button:has-text("Cancel")');
+
+  // Everything it can do is one tap away, with no Grandpa AI.
+  reply = ""; sent = null;
+  await say(leo, "What can you do?");
+  await leo.locator(".sa-menu button").first().waitFor();
+  await leo.waitForTimeout(600);
+  await shot(leo, "order-menu");
+  assert.equal(await leo.locator('.sa-menu button:has-text("lecturer")').count(), 0, "only this person's own tasks");
+  await leo.click('.sa-menu button:has-text("Save a lesson as a draft")');
+  await leo.locator('.sa-task button:has-text("Save the draft")').waitFor();
+  assert.equal(sent, null);
+  await leo.click('.sa-task button:has-text("Cancel")');
+
+  // An outage is explained, and one tap asks again.
+  await say(leo, "How do I send results for approval?");
+  await leo.locator('.sa-error button:has-text("Try again")').waitFor();
+  reply = "Open My classes and choose Gradebook.";
+  await leo.click('.sa-error button:has-text("Try again")');
+  await leo.locator('.sa-msg:has-text("choose Gradebook")').waitFor();
+  assert.deepEqual(leo.problems.filter((p) => !/503/.test(p)), []);
+  await leo.context().close();
+});

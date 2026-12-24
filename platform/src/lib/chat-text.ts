@@ -34,7 +34,7 @@ export function dayLabel(date: Date, now: Date): string {
 export const dayKey = (date: Date) => DAY.format(date);
 
 // How long after sending a message its author can still correct it.
-export const EDIT_HOURS = 2;
+export const EDIT_HOURS = 3;
 export const canStillEdit = (sentAt: Date, now = new Date()) => now.getTime() - sentAt.getTime() < EDIT_HOURS * 3_600_000;
 
 export const CHAT_MAX = 1000;

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { canStillEdit, dayLabel, splitLinks } from "../../src/lib/chat-text";
 
 describe("class chat text", () => {
-  it("lets a message be corrected for two hours", () => {
+  it("lets a message be corrected for three hours", () => {
     const sent = new Date("2027-01-04T10:00:00Z");
-    expect(canStillEdit(sent, new Date("2027-01-04T11:59:59Z"))).toBe(true);
-    expect(canStillEdit(sent, new Date("2027-01-04T12:00:00Z"))).toBe(false);
+    expect(canStillEdit(sent, new Date("2027-01-04T12:59:59Z"))).toBe(true);
+    expect(canStillEdit(sent, new Date("2027-01-04T13:00:00Z"))).toBe(false);
   });
 
   it("finds web links without treating the message as HTML", () => {

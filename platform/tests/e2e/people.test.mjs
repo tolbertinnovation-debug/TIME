@@ -130,7 +130,7 @@ test("everyone chats in the TIME Community; the office posts an announcement tha
   const ben = await as(ctx, PEOPLE.ben, DESK);
   await ben.goto(`${URL_BASE}/community`);
   await ben.locator('.room-empty:has-text("Welcome to the TIME Community")').waitFor();
-  assert.equal(await ben.locator(".room-announce-pick").count(), 0, "students cannot post announcements");
+  assert.equal(await ben.locator(".announce-btn").count(), 0, "students cannot post announcements");
   assert.equal(await ben.locator(".room-lock").count(), 0);
 
   const ama = await as(ctx, PEOPLE.ama, DESK);
@@ -164,7 +164,7 @@ test("everyone chats in the TIME Community; the office posts an announcement tha
   await ama.goto(`${URL_BASE}/dashboard`);
   const rita = await as(ctx, PEOPLE.registrar, DESK);
   await rita.goto(`${URL_BASE}/community`);
-  await rita.check(".room-announce-pick input");
+  await rita.click(".announce-btn");
   await rita.fill("#chat-input", "Classes resume on Monday 4 January. Welcome back!");
   await rita.click('.room-compose button:has-text("Announce")');
   await rita.locator('.room-msg.announce:has-text("Classes resume on Monday")').waitFor();

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { lockChatAction, pinChatAction, removeChatAction, sendChatAction } from "@/app/classroom-actions";
+import { editChatAction, lockChatAction, pinChatAction, removeChatAction, sendChatAction } from "@/app/classroom-actions";
 import { Avatar } from "@/components/avatar";
 import { ChatHead } from "@/components/chat-head";
 import { ChatRoom } from "@/components/class-chat";
 import { Online } from "@/components/online";
+import { RoomLock } from "@/components/room-lock";
 import { RoomInfo } from "@/components/room-info";
 import { writableAmong } from "@/lib/messages";
 import { presenceFor } from "@/lib/presence";
@@ -50,6 +51,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
         detail={`${people} ${people === 1 ? "person" : "people"}${active ? ` · ${active} active now` : ""}`}
       >
         <RoomInfo>
+          {place.moderate && <RoomLock initial={cls.chatLocked} lock={lockChatAction.bind(null, classId)} />}
           <p className="small muted">{classLabel(cls)}</p>
           <p className="small"><Link href={place.staff ? `/teach/${classId}` : `/learn/${classId}`}>Go to {cls.course.title}</Link></p>
           {place.staff && <TeachNav classId={classId} access={place.staff} />}
@@ -70,7 +72,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
         feed={`/api/classroom/${classId}`} me={user.id} staff={Boolean(place.staff)} moderate={place.moderate}
         initial={messages} initialLocked={cls.chatLocked} serverNow={new Date().toISOString()}
         text={{ audience: "the class", moderator: "the lecturer", welcome: "Welcome to the class chat.", welcomeText: "Say hello, ask about the course or share something useful with your class." }}
-        send={sendChatAction.bind(null, classId)} remove={removeChatAction.bind(null, classId)} pin={pinChatAction.bind(null, classId)} lock={lockChatAction.bind(null, classId)}
+        send={sendChatAction.bind(null, classId)} edit={editChatAction.bind(null, classId)} remove={removeChatAction.bind(null, classId)} pin={pinChatAction.bind(null, classId)} lock={lockChatAction.bind(null, classId)}
       />
     </div>
   );

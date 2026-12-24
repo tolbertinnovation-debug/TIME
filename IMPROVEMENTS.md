@@ -12,6 +12,8 @@
 The checks are in `scripts/automation/`. GitHub may run scheduled jobs late, and pauses them in a
 public repository after 60 days with no activity.
 
+Vercel builds only `main`: a copy for every branch used up the daily deployment limit (23 December 2026).
+
 ## Backlog
 
 ### Needs a decision or an account from TIME

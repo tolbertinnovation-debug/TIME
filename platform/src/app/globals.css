@@ -650,8 +650,8 @@ img.avatar { object-fit: cover; background: var(--olive-soft); }
 .room-msg.announce { max-width: 100%; align-self: stretch; }
 .room-msg.announce .room-bubble { flex: 1; border: 1px solid #f0dfb0; border-left: 4px solid #e0b64a; border-radius: 12px; background: #fffaf0; color: var(--ink); }
 .room-msg.announce.mine .room-meta, .room-msg.announce.mine .room-tools button { color: var(--muted); }
+.room-msg.announce.mine .room-pinned { color: var(--amber); }
 .room-msg.announce.mine .room-text a { color: var(--olive-deep); }
-.room-announce-pick { margin: 6px 0 0; font-size: .86rem; }
 .room-person { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; padding: 2px 4px; border-radius: 8px; }
 .room-person:hover { background: var(--olive-tint); }
 .room-side { position: sticky; top: 16px; }
@@ -952,7 +952,7 @@ html.offline .presence-ago { display: none; }
 .chat-screen .room-log > :first-child { margin-top: auto; }
 .chat-screen .room-empty { margin-block: auto; }
 .chat-screen .room-pin { border: 1px solid #f0dfb0; border-radius: 14px; margin-top: 6px; }
-.chat-screen .room-lock { border: 0; border-radius: 999px; margin-top: 6px; padding: 6px 14px; }
+.room-panel .room-lock { border: 0; border-radius: 12px; padding: 10px 12px; }
 .chat-screen .room-day span { background: var(--olive-soft); border: 0; color: var(--olive-deep); }
 .chat-screen .room-msg { max-width: min(86%, 540px); margin-bottom: 4px; outline: 0; }
 .chat-screen .room-msg.announce { max-width: 100%; }
@@ -965,7 +965,7 @@ html.offline .presence-ago { display: none; }
 .chat-screen .send:disabled { opacity: .45; cursor: default; }
 html.app .chat-screen .room-log { padding: 10px; }
 html.app .chat-screen .room-compose { padding: 4px 8px calc(8px + env(safe-area-inset-bottom)); }
-html.app .chat-screen .room-pin, html.app .chat-screen .room-lock { margin-inline: 8px; }
+html.app .chat-screen .room-pin { margin-inline: 8px; }
 
 /* The wallpaper behind every chat: small school doodles on a warm, pale green. */
 .chat-screen .thread, .chat-screen .room-log { background-color: #e9eedd; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20viewBox%3D%270%200%20240%20240%27%20fill%3D%27none%27%20stroke%3D%27%23435e25%27%20stroke-opacity%3D%27.11%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%2022h30a7%207%200%200%201%207%207v13a7%207%200%200%201-7%207H32l-10%209v-9h-4a7%207%200%200%201-7-7V29a7%207%200%200%201%207-7z%27/%3E%3Cpath%20d%3D%27M96%2034c8-5%2016-5%2022%200%206-5%2014-5%2022%200v28c-8-5-16-5-22%200-6-5-14-5-22%200zM118%2034v28%27/%3E%3Cpath%20d%3D%27M178%2034l26-11%2026%2011-26%2011zM188%2040v13c9%207%2023%207%2032%200V40M230%2034v18%27/%3E%3Cpath%20d%3D%27M24%20112l28-28%2010%2010-28%2028-13%203zM46%2090l10%2010%27/%3E%3Cpath%20d%3D%27M118%2092l6%2012%2013%202-9%209%202%2013-12-6-12%206%202-13-9-9%2013-2z%27/%3E%3Cpath%20d%3D%27M196%2088a17%2017%200%200%201%209%2031v7h-18v-7a17%2017%200%200%201%209-31zM189%20133h14%27/%3E%3Cpath%20d%3D%27M30%20168a22%2015%200%201%200%208%2029l12%206-3-11a15%2015%200%200%200-17-24z%27/%3E%3Cpath%20d%3D%27M98%20170h44v32H98zM98%20172l22%2018%2022-18%27/%3E%3Cpath%20d%3D%27M180%20196l14%2014%2028-30%27/%3E%3Ccircle%20cx%3D%2778%27%20cy%3D%27140%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27160%27%20cy%3D%2764%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27162%27%20cy%3D%27148%27%20r%3D%274%27/%3E%3Ccircle%20cx%3D%2772%27%20cy%3D%27220%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%27226%27%20cy%3D%27160%27%20r%3D%273%27/%3E%3Ccircle%20cx%3D%2776%27%20cy%3D%2714%27%20r%3D%273%27/%3E%3C/svg%3E"); background-size: 240px 240px; border-radius: 16px; padding-inline: 10px; }
@@ -1054,3 +1054,15 @@ html.app .sa-panel { max-height: calc(100dvh - 100px); }
 .composer:has(.mic-btn):has(textarea:placeholder-shown) > .send, .room-row:has(.mic-btn):has(textarea:placeholder-shown) > .send { display: none; }
 .composer:not(:has(textarea:placeholder-shown)) .mic-btn, .room-row:not(:has(textarea:placeholder-shown)) .mic-btn { display: none; }
 .table-wrap:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 2px; }
+
+/* Correcting a message, and the slim bars above the message box */
+.icon-btn.announce-btn { flex: none; display: grid; place-items: center; width: 40px; height: 46px; border: 0; border-radius: 50%; background: none; color: var(--olive-deep); cursor: pointer; }
+.room-replying > svg { flex: none; color: var(--olive-deep); }
+.room-replying > span strong { color: var(--olive-deep); }
+.room-replying.announcing { border-left-color: #e0b64a; background: #fff8e6; }
+.room-replying.announcing > span span { white-space: normal; color: var(--ink-2); }
+.chat-screen .room-replying { margin: 6px 0; border-radius: 12px; }
+html.app .chat-screen > .room-replying { margin-inline: 8px; }
+.room-paused { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; background: var(--amber-soft); color: var(--amber); font-size: .84rem; }
+.room-paused > span { flex: 1; }
+.bubble-time button { padding: 4px 8px; margin: -4px 2px -4px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

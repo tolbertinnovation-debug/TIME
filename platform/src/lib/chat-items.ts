@@ -14,6 +14,7 @@ export type ChatItem = {
   hidden: boolean;
   pinned: boolean;
   announcement: boolean;
+  edited: boolean;
   replyTo: { id: string; author: string; body: string } | null;
   createdAt: string;
 };
@@ -30,6 +31,7 @@ type Row = {
   body: string;
   pinnedAt: Date | null;
   hiddenAt: Date | null;
+  editedAt: Date | null;
   createdAt: Date;
   file?: { id: string; kind: string; seconds: number | null; wave: string | null } | null;
   announcement?: boolean;
@@ -50,6 +52,7 @@ export function toChatItem(m: Row, badge: (author: NonNullable<Row["author"]>) =
     hidden: Boolean(m.hiddenAt),
     pinned: Boolean(m.pinnedAt) && !m.hiddenAt,
     announcement: Boolean(m.announcement),
+    edited: Boolean(m.editedAt) && !m.hiddenAt,
     replyTo: m.replyTo && !m.hiddenAt
       ? { id: m.replyTo.id, author: m.replyTo.author?.name ?? "A removed account", body: m.replyTo.hiddenAt ? "This message was removed." : m.replyTo.body.slice(0, 160) }
       : null,

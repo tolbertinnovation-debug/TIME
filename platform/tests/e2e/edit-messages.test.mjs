@@ -41,13 +41,13 @@ test("an announcement is corrected, and the message box is small again after sen
   const notices = await testDb("SELECT DISTINCT body FROM notification WHERE title LIKE 'Announcement from %'");
   assert.deepEqual(notices.map((n) => n.body), ["Registration opens on 4 January."]);
 
-  // After fifteen minutes it stays as it is, even on a page that was already open.
+  // After two hours it stays as it is, even on a page that was already open.
   await mine.click();
   await mine.locator('.room-tools button:has-text("Edit")').click();
-  await testDb(`UPDATE community_message SET "createdAt" = "createdAt" - interval '16 minutes'`);
+  await testDb(`UPDATE community_message SET "createdAt" = "createdAt" - interval '121 minutes'`);
   await rita.fill("#chat-input", "Too late");
   await rita.click('.room-compose button:has-text("Save")');
-  await rita.locator('.notice.error:has-text("15 minutes")').waitFor();
+  await rita.locator('.notice.error:has-text("2 hours")').waitFor();
   await rita.reload();
   assert.equal(await rita.locator('.room-tools button:has-text("Edit")').count(), 0);
   await rita.click(".room-info summary");

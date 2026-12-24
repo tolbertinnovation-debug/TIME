@@ -1,6 +1,6 @@
 // Correcting a message after it was sent: only its author, only words, and only for a short while.
 import type { ChatResult } from "@/lib/chat-items";
-import { canStillEdit, CHAT_MAX, EDIT_MINUTES } from "@/lib/chat-text";
+import { canStillEdit, CHAT_MAX, EDIT_HOURS } from "@/lib/chat-text";
 import { COMMUNITY_HREF } from "@/lib/community";
 import { prisma } from "@/lib/db";
 import { MESSAGE_MAX } from "@/lib/message-rules";
@@ -13,7 +13,7 @@ function check(userId: string, msg: Found, body: unknown, max: number): { text: 
   if (!msg) return { error: "That message is no longer there." };
   if (msg.authorId !== userId) return { error: "You can only edit your own messages." };
   if (msg.fileId) return { error: "Photos and voice notes cannot be edited." };
-  if (!canStillEdit(msg.createdAt)) return { error: `A message can be edited for ${EDIT_MINUTES} minutes after it is sent.` };
+  if (!canStillEdit(msg.createdAt)) return { error: `A message can be edited for ${EDIT_HOURS} hours after it is sent.` };
   if (!text) return { error: "Write a message first." };
   if (text.length > max) return { error: `Keep your message under ${max.toLocaleString("en")} characters.` };
   return { text };

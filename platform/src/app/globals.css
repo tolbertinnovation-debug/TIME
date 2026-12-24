@@ -1113,3 +1113,7 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
 .lesson-doc:hover { background: var(--olive-tint); }
 .lesson-doc .grow { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .lesson-doc-kind { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: var(--olive-tint); color: var(--olive-deep); font-size: .72rem; font-weight: 800; }
+.sa-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.sa-menu button { padding: 10px 12px; min-height: 44px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; color: var(--olive-deep); font: inherit; font-weight: 600; font-size: .9rem; text-align: left; cursor: pointer; }
+.sa-menu button:hover { background: var(--olive-tint); }
+.sa-suggest button.sa-can { background: var(--olive-deep); color: #fff; border-color: var(--olive-deep); }

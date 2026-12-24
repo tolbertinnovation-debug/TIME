@@ -5,11 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { askStaffAssistant, type AssistantReply } from "@/app/assistant-actions";
 import { AssistantTasks } from "@/components/assistant-task";
 import { AddedFiles, AddFiles, KindIcon, useLessonUploads } from "@/components/lesson-uploads";
-import { TASKS, type TaskAsk } from "@/lib/assistant-tasks";
+import { TASKS, tasksFor, type TaskAsk, type TaskKind } from "@/lib/assistant-tasks";
+import type { Role } from "@/lib/permissions";
 import type { LessonFileRef } from "@/lib/lesson-media";
 import { Icon } from "@/components/icons";
 
-type Turn = { role: "user" | "assistant"; text: string; error?: boolean; tasks?: TaskAsk[]; files?: LessonFileRef[] };
+type Turn = { role: "user" | "assistant"; text: string; error?: boolean; tasks?: TaskAsk[]; files?: LessonFileRef[]; menu?: boolean };
+// "What can you do?", asked in a few ways.
+const MENU = /^(?:what (?:can|do) you do|what are you able to do|help|menu|tasks?|what (?:tasks )?can you help(?: me)? with)\W*$/i;
+// An answer that says no: the list of tasks is offered with it.
+const SAID_NO = /\bI (?:cannot|can't|can not|am unable|am not able)\b/i;
 
 const PROBLEM: Record<Exclude<AssistantReply, { answer: string }>["reason"], string> = {
   off: "The assistant is not switched on yet. Please ask a system administrator.",
@@ -36,7 +41,7 @@ function Waiting() {
   );
 }
 
-function Answer({ text, onSend }: { text: string; onSend: () => void }) {
+function Answer({ text, onSend, onMenu }: { text: string; onSend: () => void; onMenu: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* copying is not allowed here */ }
@@ -47,12 +52,13 @@ function Answer({ text, onSend }: { text: string; onSend: () => void }) {
       <div className="sa-tools">
         <button type="button" className="sa-tool" onClick={copy}><Icon name="copy" size={15} />{copied ? "Copied" : "Copy"}</button>
         <Link className="sa-tool" href={`/messages/new?body=${encodeURIComponent(text)}`} onClick={onSend}><Icon name="send" size={15} />Send as a message</Link>
+        {SAID_NO.test(text) && <button type="button" className="sa-tool" onClick={onMenu}>See what I can do</button>}
       </div>
     </div>
   );
 }
 
-export function StaffAssistant({ firstName, suggestions, canAddFiles }: { firstName: string; suggestions: string[]; canAddFiles: boolean }) {
+export function StaffAssistant({ firstName, role, suggestions, canAddFiles }: { firstName: string; role: Role; suggestions: string[]; canAddFiles: boolean }) {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -68,7 +74,12 @@ export function StaffAssistant({ firstName, suggestions, canAddFiles }: { firstN
 
   const close = () => { setOpen(false); launcher.current?.focus(); };
 
+  const showMenu = (said = "What can you do?") => { setDraft(""); setTurns((list) => [...list, { role: "user", text: said }, { role: "assistant", text: "I can prepare any of these for you. Choose one, or type it in your own words.", menu: true }]); };
+  // Chosen from the list: an empty form, with no wait.
+  const start = (kind: TaskKind) => setTurns((list) => [...list, { role: "user", text: TASKS[kind].title }, { role: "assistant", text: "Fill in the details, then press the button.", tasks: [{ kind, args: {} }] }]);
+
   async function ask(question: string) {
+    if (MENU.test(question.trim()) && !uploads.items.length) return showMenu(question.trim());
     const q = question.trim() || (uploads.items.length ? "Make a lesson with these files" : "");
     if (q.length < 2 || busy || uploads.sending) return;
     const files = uploads.take();
@@ -115,13 +126,18 @@ export function StaffAssistant({ firstName, suggestions, canAddFiles }: { firstN
             </div>
             {turns.length === 0 && suggestions.length > 0 && (
               <div className="sa-suggest" aria-label="Suggestions">
+                <button type="button" className="sa-can" onClick={() => showMenu()}>See what I can do</button>
                 {suggestions.map((s) => <button type="button" key={s} onClick={() => ask(s)}>{s}</button>)}
               </div>
             )}
             {turns.map((t, i) => t.role === "user"
               ? <div className="sa-msg me" key={i}><p>{t.text}</p>{t.files?.map((f) => <span className="sa-file" key={f.id}><KindIcon kind={f.kind} />{f.name}</span>)}</div>
-              : t.error ? <div className="sa-msg bot sa-error" key={i}><p>{t.text}</p></div>
-              : t.tasks ? <div className="sa-msg bot sa-doing" key={i}><p>{t.text}</p><AssistantTasks tasks={t.tasks} files={turns[i - 1]?.files ?? []} onOpen={() => setOpen(false)} /></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
+              : t.error ? <div className="sa-msg bot sa-error" key={i}>
+                  <p>{t.text}</p>
+                  {i === turns.length - 1 && <div className="sa-tools"><button type="button" className="sa-tool" disabled={busy} onClick={() => { const last = turns[i - 1]; setTurns(turns.slice(0, i - 1)); void ask(last.text); }}>Try again</button><button type="button" className="sa-tool" onClick={() => showMenu()}>See what I can do</button></div>}
+                </div>
+              : t.menu ? <div className="sa-msg bot" key={i}><p>{t.text}</p><div className="sa-menu">{tasksFor(role).filter((k) => k !== "add_to_lesson").map((k) => <button type="button" key={k} disabled={busy} onClick={() => start(k)}>{TASKS[k].title}</button>)}</div></div>
+              : t.tasks ? <div className="sa-msg bot sa-doing" key={i}><p>{t.text}</p><AssistantTasks tasks={t.tasks} files={turns[i - 1]?.files ?? []} onOpen={() => setOpen(false)} /></div> : <Answer key={i} text={t.text} onMenu={() => showMenu()} onSend={() => setOpen(false)} />)}
             {busy && <Waiting />}
           </div>
           {canAddFiles && (adding || uploads.items.length > 0 || uploads.problem) && (

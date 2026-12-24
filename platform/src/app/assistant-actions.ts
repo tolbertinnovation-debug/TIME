@@ -3,7 +3,8 @@
 import { createHash } from "node:crypto";
 import { mayAddLessonFiles } from "@/lib/lesson-files";
 import { prisma } from "@/lib/db";
-import { guessTask, lessonTaskFor, readTasks, type TaskAsk } from "@/lib/assistant-tasks";
+import { isWordy, lessonTaskFor, plainWords, readOrder, severalOrders, usableWords, WORDS_IN } from "@/lib/assistant-orders";
+import { readTasks, type TaskAsk } from "@/lib/assistant-tasks";
 import { askGrandpa, cleanAnswer, STAFF_LIMITS, STAFF_PREFIX } from "@/lib/assistant";
 import { formatDateTime } from "@/lib/format";
 import { teachingAgenda } from "@/lib/home";
@@ -11,7 +12,7 @@ import { isOffice, isStaff, isTeaching } from "@/lib/message-rules";
 import { unreadMessageCount } from "@/lib/messages";
 import { APPROVAL_LABEL, canDecide, ROLE_LABEL, supportCategoriesFor, visibleApprovalTypes } from "@/lib/permissions";
 import { getCurrentUser, type CurrentUser } from "@/lib/session";
-import { STAFF_ANSWER_MAX, staffAskSchema, staffMessages } from "@/lib/staff-assistant";
+import { STAFF_ANSWER_MAX, staffAskSchema, staffMessages, wordsFor } from "@/lib/staff-assistant";
 
 export type AssistantReply = { answer: string; tasks?: TaskAsk[] } | { reason: "off" | "busy" | "unavailable" | "invalid" | "signed-out" };
 
@@ -69,6 +70,10 @@ async function workSummary(user: CurrentUser): Promise<string> {
   return lines.join("\n");
 }
 
+const READY = "Check the details, change anything that is not right, then press the button.";
+// Long enough for a lesson to be written.
+const STAFF_SECONDS = 45;
+
 export async function askStaffAssistant(input: unknown): Promise<AssistantReply> {
   const user = await getCurrentUser();
   if (!user) return { reason: "signed-out" };
@@ -90,15 +95,31 @@ export async function askStaffAssistant(input: unknown): Promise<AssistantReply>
   await prisma.assistantQuestion.deleteMany({ where: { createdAt: { lt: new Date(now - 2 * 1440 * MINUTE) } } });
 
   const attached = mayAddLessonFiles(user.role) ? parsed.data.attached ?? [] : [];
+  const asked = parsed.data.question;
+  let order = readOrder(asked, user.role);
+  if (attached.length) [order] = lessonTaskFor(asked, order ? [order] : [], user.role);
+
+  // A clear order: its form opens at once, and Grandpa AI is asked only for the words.
+  if (order && (order.kind === "create_practice_course" || !severalOrders(asked))) {
+    if (isWordy(order.kind) && !order.args[WORDS_IN[order.kind]] && !(order.kind === "create_assessment" && order.args.type === "quiz") && !(attached.length && !order.args.title)) {
+      const lesson = order.kind === "write_lesson";
+      const written = await askGrandpa(wordsFor(order.kind, asked, user.role), { maxTokens: lesson ? 1400 : 500, maxChars: 3000, seconds: STAFF_SECONDS });
+      const words = "raw" in written ? usableWords(lesson ? written.raw : written.answer) : null;
+      const text = words ?? plainWords(order.kind, asked);
+      if (text) order.args[WORDS_IN[order.kind]] = text;
+      if (!words) return { answer: "The form is ready, but Grandpa AI could not write the words just now. Write or change them yourself, then press the button.", tasks: [order] };
+    }
+    return { answer: READY, tasks: [order] };
+  }
+
   // Grandpa AI is told only how many files there are, never their names or what is in them.
   const files = attached.length;
-  const question = files ? `${parsed.data.question}\n(They attached ${files} ${files === 1 ? "file" : "files"} for a lesson: ${attached.join(", ")}.)` : parsed.data.question;
-  const reply = await askGrandpa(staffMessages({ ...parsed.data, question }, user.role, await workSummary(user)), { maxTokens: 1200, maxChars: STAFF_ANSWER_MAX });
+  const question = files ? `${asked}\n(They attached ${files} ${files === 1 ? "file" : "files"} for a lesson: ${attached.join(", ")}.)` : asked;
+  const reply = await askGrandpa(staffMessages({ ...parsed.data, question }, user.role, await workSummary(user)), { maxTokens: 1200, maxChars: STAFF_ANSWER_MAX, seconds: STAFF_SECONDS });
   const read = "raw" in reply ? readTasks(reply.raw, user.role) : { text: "", tasks: [] };
-  // A plain order still opens its form when Grandpa AI answered with steps, or could not answer.
-  if (files) read.tasks = lessonTaskFor(parsed.data.question, read.tasks, user.role);
-  const guess = read.tasks.length ? null : guessTask(parsed.data.question, user.role);
-  if (read.tasks.length || guess) return { answer: (guess ? null : cleanAnswer(read.text, 600)) ?? "Check the details, change anything that is not right, then press the button.", tasks: guess ? [guess] : read.tasks };
+  if (files) read.tasks = lessonTaskFor(asked, read.tasks, user.role);
+  if (read.tasks.length) return { answer: cleanAnswer(read.text, 600) ?? READY, tasks: read.tasks };
+  if (order) return { answer: READY, tasks: [order] };
   if ("reason" in reply) return reply;
   return { answer: cleanAnswer(read.text, STAFF_ANSWER_MAX) ?? "I could not prepare that. Please say it another way, with the names in full." };
 }

@@ -168,7 +168,7 @@ export type GrandpaResult = { answer: string; raw: string } | { reason: "off" | 
 
 // One call to Grandpa AI. The key is read on the server and never leaves it.
 // raw: also what was written before it was tidied, for reading tasks out of it.
-export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, maxChars = 1500 } = {}): Promise<GrandpaResult> {
+export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, maxChars = 1500, seconds = 25 } = {}): Promise<GrandpaResult> {
   const key = process.env.GRANDPA_API_KEY;
   if (!key) return { reason: "off" };
   try {
@@ -176,7 +176,7 @@ export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, max
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "grandpa-ai", messages, max_tokens: maxTokens, temperature: 0.3, grandpa: { persona: "general", language: "english" } }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(seconds * 1000),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { lockCommunityAction, pinCommunityAction, removeCommunityAction, sendCommunityAction } from "@/app/community-chat-actions";
+import { editCommunityAction, lockCommunityAction, pinCommunityAction, removeCommunityAction, sendCommunityAction } from "@/app/community-chat-actions";
 import { ChatHead } from "@/components/chat-head";
 import { ChatRoom } from "@/components/class-chat";
+import { RoomLock } from "@/components/room-lock";
 import { RoomInfo } from "@/components/room-info";
 import { activeCount } from "@/lib/presence";
 import { Icon } from "@/components/icons";
@@ -32,6 +33,7 @@ export default async function Community() {
         detail={`${members.toLocaleString("en")} people${active ? ` · ${active.toLocaleString("en")} active now` : ""}`}
       >
         <RoomInfo>
+          {place.moderate && <RoomLock initial={locked} lock={lockCommunityAction} />}
           <p className="small muted">Chat with students and staff from every TIME school. Announcements from the TIME office appear here too.</p>
           <section className="stack" aria-labelledby="ann-h">
             <h2 id="ann-h"><Icon name="megaphone" size={18} /> Announcements</h2>
@@ -54,7 +56,7 @@ export default async function Community() {
         feed="/api/community" me={user.id} staff={place.staff} moderate={place.moderate} announce={place.announce}
         initial={messages} initialLocked={locked} serverNow={new Date().toISOString()}
         text={{ audience: "the TIME Community", moderator: "the TIME office", welcome: "Welcome to the TIME Community.", welcomeText: "Say hello to students and staff from every TIME school." }}
-        send={sendCommunityAction} remove={removeCommunityAction} pin={pinCommunityAction} lock={lockCommunityAction}
+        send={sendCommunityAction} edit={editCommunityAction} remove={removeCommunityAction} pin={pinCommunityAction} lock={lockCommunityAction}
       />
     </div>
   );

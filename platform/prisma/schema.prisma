@@ -922,6 +922,8 @@ model ConversationMessage {
   author         User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
   body           String
   createdAt      DateTime     @default(now())
+  // When the author last corrected it.
+  editedAt DateTime?
   fileId String?
   file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
@@ -950,6 +952,8 @@ model ClassChatMessage {
   createdAt DateTime           @default(now())
   // Changes when a message is pinned or removed, so open rooms pick up the change.
   updatedAt DateTime           @updatedAt
+  // When the author last corrected it.
+  editedAt DateTime?
   fileId String?
   file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
@@ -1029,6 +1033,8 @@ model CommunityMessage {
   hiddenAt     DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
+  // When the author last corrected it.
+  editedAt DateTime?
   fileId String?
   file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
 

@@ -44,10 +44,13 @@ test("students and their lecturer talk live in the class chat; the lecturer pins
   assert.equal(await ama.locator(".room-lock").count(), 0, "students cannot pause the chat");
 
   // Paused during an exam: students can read but not write.
+  await leo.click(".room-info summary");
   await leo.check(".room-lock input");
   await ama.locator('.room-closed:has-text("Only staff can write")').waitFor(LIVE);
   assert.equal(await ama.locator("#chat-input").count(), 0);
-  await leo.uncheck(".room-lock input");
+  await leo.click(".room-info summary");
+  await leo.click('.room-paused button:has-text("Let everyone write")');
+  await leo.locator(".room-paused").waitFor({ state: "detached" });
   await ama.locator("#chat-input").waitFor(LIVE);
 
   // A classmate shares a link; it opens as a link, without the full stop.

@@ -8,8 +8,10 @@ import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { STUDENT_RECIPIENT_MAX } from "@/lib/people-rules";
 import { GROUP_MAX, MESSAGE_MAX, SEPARATE_MAX, STUDENT_PER_HOUR, isStaff } from "@/lib/message-rules";
+import type { ChatResult } from "@/lib/chat-items";
+import { editInConversation } from "@/lib/message-edit";
 import { directConversation, groupConversation, postMessage, postToEach, resolveRecipients, sendChat } from "@/lib/messages";
-import { requireUser } from "@/lib/session";
+import { getCurrentUser, requireUser } from "@/lib/session";
 
 const bodySchema = z.string().trim().min(1, "Write your message.").max(MESSAGE_MAX, `Keep your message under ${MESSAGE_MAX.toLocaleString("en")} characters.`);
 const strings = (form: FormData, key: string) => form.getAll(key).filter((v): v is string => typeof v === "string" && v !== "");
@@ -81,4 +83,9 @@ export async function replyAction(form: FormData) {
   if (!sent.ok) back(conversationId ? `/messages/${conversationId}` : "/messages", "error", sent.error);
   revalidatePath("/", "layout");
   redirect(`/messages/${sent.conversationId}#latest`);
+}
+
+export async function editMessageAction(messageId: string, body: string): Promise<ChatResult> {
+  const user = await getCurrentUser();
+  return user ? editInConversation(user.id, messageId, body) : { error: "Sign in first." };
 }

@@ -49,7 +49,7 @@ A student can open an account with a phone number instead of an email. Find them
 
 ## Community, announcements and reported people
 
-- **Community** in the menu is the chat room for everyone at TIME. Tick **Post as an announcement** to pin a message at the top and notify everyone (for example a term date or a closure). You can **Pin**, **Remove** any message, and tick **Only staff can write** to pause students.
+- **Community** in the menu is the chat room for everyone at TIME. Tap the megaphone beside the message box to post an announcement, which is pinned at the top and notifies everyone (for example a term date or a closure). You can **Pin**, **Remove** any message, and tick **Only staff can write** (behind the people button at the top) to pause students.
 - **Administration**, **Reported people** lists students' and staff reports about someone, with the chat message they reported. Talk to the people involved, then **Mark as dealt with**. To stop someone using the platform, ask an administrator to suspend the account.
 
 ## What you cannot do

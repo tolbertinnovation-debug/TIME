@@ -2,7 +2,8 @@
 
 import { audit } from "@/lib/audit";
 import type { ChatResult } from "@/lib/chat-items";
-import { communityPlace, setCommunityLocked } from "@/lib/community";
+import { communityLocked, communityPlace, setCommunityLocked } from "@/lib/community";
+import { editInCommunity } from "@/lib/message-edit";
 import { sendToCommunity } from "@/lib/room-send";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
@@ -16,6 +17,13 @@ export async function sendCommunityAction(body: string, replyToId?: string | nul
   const p = await member();
   if (!p) return { error: "Sign in to write in the Community." };
   return sendToCommunity(p.user, p, body, replyToId, announce);
+}
+
+export async function editCommunityAction(messageId: string, body: string): Promise<ChatResult> {
+  const p = await member();
+  if (!p) return { error: "Sign in first." };
+  if (!p.staff && (await communityLocked())) return { error: "Only staff can write here just now." };
+  return editInCommunity(p.user.id, messageId, body);
 }
 
 // The author can remove their own message; the TIME office can remove any.

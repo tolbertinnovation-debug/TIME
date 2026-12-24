@@ -3,6 +3,7 @@
 import { audit } from "@/lib/audit";
 import type { ChatResult } from "@/lib/chat-items";
 import { chatPlace } from "@/lib/class-chat";
+import { editInClass } from "@/lib/message-edit";
 import { sendToClass } from "@/lib/room-send";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
@@ -19,6 +20,13 @@ export async function sendChatAction(classId: string, body: string, replyToId?: 
   const p = await place(classId);
   if (!p) return { error: "You are not part of this class chat." };
   return sendToClass(p.user, p, classId, body, replyToId);
+}
+
+export async function editChatAction(classId: string, messageId: string, body: string): Promise<ChatResult> {
+  const p = await place(classId);
+  if (!p) return { error: "You are not part of this class chat." };
+  if (!p.staff && (await prisma.courseClass.findUnique({ where: { id: classId }, select: { chatLocked: true } }))?.chatLocked) return { error: "Only the class staff can write here just now." };
+  return editInClass(p.user.id, classId, messageId, body);
 }
 
 // The author can remove their own message; the lecturer can remove any.

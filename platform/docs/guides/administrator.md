@@ -11,6 +11,10 @@ You can see everything and step in anywhere. Use that power sparingly: each offi
 - To change **your own** password, choose your name at the top of the page.
 - The platform always keeps at least one administrator. Keep **two** administrator accounts, held by two different people.
 
+## Doing tasks by chatting
+
+Open the **Assistant** and say what you want, for example "Create a new course called Trial Testing and make Mary Doe the lecturer" or "Assign Mary Doe to QuickBooks March 2027 weekday". Check the form and press its button. A **practice course** made this way is hidden from students: only its lecturer and administrators can open it. Courses for the public still come from TIME's website.
+
 ## Oversight
 
 - **Activity:** every sign-in, failed sign-in, application, payment, mark, approval and change, newest first. Filter by person, kind and date.

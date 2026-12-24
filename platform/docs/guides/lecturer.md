@@ -84,7 +84,7 @@ Nobody is flagged in the first week of a class. Contact a flagged student early:
 - **Class chat** (the button on your class page, the class tabs and your home page) is a live chat room for your class. Use it for quick questions, reminders and encouragement. Hover over (or tap) a message to **Reply**, **Pin** it to the top of the room (one at a time) or **Remove** it; your own can be **edited** for 3 hours. Tap the people button at the top and tick **Only staff can write** to pause students, for example during an exam; untick it to reopen. Removing a message is recorded in the activity log. For questions whose answers others will look for later, the class discussion is better.
 
 - On a class's **Students** tab, **Message the whole class** writes to every student at once (each gets a private copy and replies only to you), and **Message** beside a name writes to one student.
-- The **Assistant** button (bottom right) can write a reminder, an announcement or quiz questions for your course, and tells you what is waiting: work to mark, open assessments and coming sessions. Check what it writes before you send it.
+- The **Assistant** button (bottom right) can do tasks for you: say, for example, "Tell my class to bring notebooks on Saturday" or "Write a lesson about keeping records", check the form it opens and press the button. It can also write a reminder, an announcement or quiz questions for your course, and tells you what is waiting: work to mark, open assessments and coming sessions. Check what it writes before you send it.
 
 ## Good practice
 

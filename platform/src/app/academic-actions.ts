@@ -147,6 +147,38 @@ export async function createClassAction(form: FormData) {
   back(`/admin/classes/${cls.id}`, "ok", "The class was created. Assign its lecturer next.");
 }
 
+const practiceSchema = z.object({ title: text(100, "Give the course a name."), intakeId: text(60, "Choose an intake."), lecturerId: optionalText(60) });
+
+// A course for trying things out. It is not in Programs, intakes do not open classes of it, and its
+// one class takes no applications: only its lecturer and administrators work in it.
+export async function createPracticeCourseAction(form: FormData) {
+  const user = await requireActor("setup.manage", "/admin/classes");
+  const parsed = practiceSchema.safeParse({ title: value(form, "title"), intakeId: value(form, "intakeId"), lecturerId: value(form, "lecturerId") });
+  if (!parsed.success) back("/admin/classes", "error", firstProblem(parsed.error));
+  const { title, intakeId, lecturerId } = parsed.data;
+  const [intake, lecturer, program, school, taken] = await Promise.all([
+    prisma.intake.findUnique({ where: { id: intakeId } }),
+    lecturerId ? prisma.user.findFirst({ where: { id: lecturerId, status: "ACTIVE", role: "LECTURER" } }) : null,
+    prisma.program.findFirst({ orderBy: { sort: "asc" } }),
+    prisma.school.findFirst({ orderBy: { sort: "asc" } }),
+    prisma.course.findFirst({ where: { title: { equals: title, mode: "insensitive" } } }),
+  ]);
+  if (!intake || !program || !school) back("/admin/classes", "error", "That intake no longer exists.");
+  if (lecturerId && !lecturer) back("/admin/classes", "error", "Choose an active lecturer.");
+  if (taken) back("/admin/classes", "error", `There is already a course called ${taken.title}.`);
+  const slug = title.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "course";
+  const id = `practice--${slug}`;
+  if (await prisma.course.findUnique({ where: { id } })) back("/admin/classes", "error", "There is already a practice course with a name like that.");
+
+  const cls = await prisma.$transaction(async (tx) => {
+    await tx.course.create({ data: { id, title, schoolId: school.id, programId: program.id, deliveryMode: "ONLINE", active: false, sort: 9999 } });
+    return tx.courseClass.create({ data: { courseId: id, intakeId, track: "WEEKDAY", mode: "ONLINE", status: "CLOSED", staff: lecturer ? { create: { userId: lecturer.id, role: "LECTURER" } } : undefined } });
+  });
+  await audit({ actor: user, action: "setup.practice_course", summary: `${user.name} created the practice course ${title}${lecturer ? ` with ${lecturer.name} as its lecturer` : ""}`, entityType: "class", entityId: cls.id });
+  revalidatePath("/admin");
+  back(`/admin/classes/${cls.id}`, "ok", `${title} was created${lecturer ? `, and ${lecturer.name} is its lecturer` : ". Assign its lecturer next"}. Students do not see it.`);
+}
+
 export async function setClassStatusAction(form: FormData) {
   const id = String(form.get("id") ?? "");
   const user = await requireActor("setup.manage", `/admin/classes/${id}`);

@@ -82,6 +82,7 @@ model User {
   classChatReads   ClassChatRead[]
   photo            UserPhoto?
   chatFiles        ChatFile[]
+  lessonFiles LessonFile[]
   blocking         UserBlock[]           @relation("blocker")
   blockedBy        UserBlock[]           @relation("blocked")
   reportsMade      PersonReport[]        @relation("reporter")
@@ -366,9 +367,47 @@ model Lesson {
   publishedAt DateTime?
   updatedAt   DateTime         @updatedAt
   progress    LessonProgress[]
+  files       LessonFile[]
 
   @@index([moduleId, sort])
   @@map("lesson")
+}
+
+// A photo, document, video or recording in a lesson. It belongs to no lesson until the lesson is saved.
+model LessonFile {
+  id         String           @id @default(cuid())
+  lessonId   String?
+  lesson     Lesson?          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  uploaderId String?
+  uploader   User?            @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+  // photo, document, video or voice
+  kind       String
+  name       String
+  mime       String
+  size       Int
+  seconds    Int?
+  wave       String?
+  // All of its parts have arrived
+  ready      Boolean          @default(false)
+  sort       Int              @default(0)
+  createdAt  DateTime         @default(now())
+  parts      LessonFilePart[]
+
+  @@index([lessonId, sort])
+  @@index([uploaderId, createdAt])
+  @@map("lesson_file")
+}
+
+// Files are sent and handed out in parts, because one request can only carry a few megabytes.
+model LessonFilePart {
+  fileId String
+  file   LessonFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  n      Int
+  size   Int
+  data   Bytes
+
+  @@id([fileId, n])
+  @@map("lesson_file_part")
 }
 
 model LessonProgress {

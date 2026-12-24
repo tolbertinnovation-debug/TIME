@@ -124,8 +124,15 @@ export async function prepareForm(user: CurrentUser, { kind, args: a }: TaskAsk)
     case "write_lesson": {
       const cls = await classField(user, a.class);
       return cls ? done([cls, text("module", "Module", a.module ?? "Week 1", { max: 120 }), text("title", "Lesson title", a.title, { max: 140 }),
-        select("kind", "Kind", [{ value: "ONLINE", label: "Online" }, { value: "PRACTICAL", label: "Practical" }], /practical/i.test(a.kind ?? "") ? "PRACTICAL" : "ONLINE"), long("body", "Lesson", a.text, 20000)],
+        select("kind", "Kind", [{ value: "ONLINE", label: "Online" }, { value: "PRACTICAL", label: "Practical" }], /practical/i.test(a.kind ?? "") ? "PRACTICAL" : "ONLINE"), long("body", "Lesson", a.text || (a.files ? "Open the files below and study them carefully." : ""), 20000)],
       "Read it carefully first. It is saved as a draft; students see it only after academic leadership approves it.") : noClass;
+    }
+    case "add_to_lesson": {
+      const mine = user.role === "ADMIN" ? {} : { staff: { some: { userId: user.id, role: "LECTURER" as const } } };
+      const drafts = await prisma.lesson.findMany({ where: { status: "DRAFT", module: { course: { classes: { some: mine } } } }, orderBy: { updatedAt: "desc" }, take: 300, select: { id: true, title: true, module: { select: { title: true, course: { select: { title: true, classes: { where: mine, take: 1, select: { id: true } } } } } } } });
+      if (!drafts.length) return { problem: "You have no draft lesson. Ask me to write a new one, or take a published lesson back to draft first." };
+      const { options, value } = pick(drafts.map((l) => ({ value: `${l.module.course.classes[0].id}:${l.id}`, label: `${l.title} · ${l.module.course.title} · ${l.module.title}` })), a.lesson);
+      return done([select("lesson", "Lesson", options, value || (options.length === 1 ? options[0].value : ""))], "The files go below what the lesson already has.");
     }
     case "create_assessment": {
       const cls = await classField(user, a.class);

@@ -1,8 +1,9 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { mayAddLessonFiles } from "@/lib/lesson-files";
 import { prisma } from "@/lib/db";
-import { guessTask, readTasks, type TaskAsk } from "@/lib/assistant-tasks";
+import { guessTask, lessonTaskFor, readTasks, type TaskAsk } from "@/lib/assistant-tasks";
 import { askGrandpa, cleanAnswer, STAFF_LIMITS, STAFF_PREFIX } from "@/lib/assistant";
 import { formatDateTime } from "@/lib/format";
 import { teachingAgenda } from "@/lib/home";
@@ -88,9 +89,14 @@ export async function askStaffAssistant(input: unknown): Promise<AssistantReply>
   // Old rows are only needed for the limits above.
   await prisma.assistantQuestion.deleteMany({ where: { createdAt: { lt: new Date(now - 2 * 1440 * MINUTE) } } });
 
-  const reply = await askGrandpa(staffMessages(parsed.data, user.role, await workSummary(user)), { maxTokens: 1200, maxChars: STAFF_ANSWER_MAX });
+  const attached = mayAddLessonFiles(user.role) ? parsed.data.attached ?? [] : [];
+  // Grandpa AI is told only how many files there are, never their names or what is in them.
+  const files = attached.length;
+  const question = files ? `${parsed.data.question}\n(They attached ${files} ${files === 1 ? "file" : "files"} for a lesson: ${attached.join(", ")}.)` : parsed.data.question;
+  const reply = await askGrandpa(staffMessages({ ...parsed.data, question }, user.role, await workSummary(user)), { maxTokens: 1200, maxChars: STAFF_ANSWER_MAX });
   const read = "raw" in reply ? readTasks(reply.raw, user.role) : { text: "", tasks: [] };
   // A plain order still opens its form when Grandpa AI answered with steps, or could not answer.
+  if (files) read.tasks = lessonTaskFor(parsed.data.question, read.tasks, user.role);
   const guess = read.tasks.length ? null : guessTask(parsed.data.question, user.role);
   if (read.tasks.length || guess) return { answer: (guess ? null : cleanAnswer(read.text, 600)) ?? "Check the details, change anything that is not right, then press the button.", tasks: guess ? [guess] : read.tasks };
   if ("reason" in reply) return reply;

@@ -1,6 +1,8 @@
 import { saveLessonAction } from "@/app/teaching-actions";
+import { LessonFileField } from "@/components/lesson-uploads";
+import type { LessonFileRef } from "@/lib/lesson-media";
 
-type Values = { id?: string; moduleId?: string; title?: string; kind?: "ONLINE" | "PRACTICAL"; body?: string; minutes?: number | null; resourceUrl?: string | null; videoUrl?: string | null };
+type Values = { id?: string; moduleId?: string; title?: string; kind?: "ONLINE" | "PRACTICAL"; body?: string; minutes?: number | null; resourceUrl?: string | null; videoUrl?: string | null; files?: LessonFileRef[] };
 
 export function LessonForm({ classId, modules, lesson = {} }: { classId: string; modules: { id: string; title: string }[]; lesson?: Values }) {
   return (
@@ -37,6 +39,7 @@ export function LessonForm({ classId, modules, lesson = {} }: { classId: string;
         <div className="field"><label htmlFor="minutes">Minutes to study <span className="muted">(optional)</span></label><input id="minutes" name="minutes" type="text" inputMode="numeric" maxLength={3} defaultValue={lesson.minutes ?? ""} /></div>
         <div className="field"><label htmlFor="resourceUrl">Link to notes, slides or audio <span className="muted">(optional)</span></label><input id="resourceUrl" name="resourceUrl" type="text" inputMode="url" maxLength={500} placeholder="https://" defaultValue={lesson.resourceUrl ?? ""} /></div>
       </div>
+      <LessonFileField files={lesson.files ?? []} />
       <div><button className="btn" type="submit">Save draft</button></div>
     </form>
   );

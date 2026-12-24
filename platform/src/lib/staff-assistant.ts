@@ -12,6 +12,8 @@ export const staffAskSchema = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().trim().min(1).max(2000) }))
     .max(8)
     .default([]),
+  // The kinds of the files added for a lesson.
+  attached: z.array(z.enum(["photo", "document", "video", "voice"])).max(8).optional(),
 });
 export type StaffAsk = z.infer<typeof staffAskSchema>;
 
@@ -31,7 +33,7 @@ Lecturers and facilitators ("My classes", then a class)
 - Class tabs: Students, Lessons, Sessions and attendance, Assessments, Gradebook, Evaluations, Discussion. Facilitators see Students, Sessions and attendance and Discussion.
 - Students tab: each student's online lessons, practical work, attendance and a "Needs attention" column (low attendance, falling behind on lessons, missed work). "Message the whole class" and a "Message" link beside each student open a new message.
 - Announcements: on the Students tab, write a title and "Message to the class", then "Post announcement". Every student is notified.
-- Lessons (lecturers): "Add module", then "Write a lesson" (online reading/video, or a practical activity). Lessons belong to the course, so every class of the course shares them. "Send for approval": academic leadership reviews and publishes them. "Take back from review" or "Take back to draft" to change them.
+- Lessons (lecturers): "Add module", then "Write a lesson" (online reading/video, or a practical activity). Photos, documents, short videos and voice recordings can be added there, or with + in this chat. Lessons belong to the course, so every class of the course shares them. "Send for approval": academic leadership reviews and publishes them. "Take back from review" or "Take back to draft" to change them.
 - Sessions and attendance: "Add session" with a title, date and time (Liberia time), online or practical, and a meeting link (Google Meet, Zoom, Teams) for online classes; students are told at once. Open a session to take attendance and "Save attendance". After an online class, paste the recording link in the sessions list for students who missed it.
 - Practical work: on the Students tab under "Practical work to sign off", choose "Sign off students", tick who completed it and "Save sign-off".
 - Assessments (lecturers): "Set an assessment": a quiz (multiple choice, marked automatically, can be timed), written work (students answer online and the lecturer marks it), or offline work done on paper or in person (the lecturer enters marks). Each counts toward one part of the grade. Open it to "Add question" for a quiz. Students' work appears under "Students' work": open one, give a mark and feedback, "Save mark". "Reset attempt" lets a student try again.

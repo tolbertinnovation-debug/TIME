@@ -5,7 +5,7 @@ import { can, type Role } from "./permissions";
 
 export type TaskKind =
   | "give_teaching_role" | "create_practice_course" | "create_class" | "assign_staff" | "set_applications" | "create_intake" | "create_centre"
-  | "announce_class" | "add_session" | "write_lesson" | "create_assessment" | "send_message" | "announce_community";
+  | "announce_class" | "add_session" | "write_lesson" | "add_to_lesson" | "create_assessment" | "send_message" | "announce_community";
 export type TaskAsk = { kind: TaskKind; args: Record<string, string> };
 
 type About = { title: string; button: string; args: string; allowed: (role: Role) => boolean };
@@ -23,6 +23,7 @@ export const TASKS: Record<TaskKind, About> = {
   announce_class: { title: "Post an announcement to a class", button: "Post it", args: "class, title, message", allowed: teaches },
   add_session: { title: "Add a class session", button: "Add the session", args: 'class, title, kind ("online" or "practical"), when (YYYY-MM-DDTHH:MM, Liberia time), link', allowed: (r) => teaches(r) || r === "FACILITATOR" },
   write_lesson: { title: "Save a lesson as a draft", button: "Save the draft", args: 'class, module, title, kind ("online" or "practical"), text (the whole lesson)', allowed: teaches },
+  add_to_lesson: { title: "Add files to a draft lesson", button: "Add the files", args: "lesson (its title and course). Only when they attached files and name a lesson that already exists", allowed: teaches },
   create_assessment: { title: "Set an assessment", button: "Create it", args: 'class, title, part ("continuous", "assignment", "midterm" or "final"), type ("written", "quiz" or "offline"), instructions, marks, due (YYYY-MM-DDTHH:MM)', allowed: teaches },
   send_message: { title: "Send a message", button: "Send it", args: 'to (a person\'s name, or a group such as "all lecturers"), message', allowed: (r) => r !== "STUDENT" },
   announce_community: { title: "Announce to everyone at TIME", button: "Post to everyone", args: "message", allowed: (r) => can(r, "community.announce") },
@@ -38,6 +39,7 @@ export function taskInstructions(role: Role): string {
     "The platform then opens a form with those details for the person to check, and it is done when they press the button. So never say that a task is already done.",
     "Use only what the person said, and leave out anything they did not say: they can fill it in. Never invent names, dates or links. For messages, announcements, lessons and instructions, write the full text yourself. Put everything on one line and write \\n for a new line inside the text.",
     "If they only ask how something is done, or ask you to write something without sending it, answer normally with no TASK line.",
+    ...(teaches(role) ? ["With the + button they can attach photos, documents, videos and voice recordings for a lesson. You cannot open attached files, only see how many there are: never describe what is in them. When files are attached, use write_lesson for a new lesson, or add_to_lesson for one that already exists."] : []),
     "The tasks, with their details:",
     ...tasksFor(role).map((k) => `- ${k}: ${TASKS[k].args}`),
     "Not on this list, so explain how to do it on its own page instead: payments, refunds, marks, results, certificates, approvals, passwords, office roles and suspending accounts.",
@@ -81,6 +83,16 @@ export function readTasks(raw: string, role: Role): { text: string; tasks: TaskA
   }
   text += raw.slice(at);
   return { text: text.replace(/```(?:json)?/g, "").trim(), tasks };
+}
+
+// Files were attached: they go to the first lesson task, and one is opened if there is none.
+export function lessonTaskFor(question: string, tasks: TaskAsk[], role: Role): TaskAsk[] {
+  if (!TASKS.write_lesson.allowed(role) || tasks.some((t) => t.kind === "write_lesson" || t.kind === "add_to_lesson")) return tasks;
+  const existing = /\b(?:to|in|into)\s+(?:the|my|this|that)\s+(?:draft\s+|existing\s+)?lesson\b(?:\s+(?:called|named|about|on|titled))?\s*(.*)/i.exec(question);
+  if (existing) return [{ kind: "add_to_lesson", args: { lesson: tidy(existing[1]) } }, ...tasks];
+  const about = /\blesson\s+(?:about|on|called|named|titled)\s+(.+?)(?=\s+(?:for|in|with|using|from)\b|[,.;]|$)/i.exec(question);
+  const title = tidy(about?.[1]);
+  return [{ kind: "write_lesson", args: title ? { title: title[0].toUpperCase() + title.slice(1) } : {} }, ...tasks];
 }
 
 const MONTH = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d\d)\b/i;

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KindPill, LessonBody } from "@/components/learning";
+import { LessonFiles } from "@/components/lesson-files";
 import { prisma } from "@/lib/db";
+import { asRefs, withFiles } from "@/lib/lesson-files";
 import { requireCapability } from "@/lib/session";
 
 export const metadata = { title: "Review lessons" };
@@ -12,7 +14,7 @@ const STATUS = { DRAFT: ["plain", "Draft"], IN_REVIEW: ["wait", "Waiting for you
 export default async function ReviewContent({ params }: { params: Promise<{ courseId: string }> }) {
   await requireCapability("content.review");
   const { courseId } = await params;
-  const course = await prisma.course.findUnique({ where: { id: courseId }, include: { modules: { orderBy: { sort: "asc" }, include: { lessons: { orderBy: { sort: "asc" } } } } } });
+  const course = await prisma.course.findUnique({ where: { id: courseId }, include: { modules: { orderBy: { sort: "asc" }, include: { lessons: { orderBy: { sort: "asc" }, include: withFiles } } } } });
   if (!course) notFound();
   return (
     <div className="stack lg">
@@ -30,6 +32,7 @@ export default async function ReviewContent({ params }: { params: Promise<{ cour
               <details className="school" key={l.id} open={l.status === "IN_REVIEW"}>
                 <summary>{l.title} <span className={`pill ${cls}`}>{label}</span> <KindPill kind={l.kind} /></summary>
                 <div style={{ marginTop: 12 }}><LessonBody text={l.body} /></div>
+                <LessonFiles files={asRefs(l.files)} />
                 {l.videoUrl && <p className="small" style={{ marginTop: 10 }}>Video: <a href={l.videoUrl} target="_blank" rel="noopener noreferrer">{l.videoUrl}</a></p>}
                 {l.resourceUrl && <p className="small" style={{ marginTop: 10 }}>Linked resource: <a href={l.resourceUrl} target="_blank" rel="noopener noreferrer">{l.resourceUrl}</a></p>}
               </details>

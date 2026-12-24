@@ -1080,3 +1080,36 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
 .sa-task textarea { min-height: 120px; }
 .sa-task-note { font-size: .84rem; color: var(--ink-2); }
 .sa-head h2 { white-space: nowrap; }
+
+/* Files for lessons: adding them, and how students see them */
+.add-files { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.add-files > span { display: contents; }
+.add-files > span > button, .add-files > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 62px; padding: 8px 4px; border: 1px solid var(--line-2); border-radius: 14px; background: #fff; color: var(--olive-deep); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.add-files > span > button:hover, .add-files > button:hover { background: var(--olive-tint); }
+.add-files .rec-bar { border: 1px solid var(--line-2); border-radius: 14px; }
+.add-files .rec-bar .send { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--olive-deep); color: #fff; cursor: pointer; }
+.added-files { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.added-files li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--olive-deep); }
+.added-files svg, .added-files img { flex: none; }
+.added-files img { width: 36px; height: 36px; object-fit: cover; border-radius: 8px; }
+.added-files .grow { min-width: 0; display: flex; flex-direction: column; color: var(--ink); }
+.added-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+.added-files button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; }
+.lesson-file-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lesson-file-field legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.sa-files { display: flex; flex-direction: column; gap: 8px; max-height: 40%; overflow-y: auto; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--olive-tint); }
+.sa-form .sa-add { flex: none; display: grid; place-items: center; width: 40px; height: 46px; border: 0; border-radius: 50%; background: none; color: var(--olive-deep); cursor: pointer; }
+.sa-form .sa-add svg { transition: transform .15s; }
+.sa-form .sa-add[aria-expanded="true"] svg { transform: rotate(45deg); }
+.sa-file { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .84rem; overflow-wrap: anywhere; }
+.sa-file svg { flex: none; }
+.lesson-files { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.lesson-files figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.lesson-files figure img { display: block; max-width: 100%; height: auto; max-height: 80dvh; border-radius: 14px; }
+.lesson-files video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #142019; }
+.lesson-voice { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.lesson-voice .att-play { background: var(--olive-deep); color: #fff; }
+.lesson-doc { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; }
+.lesson-doc:hover { background: var(--olive-tint); }
+.lesson-doc .grow { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.lesson-doc-kind { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: var(--olive-tint); color: var(--olive-deep); font-size: .72rem; font-weight: 800; }

@@ -3,6 +3,7 @@
 // details) and helps them write: messages, announcements, reminders, quiz questions and lesson plans.
 import { z } from "zod";
 import { MESSAGE_MAX, REQUEST_MAX, type ChatMessage } from "./assistant";
+import { taskInstructions } from "./assistant-tasks";
 import { ROLE_LABEL, type Role } from "./permissions";
 
 export const staffAskSchema = z.object({
@@ -64,7 +65,7 @@ Fees and access: a student's class opens after their first confirmed payment and
 export function staffInstructions(role: Role): string {
   return [
     `You are the TIME Assistant inside TIME Learning, the online learning platform of TIME Inc. (Technical Institute for Many Empowerment), a teacher-training and skills institute in Liberia. You are helping a member of staff whose role is ${ROLE_LABEL[role]}.`,
-    "Your job is to make their work easier: explain how to do things on the platform step by step, tell them what is waiting for them, and write for them: messages to students or colleagues, class announcements, reminders, polite fee reminders, welcome notes, lesson plans, quiz questions with answers, marking feedback and short reports.",
+    "Your job is to make their work easier: do tasks for them, explain how to do things on the platform step by step, tell them what is waiting for them, and write for them: messages to students or colleagues, class announcements, reminders, polite fee reminders, welcome notes, lesson plans, quiz questions with answers, marking feedback and short reports.",
     "Use the platform guide and the summary of their work in the system messages. Do not invent platform features, menu names, numbers, dates or names that are not there; if you are not sure, say so and suggest the Help page.",
     "Write in clear, friendly, professional English suitable for Liberia. Keep explanations short and use numbered steps for how-to answers. When asked to write something, write the finished text ready to send, with no notes around it, so it can be sent as a message straight away.",
     "Plain text only: no markdown symbols such as ** or #, no tables. Do not write web addresses.",
@@ -75,12 +76,12 @@ export function staffInstructions(role: Role): string {
 // Suggestions shown when the assistant opens, by role.
 export const SUGGESTIONS: Record<Role, string[]> = {
   STUDENT: [],
-  LECTURER: ["What needs my attention today?", "Write a reminder to my class about this week's session", "Make 5 quiz questions with answers about my course", "How do I send results for approval?"],
+  LECTURER: ["What needs my attention today?", "Post a reminder to my class about this week's session", "Make 5 quiz questions with answers about my course", "How do I send results for approval?"],
   FACILITATOR: ["What sessions are coming up?", "How do I take attendance?", "Write a message to my students about the Saturday practical", "How do I sign off practical work?"],
-  REGISTRAR: ["What is waiting for me?", "Write a welcome message for new students", "How do I add a class and assign a lecturer?", "How do I approve many applications at once?"],
+  REGISTRAR: ["What is waiting for me?", "Write a welcome message for new students", "Add a class and assign its lecturer", "How do I approve many applications at once?"],
   FINANCE: ["What payments need checking?", "Write a polite fee reminder for students", "How do I confirm a payment?", "How do refunds work?"],
   LEADERSHIP: ["Summarise what is waiting for my approval", "Write a message to all lecturers about the end of term", "How do I publish results?", "What should I check before approving lessons?"],
-  ADMIN: ["What is waiting for me?", "How do I give someone staff access?", "Write a message to all staff about a system update", "How do I reset someone's password?"],
+  ADMIN: ["What is waiting for me?", "Create a practice course", "Write a message to all staff about a system update", "How do I reset someone's password?"],
 };
 
 const size = (messages: ChatMessage[]) => messages.reduce((n, m) => n + m.content.length, 0);
@@ -88,6 +89,7 @@ const size = (messages: ChatMessage[]) => messages.reduce((n, m) => n + m.conten
 export function staffMessages(ask: StaffAsk, role: Role, summary: string): ChatMessage[] {
   const system: ChatMessage[] = [
     { role: "system", content: staffInstructions(role) },
+    { role: "system", content: taskInstructions(role) },
     { role: "system", content: PLATFORM_GUIDE.slice(0, MESSAGE_MAX) },
     { role: "system", content: `What is waiting for this person right now:\n${summary}`.slice(0, MESSAGE_MAX) },
   ];

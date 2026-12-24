@@ -164,9 +164,10 @@ export function cleanAnswer(text: unknown, max = 1500): string | null {
   return clean.length > max ? `${clean.slice(0, max - 3).trimEnd()}…` : clean;
 }
 
-export type GrandpaResult = { answer: string } | { reason: "off" | "busy" | "unavailable" };
+export type GrandpaResult = { answer: string; raw: string } | { reason: "off" | "busy" | "unavailable" };
 
 // One call to Grandpa AI. The key is read on the server and never leaves it.
+// raw: also what was written before it was tidied, for reading tasks out of it.
 export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, maxChars = 1500 } = {}): Promise<GrandpaResult> {
   const key = process.env.GRANDPA_API_KEY;
   if (!key) return { reason: "off" };
@@ -184,7 +185,7 @@ export async function askGrandpa(messages: ChatMessage[], { maxTokens = 400, max
       return { reason: res.status === 429 ? "busy" : "unavailable" };
     }
     const answer = cleanAnswer(data?.choices?.[0]?.message?.content, maxChars);
-    return answer ? { answer } : { reason: "unavailable" };
+    return answer ? { answer, raw: String(data.choices[0].message.content) } : { reason: "unavailable" };
   } catch (error) {
     console.error("Grandpa AI:", error instanceof Error ? error.name : "error");
     return { reason: "unavailable" };

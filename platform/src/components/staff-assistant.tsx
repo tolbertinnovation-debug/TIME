@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { askStaffAssistant, type AssistantReply } from "@/app/assistant-actions";
+import { AssistantTasks } from "@/components/assistant-task";
+import { TASKS, type TaskAsk } from "@/lib/assistant-tasks";
 import { Icon } from "@/components/icons";
 
-type Turn = { role: "user" | "assistant"; text: string; error?: boolean };
+type Turn = { role: "user" | "assistant"; text: string; error?: boolean; tasks?: TaskAsk[] };
 
 const PROBLEM: Record<Exclude<AssistantReply, { answer: string }>["reason"], string> = {
   off: "The assistant is not switched on yet. Please ask a system administrator.",
@@ -65,18 +67,21 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
   async function ask(question: string) {
     const q = question.trim();
     if (q.length < 2 || busy) return;
-    const history = turns.filter((t) => !t.error).slice(-8).map(({ role, text }) => ({ role, text: text.slice(0, 2000) }));
+    const history = turns.filter((t) => !t.error).slice(-8).map(({ role, text, tasks }) => ({ role, text: `${text}${tasks ? ` (Forms opened: ${tasks.map((t) => TASKS[t.kind].title).join(", ")})` : ""}`.slice(0, 2000) }));
     setTurns((list) => [...list, { role: "user", text: q }]);
     setDraft("");
     setBusy(true);
+    // With a form to check, the keyboard stays away.
+    let forms = false;
     try {
       const reply = await askStaffAssistant({ question: q.slice(0, 1500), history });
-      setTurns((list) => [...list, "answer" in reply ? { role: "assistant", text: reply.answer } : { role: "assistant", text: PROBLEM[reply.reason], error: true }]);
+      forms = "tasks" in reply && Boolean(reply.tasks?.length);
+      setTurns((list) => [...list, "answer" in reply ? { role: "assistant", text: reply.answer, tasks: reply.tasks } : { role: "assistant", text: PROBLEM[reply.reason], error: true }]);
     } catch {
       setTurns((list) => [...list, { role: "assistant", text: PROBLEM.unavailable, error: true }]);
     } finally {
       setBusy(false);
-      input.current?.focus();
+      if (forms) input.current?.blur(); else input.current?.focus();
     }
   }
 
@@ -88,7 +93,7 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
             <img className="sa-badge" src="/grandpa-ai.webp" alt="" width={44} height={44} />
             <div>
               <h2 id="sa-title">TIME Assistant</h2>
-              <p>For staff · answers by Grandpa AI</p>
+              <p>By Grandpa AI</p>
             </div>
             {turns.length > 0 && <button type="button" className="sa-icon" onClick={() => setTurns([])} disabled={busy}>New chat</button>}
             <button type="button" className="sa-icon" onClick={close} aria-label="Close the assistant"><Icon name="close" size={18} /></button>
@@ -100,7 +105,7 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
               <span>AI chatbot · your TIME helper</span>
             </div>
             <div className="sa-msg bot">
-              <p>Hello {firstName}. I can tell you what is waiting for you, explain how to do things on TIME Learning, and write messages, announcements, reminders and quiz questions for you.</p>
+              <p>Hello {firstName}. Tell me what to do and I will prepare it for you to confirm. I can also tell you what is waiting for you, explain how things work and write for you.</p>
             </div>
             {turns.length === 0 && suggestions.length > 0 && (
               <div className="sa-suggest" aria-label="Suggestions">
@@ -109,17 +114,18 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
             )}
             {turns.map((t, i) => t.role === "user"
               ? <div className="sa-msg me" key={i}><p>{t.text}</p></div>
-              : t.error ? <div className="sa-msg bot sa-error" key={i}><p>{t.text}</p></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
+              : t.error ? <div className="sa-msg bot sa-error" key={i}><p>{t.text}</p></div>
+              : t.tasks ? <div className="sa-msg bot sa-doing" key={i}><p>{t.text}</p><AssistantTasks tasks={t.tasks} onOpen={() => setOpen(false)} /></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
             {busy && <Waiting />}
           </div>
           <form className="sa-form" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
             <label className="skip" htmlFor="sa-input">Ask the assistant</label>
-            <textarea id="sa-input" ref={input} rows={2} maxLength={1500} value={draft} placeholder="Ask anything, or say what to write…"
+            <textarea id="sa-input" ref={input} rows={2} maxLength={1500} value={draft} placeholder="Ask, or tell me what to do…"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(draft); } }} />
             <button className="btn" type="submit" disabled={busy || draft.trim().length < 2} aria-label="Send"><Icon name="send" size={18} /></button>
           </form>
-          <p className="sa-note">Answers can be wrong: check before you send. Do not type passwords or students&apos; private details.</p>
+          <p className="sa-note">Answers can be wrong: check before you confirm or send. Do not type passwords or students&apos; private details.</p>
         </section>
       )}
       <button type="button" ref={launcher} className="sa-launch" aria-expanded={open} aria-controls="staff-assistant" onClick={() => (open ? close() : setOpen(true))}>

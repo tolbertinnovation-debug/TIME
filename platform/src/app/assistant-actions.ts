@@ -2,7 +2,8 @@
 
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { askGrandpa, STAFF_LIMITS, STAFF_PREFIX } from "@/lib/assistant";
+import { guessTask, readTasks, type TaskAsk } from "@/lib/assistant-tasks";
+import { askGrandpa, cleanAnswer, STAFF_LIMITS, STAFF_PREFIX } from "@/lib/assistant";
 import { formatDateTime } from "@/lib/format";
 import { teachingAgenda } from "@/lib/home";
 import { isOffice, isStaff, isTeaching } from "@/lib/message-rules";
@@ -11,7 +12,7 @@ import { APPROVAL_LABEL, canDecide, ROLE_LABEL, supportCategoriesFor, visibleApp
 import { getCurrentUser, type CurrentUser } from "@/lib/session";
 import { STAFF_ANSWER_MAX, staffAskSchema, staffMessages } from "@/lib/staff-assistant";
 
-export type AssistantReply = { answer: string } | { reason: "off" | "busy" | "unavailable" | "invalid" | "signed-out" };
+export type AssistantReply = { answer: string; tasks?: TaskAsk[] } | { reason: "off" | "busy" | "unavailable" | "invalid" | "signed-out" };
 
 const MINUTE = 60_000;
 const NOW = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Monrovia" });
@@ -57,11 +58,12 @@ async function workSummary(user: CurrentUser): Promise<string> {
     lines.push(`Payments reported by students and waiting to be checked: ${await prisma.payment.count({ where: { status: "SUBMITTED" } })}.`);
   }
   if (isOffice(user.role)) {
-    const [classes, intakes] = await Promise.all([
+    const [classes, intakes, coming] = await Promise.all([
       prisma.courseClass.count({ where: { status: { not: "ENDED" } } }),
       prisma.intake.findMany({ where: { status: "OPEN" }, select: { name: true } }),
+      prisma.intake.findMany({ where: { startDate: { gt: new Date() } }, orderBy: { startDate: "asc" }, take: 6, select: { name: true } }),
     ]);
-    lines.push(`Running classes: ${classes}. Intakes open for applications: ${intakes.map((i) => i.name).join(", ") || "none"}.`);
+    lines.push(`Running classes: ${classes}. Intakes open for applications: ${intakes.map((i) => i.name).join(", ") || "none"}. Coming intakes: ${coming.map((i) => i.name).join(", ") || "none"}.`);
   }
   return lines.join("\n");
 }
@@ -86,5 +88,11 @@ export async function askStaffAssistant(input: unknown): Promise<AssistantReply>
   // Old rows are only needed for the limits above.
   await prisma.assistantQuestion.deleteMany({ where: { createdAt: { lt: new Date(now - 2 * 1440 * MINUTE) } } });
 
-  return askGrandpa(staffMessages(parsed.data, user.role, await workSummary(user)), { maxTokens: 900, maxChars: STAFF_ANSWER_MAX });
+  const reply = await askGrandpa(staffMessages(parsed.data, user.role, await workSummary(user)), { maxTokens: 1200, maxChars: STAFF_ANSWER_MAX });
+  const read = "raw" in reply ? readTasks(reply.raw, user.role) : { text: "", tasks: [] };
+  // A plain order still opens its form when Grandpa AI answered with steps, or could not answer.
+  const guess = read.tasks.length ? null : guessTask(parsed.data.question, user.role);
+  if (read.tasks.length || guess) return { answer: (guess ? null : cleanAnswer(read.text, 600)) ?? "Check the details, change anything that is not right, then press the button.", tasks: guess ? [guess] : read.tasks };
+  if ("reason" in reply) return reply;
+  return { answer: cleanAnswer(read.text, STAFF_ANSWER_MAX) ?? "I could not prepare that. Please say it another way, with the names in full." };
 }

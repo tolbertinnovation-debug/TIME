@@ -1066,3 +1066,17 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
 .room-paused { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; background: var(--amber-soft); color: var(--amber); font-size: .84rem; }
 .room-paused > span { flex: 1; }
 .bubble-time button { padding: 4px 8px; margin: -4px 2px -4px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Tasks the assistant prepares: a form to check, then the result */
+.sa-log .sa-msg.sa-doing { width: calc(100% - 46px); }
+.sa-tasks { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.sa-task { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line-2); border-left: 4px solid var(--olive); border-radius: 12px; background: var(--olive-tint); }
+.sa-task h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .95rem; color: var(--olive-deep); }
+.sa-task.skipped { border-left-color: var(--line-2); background: #fff; }
+.sa-task.done { gap: 6px; }
+.sa-task.done .sa-tool { align-self: flex-start; text-decoration: none; }
+.sa-task .field { gap: 4px; }
+.sa-task select, .sa-task input { width: 100%; min-width: 0; }
+.sa-task textarea { min-height: 120px; }
+.sa-task-note { font-size: .84rem; color: var(--ink-2); }
+.sa-head h2 { white-space: nowrap; }

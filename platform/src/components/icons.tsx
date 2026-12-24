@@ -31,6 +31,7 @@ const PATHS = {
   copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
   close: ["M6 6l12 12M18 6 6 18"],
   pin: ["M9 4h6l-1 5 3 3v2H7v-2l3-3z", "M12 14v7"],
+  download: ["M12 4v11M7 11l5 5 5-5", "M5 20h14"],
   plus: ["M12 5v14M5 12h14"],
   megaphone: ["M3 10v4h3l6 4V6L6 10z", "M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"],
   camera: ["M4 8h3l2-3h6l2 3h3v11H4z", "M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"],

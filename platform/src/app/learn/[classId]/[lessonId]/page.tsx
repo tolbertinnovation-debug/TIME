@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { completeLessonAction } from "@/app/learning-actions";
 import { Icon } from "@/components/icons";
 import { KindPill, LessonBody } from "@/components/learning";
+import { LessonFiles } from "@/components/lesson-files";
 import { Notices } from "@/components/notice";
 import { LessonVideo } from "@/components/video";
 import { requireEnrolment } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { asRefs, withFiles } from "@/lib/lesson-files";
 import { neighbours } from "@/lib/progress";
 import { youtubeEmbedUrl, youtubeId } from "@/lib/video";
 
@@ -17,7 +19,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const { classId, lessonId } = await params;
   const { enrolment, cls } = await requireEnrolment(classId);
   // The lesson must be published and belong to this class's course.
-  const lesson = await prisma.lesson.findFirst({ where: { id: lessonId, status: "PUBLISHED", module: { courseId: cls.courseId } }, include: { module: true } });
+  const lesson = await prisma.lesson.findFirst({ where: { id: lessonId, status: "PUBLISHED", module: { courseId: cls.courseId } }, include: { module: true, ...withFiles } });
   if (!lesson) notFound();
   const progress = await prisma.lessonProgress.findUnique({ where: { enrolmentId_lessonId: { enrolmentId: enrolment.id, lessonId } }, include: { signedOffBy: true } });
   // The lessons before and after this one, in the order of the course.
@@ -40,6 +42,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
       </div>
       {video && <LessonVideo embedUrl={youtubeEmbedUrl(video)} watchUrl={lesson.videoUrl!} title={lesson.title} />}
       <div className="lesson-paper"><LessonBody text={lesson.body} /></div>
+      <LessonFiles files={asRefs(lesson.files)} />
       {lesson.resourceUrl && <p><a className="btn ghost" href={lesson.resourceUrl} target="_blank" rel="noopener noreferrer">Open the notes, slides or audio for this lesson</a></p>}
       <div className="card stack lesson-done">
         {progress ? (

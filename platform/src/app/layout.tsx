@@ -18,6 +18,7 @@ import { unreadMessageCount } from "@/lib/messages";
 import { unreadChatTotal } from "@/lib/class-chat";
 import { communityUnread } from "@/lib/community";
 import { Avatar } from "@/components/avatar";
+import { mayAddLessonFiles } from "@/lib/lesson-files";
 import { SUGGESTIONS } from "@/lib/staff-assistant";
 import { StaffAssistant } from "@/components/staff-assistant";
 import { getCurrentUser } from "@/lib/session";
@@ -152,7 +153,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <form action={signOutAction} className="app-sheet-signout"><button className="btn ghost" type="submit"><Icon name="signout" size={18} />Sign out</button></form>
           </AppTabs>
         )}
-        {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} />}
+        {user && isStaff(user.role) && process.env.GRANDPA_API_KEY && <StaffAssistant firstName={user.name.split(" ")[0]} suggestions={SUGGESTIONS[user.role]} canAddFiles={mayAddLessonFiles(user.role)} />}
       </body>
     </html>
   );

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { prepareTask, runTask, type TaskResult } from "@/app/assistant-task-actions";
 import { Icon } from "@/components/icons";
+import { KindIcon } from "@/components/lesson-uploads";
 import type { TaskAsk } from "@/lib/assistant-tasks";
+import type { LessonFileRef } from "@/lib/lesson-media";
 import type { Prepared, TaskForm } from "@/lib/assistant-task-forms";
 
 const LOST = "The connection was lost. Please try again.";
 
-function Form({ form, onRun, onSkip }: { form: TaskForm; onRun: (values: Record<string, string>) => Promise<string | null>; onSkip: () => void }) {
+function Form({ form, files, onRun, onSkip }: { form: TaskForm; files: LessonFileRef[]; onRun: (values: Record<string, string>) => Promise<string | null>; onSkip: () => void }) {
   const id = useId();
   const box = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
@@ -40,6 +42,12 @@ function Form({ form, onRun, onSkip }: { form: TaskForm; onRun: (values: Record<
           </div>
         );
       })}
+      {files.length > 0 && (
+        <ul className="added-files" aria-label="Files for this lesson">
+          {files.map((f) => <li key={f.id}><KindIcon kind={f.kind} /><strong className="grow">{f.name}</strong></li>)}
+        </ul>
+      )}
+      <input type="hidden" name="files" value={files.map((f) => f.id).join(",")} />
       {problem && <p className="notice error" role="alert">{problem}</p>}
       <div className="row">
         <button className="btn sm" type="submit" disabled={busy}>{busy ? "Working…" : form.button}</button>
@@ -52,9 +60,13 @@ function Form({ form, onRun, onSkip }: { form: TaskForm; onRun: (values: Record<
 type Done = { title: string; result: TaskResult | null };
 
 // The tasks from one request, one after the other: each form opens when the one before it is finished.
-export function AssistantTasks({ tasks, onOpen }: { tasks: TaskAsk[]; onOpen: () => void }) {
+export function AssistantTasks({ tasks, files, onOpen }: { tasks: TaskAsk[]; files: LessonFileRef[]; onOpen: () => void }) {
   const router = useRouter();
-  const [queue, setQueue] = useState<(TaskAsk & { asked?: boolean })[]>(tasks);
+  // The files go to the first task about a lesson.
+  const [queue, setQueue] = useState<(TaskAsk & { asked?: boolean; files?: LessonFileRef[] })[]>(() => {
+    const at = tasks.findIndex((t) => t.kind === "write_lesson" || t.kind === "add_to_lesson");
+    return tasks.map((t, i) => (i === at && files.length ? { ...t, args: { ...t.args, files: files.map((f) => f.id).join(",") }, files } : t));
+  });
   const [ready, setReady] = useState<Prepared | null>(null);
   const [done, setDone] = useState<Done[]>([]);
   const current = queue[0];
@@ -89,7 +101,7 @@ export function AssistantTasks({ tasks, onOpen }: { tasks: TaskAsk[]; onOpen: ()
         ? <div className="sa-task skipped"><p>{ready.problem}</p><div className="row"><button type="button" className="btn ghost sm" onClick={() => next({ title: "Not done", result: { error: ready.problem } })}>OK</button></div></div>
         : (
           <Form
-            key={`${done.length}-${current.kind}`} form={ready.form} onSkip={() => next({ title: ready.form.title, result: null })}
+            key={`${done.length}-${current.kind}`} form={ready.form} files={current.files ?? []} onSkip={() => next({ title: ready.form.title, result: null })}
             onRun={async (values) => {
               const result = await runTask(current.kind, values).catch((): TaskResult => ({ error: LOST }));
               if ("error" in result) return result.error;

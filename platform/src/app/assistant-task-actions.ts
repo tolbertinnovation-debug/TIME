@@ -6,7 +6,7 @@ import { changeRoleAction } from "@/app/actions";
 import { createAssessmentAction } from "@/app/assessment-actions";
 import { sendCommunityAction } from "@/app/community-chat-actions";
 import { sendMessageAction } from "@/app/message-actions";
-import { createModuleAction, createSessionAction, postAnnouncementAction, saveLessonAction } from "@/app/teaching-actions";
+import { addLessonFilesAction, createModuleAction, createSessionAction, postAnnouncementAction, saveLessonAction } from "@/app/teaching-actions";
 import { isTaskKind, TASKS, type TaskKind } from "@/lib/assistant-tasks";
 import { prepareForm, type Prepared } from "@/lib/assistant-task-forms";
 import { prisma } from "@/lib/db";
@@ -83,6 +83,12 @@ async function run(kind: TaskKind, form: FormData): Promise<TaskResult> {
       }
       form.set("moduleId", mod?.id ?? "");
       return outcome(saveLessonAction, form);
+    }
+    case "add_to_lesson": {
+      const [classId, lessonId] = get("lesson").split(":");
+      form.set("classId", classId);
+      form.set("lessonId", lessonId ?? "");
+      return outcome(addLessonFilesAction, form);
     }
     case "send_message": {
       const [type, ...rest] = get("to").split(":");

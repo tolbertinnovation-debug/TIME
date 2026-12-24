@@ -12,7 +12,7 @@ const STATUS = { DRAFT: ["plain", "Draft"], IN_REVIEW: ["wait", "In review"], PU
 export default async function Content({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   const { access, cls } = await requireClassStaff(id, "content.edit");
-  const modules = await prisma.module.findMany({ where: { courseId: cls.courseId }, orderBy: { sort: "asc" }, include: { lessons: { orderBy: { sort: "asc" } } } });
+  const modules = await prisma.module.findMany({ where: { courseId: cls.courseId }, orderBy: { sort: "asc" }, include: { lessons: { orderBy: { sort: "asc" }, include: { _count: { select: { files: true } } } } } });
   const all = modules.flatMap((m) => m.lessons);
   const drafts = all.filter((l) => l.status === "DRAFT").length, inReview = all.filter((l) => l.status === "IN_REVIEW").length;
   return (
@@ -43,7 +43,7 @@ export default async function Content({ params, searchParams }: { params: Promis
                 const [cls2, label] = STATUS[l.status];
                 return (
                   <tr key={l.id}>
-                    <td>{l.title}{l.minutes ? <span className="muted small"> · {l.minutes} min</span> : null}</td>
+                    <td>{l.title}{l.minutes ? <span className="muted small"> · {l.minutes} min</span> : null}{l._count.files ? <span className="muted small"> · {l._count.files} {l._count.files === 1 ? "file" : "files"}</span> : null}</td>
                     <td><KindPill kind={l.kind} /></td>
                     <td><span className={`pill ${cls2}`}>{label}</span></td>
                     <td>

@@ -6,6 +6,8 @@ import { back, firstProblem } from "@/lib/action-helpers";
 import { classLabel } from "@/lib/academics";
 import { audit } from "@/lib/audit";
 import { classAccess } from "@/lib/class-access";
+import { attachFiles } from "@/lib/lesson-files";
+import { fileIds, FILES_PER_LESSON } from "@/lib/lesson-media";
 import { prisma } from "@/lib/db";
 import { youtubeId } from "@/lib/video";
 import { formatDateTime } from "@/lib/format";
@@ -65,18 +67,41 @@ export async function saveLessonAction(form: FormData) {
   const mod = await prisma.module.findFirst({ where: { id: d.moduleId, courseId: cls.courseId } });
   if (!mod) back(returnTo, "error", "That module is not part of this course.");
 
+  const files = fileIds(value(form, "files")).slice(0, FILES_PER_LESSON);
   const data = { moduleId: mod.id, title: d.title, kind: d.kind, body: d.body, minutes: d.minutes ?? null, resourceUrl: d.resourceUrl ?? null, videoUrl: d.videoUrl ?? null };
   if (lessonId) {
     // Only a draft can be changed. Published lessons are taken back to draft first.
     const changed = await prisma.lesson.updateMany({ where: { id: lessonId, status: "DRAFT", module: { courseId: cls.courseId } }, data });
     if (!changed.count) back(`/teach/${classId}/content`, "error", "Only a draft lesson can be changed.");
+    // The form lists every file the lesson should have: those taken off it are deleted.
+    if (form.has("files")) {
+      await prisma.lessonFile.deleteMany({ where: { lessonId, id: { notIn: files } } });
+      await attachFiles(lessonId, user.id, files);
+    }
     await audit({ actor: user, action: "content.lesson_updated", summary: `${user.name} edited the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lessonId });
   } else {
     const sort = await prisma.lesson.count({ where: { moduleId: mod.id } });
     const lesson = await prisma.lesson.create({ data: { ...data, sort } });
+    await attachFiles(lesson.id, user.id, files);
     await audit({ actor: user, action: "content.lesson_created", summary: `${user.name} wrote the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lesson.id });
   }
   back(`/teach/${classId}/content`, "ok", "Lesson saved as a draft. Send it for review when it is ready.");
+}
+
+// Adds photos, documents, videos or recordings to a lesson that is still a draft.
+export async function addLessonFilesAction(form: FormData) {
+  const classId = String(form.get("classId") ?? "");
+  const returnTo = `/teach/${classId}/content`;
+  const { user, cls } = await requireStaff(classId, "content.edit");
+  const lesson = await prisma.lesson.findFirst({ where: { id: String(form.get("lessonId") ?? ""), status: "DRAFT", module: { courseId: cls.courseId } }, include: { _count: { select: { files: true } } } });
+  if (!lesson) back(returnTo, "error", "Files can only be added to a draft lesson.");
+  const files = fileIds(value(form, "files"));
+  if (!files.length) back(returnTo, "error", "Add at least one file first.");
+  if (lesson._count.files + files.length > FILES_PER_LESSON) back(returnTo, "error", `A lesson can have up to ${FILES_PER_LESSON} files. This one already has ${lesson._count.files}.`);
+  const added = await attachFiles(lesson.id, user.id, files);
+  if (!added) back(returnTo, "error", "Those files are no longer here. Please add them again.");
+  await audit({ actor: user, action: "content.lesson_updated", summary: `${user.name} added ${added} ${added === 1 ? "file" : "files"} to the lesson "${lesson.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lesson.id });
+  back(`${returnTo}/${lesson.id}`, "ok", `${added} ${added === 1 ? "file was" : "files were"} added to ${lesson.title}.`);
 }
 
 export async function deleteLessonAction(form: FormData) {

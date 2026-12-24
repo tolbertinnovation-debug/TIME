@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { askStaffAssistant, type AssistantReply } from "@/app/assistant-actions";
 import { AssistantTasks } from "@/components/assistant-task";
+import { AddedFiles, AddFiles, KindIcon, useLessonUploads } from "@/components/lesson-uploads";
 import { TASKS, type TaskAsk } from "@/lib/assistant-tasks";
+import type { LessonFileRef } from "@/lib/lesson-media";
 import { Icon } from "@/components/icons";
 
-type Turn = { role: "user" | "assistant"; text: string; error?: boolean; tasks?: TaskAsk[] };
+type Turn = { role: "user" | "assistant"; text: string; error?: boolean; tasks?: TaskAsk[]; files?: LessonFileRef[] };
 
 const PROBLEM: Record<Exclude<AssistantReply, { answer: string }>["reason"], string> = {
   off: "The assistant is not switched on yet. Please ask a system administrator.",
@@ -50,11 +52,13 @@ function Answer({ text, onSend }: { text: string; onSend: () => void }) {
   );
 }
 
-export function StaffAssistant({ firstName, suggestions }: { firstName: string; suggestions: string[] }) {
+export function StaffAssistant({ firstName, suggestions, canAddFiles }: { firstName: string; suggestions: string[]; canAddFiles: boolean }) {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [adding, setAdding] = useState(false);
+  const uploads = useLessonUploads();
   const input = useRef<HTMLTextAreaElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -65,16 +69,18 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
   const close = () => { setOpen(false); launcher.current?.focus(); };
 
   async function ask(question: string) {
-    const q = question.trim();
-    if (q.length < 2 || busy) return;
+    const q = question.trim() || (uploads.items.length ? "Make a lesson with these files" : "");
+    if (q.length < 2 || busy || uploads.sending) return;
+    const files = uploads.take();
+    setAdding(false);
     const history = turns.filter((t) => !t.error).slice(-8).map(({ role, text, tasks }) => ({ role, text: `${text}${tasks ? ` (Forms opened: ${tasks.map((t) => TASKS[t.kind].title).join(", ")})` : ""}`.slice(0, 2000) }));
-    setTurns((list) => [...list, { role: "user", text: q }]);
+    setTurns((list) => [...list, { role: "user", text: q, files }]);
     setDraft("");
     setBusy(true);
     // With a form to check, the keyboard stays away.
     let forms = false;
     try {
-      const reply = await askStaffAssistant({ question: q.slice(0, 1500), history });
+      const reply = await askStaffAssistant({ question: q.slice(0, 1500), history, attached: files.map((f) => f.kind) });
       forms = "tasks" in reply && Boolean(reply.tasks?.length);
       setTurns((list) => [...list, "answer" in reply ? { role: "assistant", text: reply.answer, tasks: reply.tasks } : { role: "assistant", text: PROBLEM[reply.reason], error: true }]);
     } catch {
@@ -113,17 +119,24 @@ export function StaffAssistant({ firstName, suggestions }: { firstName: string; 
               </div>
             )}
             {turns.map((t, i) => t.role === "user"
-              ? <div className="sa-msg me" key={i}><p>{t.text}</p></div>
+              ? <div className="sa-msg me" key={i}><p>{t.text}</p>{t.files?.map((f) => <span className="sa-file" key={f.id}><KindIcon kind={f.kind} />{f.name}</span>)}</div>
               : t.error ? <div className="sa-msg bot sa-error" key={i}><p>{t.text}</p></div>
-              : t.tasks ? <div className="sa-msg bot sa-doing" key={i}><p>{t.text}</p><AssistantTasks tasks={t.tasks} onOpen={() => setOpen(false)} /></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
+              : t.tasks ? <div className="sa-msg bot sa-doing" key={i}><p>{t.text}</p><AssistantTasks tasks={t.tasks} files={turns[i - 1]?.files ?? []} onOpen={() => setOpen(false)} /></div> : <Answer key={i} text={t.text} onSend={() => setOpen(false)} />)}
             {busy && <Waiting />}
           </div>
+          {canAddFiles && (adding || uploads.items.length > 0 || uploads.problem) && (
+            <div className="sa-files">
+              {adding && <AddFiles uploads={uploads} onChosen={() => setAdding(false)} />}
+              <AddedFiles uploads={uploads} />
+            </div>
+          )}
           <form className="sa-form" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+            {canAddFiles && <button type="button" className="sa-add" aria-expanded={adding} aria-label="Add a photo, document, video or recording for a lesson" onClick={() => setAdding(!adding)}><Icon name="plus" size={22} /></button>}
             <label className="skip" htmlFor="sa-input">Ask the assistant</label>
-            <textarea id="sa-input" ref={input} rows={2} maxLength={1500} value={draft} placeholder="Ask, or tell me what to do…"
+            <textarea id="sa-input" ref={input} rows={2} maxLength={1500} value={draft} placeholder={uploads.items.length ? "What is this lesson about?" : "Ask, or tell me what to do…"}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(draft); } }} />
-            <button className="btn" type="submit" disabled={busy || draft.trim().length < 2} aria-label="Send"><Icon name="send" size={18} /></button>
+            <button className="btn" type="submit" disabled={busy || uploads.sending || (draft.trim().length < 2 && !uploads.items.length)} aria-label="Send"><Icon name="send" size={18} /></button>
           </form>
           <p className="sa-note">Answers can be wrong: check before you confirm or send. Do not type passwords or students&apos; private details.</p>
         </section>

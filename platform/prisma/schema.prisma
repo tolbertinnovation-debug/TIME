@@ -54,6 +54,8 @@ model User {
   // When the person was last using the platform, and whether others may see it.
   lastSeenAt    DateTime?
   showActive    Boolean    @default(true)
+  // Whether the TIME app tells them of new messages while it is closed. Calls ring either way.
+  pushMessages  Boolean    @default(true)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -120,6 +122,8 @@ model PushDevice {
   token     String   @unique
   sessionId String   @unique
   session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // Whether its version of the app shows new messages (1.2.0 or newer), and not only calls.
+  messages  Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@map("push_device")

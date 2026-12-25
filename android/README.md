@@ -54,6 +54,12 @@ Google Play asks for two declarations with this version: the *full-screen intent
 and the *microphone foreground service* (keeps a call going). In *Data safety*, add the device ID used
 for notifications.
 
+## New messages (from version 1.2.0)
+
+`Messages` shows one notification for each chat with something new: who wrote, not what. Google
+carries only the chat's id, and the app asks the platform (`/api/messages/news`). Opening the app clears
+them. People turn them off under *Your account*, or in the phone's settings under *New messages*.
+
 ## Building
 
 Needs Java 17 or later and the Android SDK (platform 36). Point Gradle at the SDK with

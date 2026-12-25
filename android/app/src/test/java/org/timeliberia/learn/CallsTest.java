@@ -146,6 +146,31 @@ public class CallsTest {
   }
 
   @Test
+  public void showsNewMessagesOncePerChatAndClearsThemWhenTheAppOpens() {
+    JSONObject ama = new JSONObject(java.util.Map.of("title", "Ama Kollie", "text", "1 new message", "href", "/messages/m1"));
+    Messages.news(app, "chat", "m1", c -> ama);
+    Messages.news(app, "chat", "m1", c -> ama);
+    assertEquals(1, shown().size());
+    Notification one = shown().get(0);
+    assertEquals(Messages.CHANNEL, one.getChannelId());
+    assertEquals("Ama Kollie", title(one));
+    assertTrue("several in a row make one sound", (one.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0);
+    assertEquals("https://learn.timeliberia.org/messages/m1", Shadows.shadowOf(one.contentIntent).getSavedIntent().getDataString());
+
+    // Read already, or signed out: nothing. A weak connection: told without a name.
+    Messages.news(app, "room", "k1", c -> null);
+    assertEquals(1, shown().size());
+    Messages.news(app, "room", "k1", c -> { throw new IOException("no connection"); });
+    assertEquals(2, shown().size());
+
+    // Opening the app clears them, and a ringing call stays.
+    Calls.news(app, "call", "c1", c -> ama());
+    Robolectric.buildActivity(WebActivity.class, new Intent(Intent.ACTION_MAIN)).setup().get();
+    assertEquals(1, shown().size());
+    assertEquals(Calls.RINGING, shown().get(0).getChannelId());
+  }
+
+  @Test
   public void knowsWhichAddressesAreCalls() {
     assertEquals("c1", Calls.callIn("https://learn.timeliberia.org/call/c1"));
     assertNull(Calls.callIn("https://learn.timeliberia.org/dashboard"));

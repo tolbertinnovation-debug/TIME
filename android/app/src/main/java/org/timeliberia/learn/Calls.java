@@ -51,8 +51,12 @@ final class Calls {
 
   private Calls() {}
 
+  static boolean isId(String id) {
+    return id != null && id.matches("[A-Za-z0-9_-]{1,64}");
+  }
+
   static void news(Context context, String type, String id, Lookup lookup) {
-    if (id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) return;
+    if (!isId(id)) return;
     if ("ended".equals(type)) {
       stop(context, id, true);
     } else if ("answered".equals(type)) {
@@ -73,7 +77,13 @@ final class Calls {
   }
 
   static JSONObject whoIsCalling(Context context) throws IOException, JSONException {
-    HttpURLConnection to = open(context, "/api/calls/ringing");
+    JSONObject answer = ask(context, "/api/calls/ringing");
+    return answer == null ? null : answer.optJSONObject("ring");
+  }
+
+  /** Asks the platform as the person signed in on this phone; null when nobody is. */
+  static JSONObject ask(Context context, String path) throws IOException, JSONException {
+    HttpURLConnection to = open(context, path);
     try {
       if (to.getResponseCode() == 401) return null;
       if (to.getResponseCode() != 200) throw new IOException("Answered " + to.getResponseCode());
@@ -82,7 +92,7 @@ final class Calls {
         byte[] part = new byte[4096];
         for (int n; (n = in.read(part)) > 0; ) text.write(part, 0, n);
       }
-      return new JSONObject(new String(text.toByteArray(), StandardCharsets.UTF_8)).optJSONObject("ring");
+      return new JSONObject(new String(text.toByteArray(), StandardCharsets.UTF_8));
     } finally {
       to.disconnect();
     }
@@ -125,6 +135,7 @@ final class Calls {
     NotificationManager to = manager(context);
     to.createNotificationChannel(ringing);
     to.createNotificationChannel(new NotificationChannel(MISSED, "Missed calls", NotificationManager.IMPORTANCE_DEFAULT));
+    to.createNotificationChannel(new NotificationChannel(Messages.CHANNEL, "New messages", NotificationManager.IMPORTANCE_HIGH));
     to.createNotificationChannel(new NotificationChannel(IN_CALL, "Call in progress", NotificationManager.IMPORTANCE_LOW));
   }
 

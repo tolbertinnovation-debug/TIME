@@ -261,6 +261,7 @@ public class WebActivity extends Activity {
   protected void onResume() {
     super.onResume();
     inFront = this;
+    Messages.clear(this);
   }
 
   @Override

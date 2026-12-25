@@ -9,6 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="stack lg">
       <SubNav label="Administration">
         <NavLink href="/admin" exact>Overview</NavLink>
+        {can(user.role, "classrooms.view") && <NavLink href="/admin/classrooms">Classrooms</NavLink>}
         {seesApprovals(user.role) && <NavLink href="/admin/approvals">Approvals</NavLink>}
         {can(user.role, "content.review") && <NavLink href="/admin/content">New lessons</NavLink>}
         {can(user.role, "enrolments.view") && <NavLink href="/admin/classes">Classes</NavLink>}

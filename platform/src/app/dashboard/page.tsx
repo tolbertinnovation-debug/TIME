@@ -112,6 +112,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link className="tile" href="/catalogue"><b>{courseCount}</b><span>Courses</span></Link>
         <Link className="tile word" href="/community"><b>Community</b><span>Chat across TIME</span></Link>
         <Link className="tile word" href="/people"><b>People</b><span>Find classmates</span></Link>
+        {can(user.role, "classrooms.view") && <Link className="tile word" href="/admin/classrooms"><b>Classrooms</b><span>Every class and its materials</span></Link>}
         {can(user.role, "admin.area") && <Link className="tile word" href="/admin"><b>Administration</b><span>Accounts and approvals</span></Link>}
       </nav>
       <p className="small muted account-line">

@@ -31,6 +31,7 @@ export default async function AdminOverview() {
           : <div className="tile"><b>{total}</b><span>accounts</span></div>}
         {seeApprovals && <Link className="tile" href="/admin/approvals"><b>{pending}</b><span>{pending === 1 ? "approval" : "approvals"} waiting</span></Link>}
         {seeLessons && <Link className="tile" href="/admin/content"><b>{newLessons}</b><span>new {newLessons === 1 ? "lesson" : "lessons"} to check</span></Link>}
+        {can(user.role, "classrooms.view") && <Link className="tile word" href="/admin/classrooms"><b>Classrooms</b><span>Chats, lessons, files and marks of every class</span></Link>}
         {can(user.role, "enrolments.view") && <Link className="tile" href="/admin/classes"><b>{enrolled}</b><span>students enrolled in {classCount} {classCount === 1 ? "class" : "classes"}</span></Link>}
         {seeActivity && <Link className="tile" href="/admin/activity"><b>{activity24h}</b><span>actions recorded in the last 24 hours</span></Link>}
       </div>

@@ -13,6 +13,7 @@ const GROUPS = {
   setup: "Intakes, centres and classes", class: "Class staff", enrolment: "Enrolments",
   content: "Lessons", learning: "Learning progress", assessment: "Assessments", grade: "Marks", result: "Results",
   fee: "Fees and charges", payment: "Payments", certificate: "Certificates", discussion: "Class discussions", support: "Help desk", sponsor: "Sponsors", setting: "Settings", session: "Sessions", attendance: "Attendance", announcement: "Announcements",
+  class_chat: "Class chats: removed and paused", community: "TIME Community", messages: "Messages to groups", people: "Reported people", evaluation: "Course evaluations", report: "Reports downloaded", transcript: "Transcripts opened",
 } as const;
 
 export default async function Activity({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

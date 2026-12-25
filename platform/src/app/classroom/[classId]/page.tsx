@@ -66,6 +66,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
             {cls.enrolments.length === 0 && <p className="muted small">No students yet.</p>}
           </section>
           <p className="small muted">For a private word, use <Link href="/messages">Messages</Link>. For questions that others may also have, the <Link href={`/discussion/${classId}`}>class discussion</Link> keeps answers easy to find.</p>
+          <p className="small muted">TIME&apos;s administrators can also open this chat, to help and to keep it safe.</p>
         </RoomInfo>
       </ChatHead>
       <ChatRoom

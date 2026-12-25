@@ -188,7 +188,8 @@ test("a call rings a phone with the app closed, and only the person signed in on
   assert.ok((await ben.evaluate(() => window.said)).some((m) => m.type === "in-call" && m.on));
   await ben.click('button[title="End call"]');
   await ben.waitForURL(/\/messages\//);
-  assert.ok((await ben.evaluate(() => window.said)).some((m) => m.type === "in-call" && !m.on));
+  // Sent as the call screen goes away, which can be just after the address has changed.
+  await ben.waitForFunction(() => window.said.some((m) => m.type === "in-call" && !m.on));
 
   // Signed out: that phone no longer rings. A phone without the app any more is forgotten.
   await submit(ben, ".signout");

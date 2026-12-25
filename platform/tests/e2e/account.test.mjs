@@ -126,7 +126,7 @@ test("every page tells the browser to load nothing from other websites and to us
   assert.match(h["content-security-policy"], /object-src 'none'/);
   assert.match(h["content-security-policy"], /frame-ancestors 'none'/);
   assert.match(h["strict-transport-security"], /max-age=\d+/);
-  assert.match(h["permissions-policy"], /camera=\(\)/);
+  assert.match(h["permissions-policy"], /camera=\(self\)/);
   assert.equal(h["x-frame-options"], "DENY");
   assert.equal(h["x-powered-by"], undefined);
   // The page still works under those rules. (Ama's password was changed in an earlier test.)

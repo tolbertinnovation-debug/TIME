@@ -34,7 +34,7 @@ async function emptyTestDatabase() {
 
 // extraEnv: settings only this test file's app needs (for example, a stand-in for an outside service).
 // keepOpeningDates: leave the intakes' opening dates from the seed, so they open by themselves.
-export function useApp(extraEnv = {}, { keepOpeningDates = false } = {}) {
+export function useApp(extraEnv = {}, { keepOpeningDates = false, browserArgs = [] } = {}) {
   const ctx = {};
   before(async () => {
     await emptyTestDatabase();
@@ -48,7 +48,7 @@ export function useApp(extraEnv = {}, { keepOpeningDates = false } = {}) {
       try { if ((await fetch(`${URL_BASE}/sign-in`)).ok) break; } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 500));
     }
-    ctx.browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    ctx.browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: browserArgs });
   });
   after(async () => {
     await ctx.browser?.close();

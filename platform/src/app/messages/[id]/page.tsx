@@ -12,6 +12,7 @@ import { clock, dayLabel } from "@/lib/chat-format";
 import { canStillEdit } from "@/lib/chat-text";
 import type { MediaKind } from "@/lib/chat-media";
 import { liveCall } from "@/lib/class-call";
+import { livekitKeys } from "@/lib/livekit";
 import { prisma } from "@/lib/db";
 import { conversationName, MESSAGE_MAX } from "@/lib/message-rules";
 import { writableAmong } from "@/lib/messages";
@@ -60,7 +61,7 @@ export default async function Conversation({ params, searchParams }: { params: P
         detail={c.title ? `${c.members.length} people` : others.map((o) => ROLE_LABEL[o.role as Role]).join(", ")}
         status={here}
       >
-        {!blocked && others.length > 0 && <CallButton initial={call} start={startChatCallAction.bind(null, id)} title={other ? `Call ${other.name}` : "Call this group"} who={other ? "They get a notification, and can join from this chat." : "Everyone in this group gets a notification and can join."} />}
+        {!blocked && others.length > 0 && <CallButton inside={Boolean(livekitKeys())} initial={call} start={startChatCallAction.bind(null, id)} title={other ? `Call ${other.name}` : "Call this group"} who={other ? "They get a notification, and can join from this chat." : "Everyone in this group gets a notification and can join."} />}
         {c.title && (
           <details className="members">
             <summary>Who is here</summary>
@@ -68,7 +69,7 @@ export default async function Conversation({ params, searchParams }: { params: P
           </details>
         )}
       </ChatHead>
-      <CallBanner initial={call} mayEnd end={endChatCallAction.bind(null, id)} />
+      <CallBanner me={user.id} initial={call} mayEnd={Boolean(c.directKey)} end={endChatCallAction.bind(null, id)} />
       <Notices params={await searchParams} />
       <Chat key={id} userId={user.id} conversationId={id} group={!other} blocked={blocked} messages={messages} max={MESSAGE_MAX} />
     </div>

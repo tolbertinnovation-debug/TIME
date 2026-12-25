@@ -16,6 +16,7 @@ import { TeachNav } from "@/components/learning";
 import { classLabel } from "@/lib/academics";
 import { chatItems, chatPlace, markChatRead } from "@/lib/class-chat";
 import { liveCall } from "@/lib/class-call";
+import { livekitKeys } from "@/lib/livekit";
 import { prisma } from "@/lib/db";
 import { photoUrl } from "@/lib/people-rules";
 import { requireUser } from "@/lib/session";
@@ -53,7 +54,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
         title={`${cls.course.title} class chat`}
         detail={`${people} ${people === 1 ? "person" : "people"}${active ? ` · ${active} active now` : ""}`}
       >
-        {place.staff && <CallButton initial={call} start={startCallAction.bind(null, classId)} title="Call the class" who="Everyone in this class is told and can join." />}
+        {place.staff && <CallButton inside={Boolean(livekitKeys())} initial={call} start={startCallAction.bind(null, classId)} title="Call the class" who="Everyone in this class is told and can join." />}
         <RoomInfo>
           {place.moderate && <RoomLock initial={cls.chatLocked} lock={lockChatAction.bind(null, classId)} />}
           <p className="small muted">{classLabel(cls)}</p>
@@ -73,7 +74,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
           <p className="small muted">TIME&apos;s administrators can also open this chat, to help and to keep it safe.</p>
         </RoomInfo>
       </ChatHead>
-      <CallBanner initial={call} mayEnd={Boolean(place.staff)} end={endCallAction.bind(null, classId)} />
+      <CallBanner me={user.id} initial={call} mayEnd={Boolean(place.staff)} end={endCallAction.bind(null, classId)} />
       <ChatRoom
         feed={`/api/classroom/${classId}`} me={user.id} staff={Boolean(place.staff)} moderate={place.moderate}
         initial={messages} initialLocked={cls.chatLocked} serverNow={new Date().toISOString()}

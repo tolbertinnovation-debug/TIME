@@ -24,6 +24,8 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "1.7.31",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
     "next": "16.5.3",
     "pg": "^8.16.0",
     "react": "19.3.1",

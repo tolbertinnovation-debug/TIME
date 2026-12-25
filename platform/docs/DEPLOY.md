@@ -85,3 +85,12 @@ The chat on the public website answers from TIME's approved answers first. Quest
 Without the key, or when Grandpa AI is busy or its credit is used up, the chat offers WhatsApp as before. Each visitor may ask 6 questions in 10 minutes and 25 a day, and the whole website 400 a day (`LIMITS` in `src/lib/assistant.ts`). Check the key's credit on the Grandpa AI developer page.
 
 The same key also switches on the **staff assistant** inside the platform (the **Assistant** button for lecturers, facilitators and office staff; students do not see it). Each staff member may ask 20 questions in 10 minutes and 120 a day (`STAFF_LIMITS`), counted apart from the website's allowance. Without the key the button is hidden.
+
+## Calls inside the platform (optional)
+
+Without these settings, calls open in Jitsi Meet.
+
+1. Create a free account and a project at [cloud.livekit.io](https://cloud.livekit.io).
+2. In the project, open **Settings**, then **Keys** (API keys), and create a key. LiveKit shows a server address starting with `wss://`, an API key and an API secret. The secret may be shown only once.
+3. In Vercel, open the `time-learning` project, **Settings**, **Environment Variables**, and add `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` for Production. Never send these to anyone.
+4. Redeploy. **Administration, System health** then says "Calls: working inside TIME Learning".

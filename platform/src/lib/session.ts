@@ -29,6 +29,13 @@ export async function requireCapability(capability: Capability): Promise<Current
   return user;
 }
 
+// Pages about one's own studies: for students, and for staff who are also enrolled in a class.
+export async function requireLearner(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!can(user.role, "classes.apply") && !(await prisma.enrolment.count({ where: { userId: user.id } }))) redirect("/dashboard?notice=not-allowed");
+  return user;
+}
+
 // The approvals inbox is open to anyone who decides at least one kind of request.
 export async function requireApprovalsAccess(): Promise<CurrentUser> {
   const user = await requireUser();

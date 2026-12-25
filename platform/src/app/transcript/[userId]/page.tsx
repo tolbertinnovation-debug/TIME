@@ -11,8 +11,8 @@ export const metadata = { title: "Transcript" };
 export default async function StudentTranscript({ params }: { params: Promise<{ userId: string }> }) {
   const viewer = await requireCapability("records.view");
   const { userId } = await params;
-  const student = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } });
-  if (!student || student.role !== "STUDENT") notFound();
+  const student = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true, studentNumber: true } });
+  if (!student || (student.role !== "STUDENT" && !student.studentNumber)) notFound();
   await audit({ actor: viewer, action: "transcript.viewed", summary: `${viewer.name} opened the transcript of ${student.name}`, entityType: "user", entityId: userId });
   return (
     <div className="stack lg">

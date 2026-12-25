@@ -46,7 +46,7 @@ Lecturers and facilitators ("My classes", then a class)
 
 Registrar
 - Administration, "Approvals": applications to join classes (tick several and "Approve ticked applications"), withdrawals and deferrals, and certificate record checks.
-- "Classes": "Add class" (course, intake, schedule, mode), then assign the lecturer and facilitators. Open a class to "Add students" or "Make a registration link" to send to students. "End this class" when it finishes so certificates can be requested.
+- "Classes": "Add class" (course, intake, schedule, mode), then assign the lecturer and facilitators. Open a class to "Add people" (anyone with an account, as students, lecturers or facilitators; the registrar sees "Add students"), to "Pause", "Remove" or "Bring back" a student, or to "Make a registration link" to send to students. "End this class" when it finishes so certificates can be requested.
 - "Intakes and study centres": add intakes, open an intake for applications, add study centres.
 - "Help desk": answer requests. "Reports": enrolment and results downloads. "Sponsors": link sponsored students and produce progress reports. "Certificates": records and numbering.
 
@@ -63,7 +63,7 @@ Academic leadership
 
 System administrator
 - Everything above, plus Administration, "Classrooms": open any class's chat, lessons and files, sessions, assessments and marks, and see the latest across all classes.
-- "Accounts": change roles, suspend or restore accounts, set a new password; staff access requests arrive in Approvals.
+- "Accounts": open a person's name to add them to a class, pause or remove them, change their role, suspend, restore or delete the account, or set a new password; staff access requests arrive in Approvals.
 
 Fees and access: a student's class opens after their first confirmed payment and pauses if their balance is overdue.`;
 

@@ -73,6 +73,6 @@ The browser tests empty and refill a database named `time_test` on your own comp
 - Roles and account status are never read from a form. Only the server changes them.
 - A person's role is read from the database on every request, so a role change or suspension applies at once.
 - Suspending an account signs the person out everywhere.
-- Two people can never decide the same approval, and nobody can decide their own request.
+- Two people can never decide the same approval, and nobody can decide their own request (an administrator can, except for money, certificates and their own marks).
 - Never commit `.env`. Production secrets belong in the hosting provider's settings.
 - Not built yet: email verification and self-service password reset (they need an email service; see the plan).

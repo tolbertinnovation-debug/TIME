@@ -42,6 +42,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           </select>
           <button className="btn sm" type="submit">Search</button>
         </form>
+        {can(me.role, "people.control") && <p className="small muted">Open a person&apos;s name to add them to a class, pause, remove, suspend or delete them.</p>}
         <p className="muted small">{total} {total === 1 ? "account" : "accounts"}</p>
       </div>
       <div tabIndex={0} className="table-wrap"><table>
@@ -49,9 +50,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
         <tbody>
           {users.map((u) => (
             <tr key={u.id}>
-              <td>{u.name}{u.id === me.id && <span className="muted small"> (you)</span>}</td>
+              <td>{can(me.role, "people.control") ? <Link href={`/admin/users/${u.id}`}>{u.name}</Link> : u.name}{u.id === me.id && <span className="muted small"> (you)</span>}</td>
               <td>{contactOf(u)}</td>
-              <td className="nowrap">{u.studentNumber ?? "—"}{u.role === "STUDENT" && can(me.role, "records.view") && <><br /><Link className="small" href={`/transcript/${u.id}`}>Transcript</Link></>}</td>
+              <td className="nowrap">{u.studentNumber ?? "—"}{(u.role === "STUDENT" || u.studentNumber) && can(me.role, "records.view") && <><br /><Link className="small" href={`/transcript/${u.id}`}>Transcript</Link></>}</td>
               <td className="nowrap">{formatDate(u.createdAt)}</td>
               <td><span className={`pill ${u.status === "ACTIVE" ? "ok" : "bad"}`}>{u.status === "ACTIVE" ? "Active" : "Suspended"}</span></td>
               <td>

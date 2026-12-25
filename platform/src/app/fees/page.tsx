@@ -8,12 +8,12 @@ import { prisma } from "@/lib/db";
 import { CHARGE_LABEL, chargeDetail, formatUsd, METHOD_LABEL } from "@/lib/fees";
 import { feeStatuses, paymentDetails } from "@/lib/fees-data";
 import { formatDate } from "@/lib/format";
-import { requireCapability } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata = { title: "Fees" };
 
 export default async function Fees({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireCapability("classes.apply");
+  const user = await requireLearner();
   const params = await searchParams;
   const enrolments = await prisma.enrolment.findMany({
     where: { userId: user.id }, orderBy: { enrolledAt: "desc" },

@@ -30,7 +30,7 @@ test("a new course gets its students from the office, and one added by mistake i
   assert.equal(await admin.locator(".pick-list label").count(), 1);
   await admin.check('.pick-list label:has-text("Joseph Toe") input');
   await shot(admin, "add-students", { fullPage: true });
-  await submit(admin, 'button:has-text("Add ticked students")');
+  await submit(admin, 'button:has-text("Add ticked people")');
   assert.match(await ok(admin), /Joseph Toe was added/);
 
   const joe = await as(ctx, JOE);
@@ -44,7 +44,7 @@ test("a new course gets its students from the office, and one added by mistake i
   assert.match(await ok(admin), /Ama Kollie was removed/);
   assert.equal((await testDb("SELECT count(*)::int AS n FROM charge"))[0].n, 1, "only Ben is still charged");
   await admin.check('.pick-list label:has-text("Ama Kollie") input');
-  await submit(admin, 'button:has-text("Add ticked students")');
+  await submit(admin, 'button:has-text("Add ticked people")');
   assert.equal((await testDb("SELECT count(*)::int AS n FROM charge"))[0].n, 2);
   assert.deepEqual([...admin.problems, ...joe.problems], []);
   await admin.context().close();

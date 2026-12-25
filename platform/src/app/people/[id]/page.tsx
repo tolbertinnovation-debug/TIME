@@ -10,6 +10,7 @@ import { Notices } from "@/components/notice";
 import { writableAmong } from "@/lib/messages";
 import { personLine, profile } from "@/lib/people";
 import { canBeBlocked, REPORT_MAX } from "@/lib/people-rules";
+import { can } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Profile" };
@@ -43,6 +44,7 @@ export default async function Person({ params, searchParams }: { params: Promise
           </p>
           <div className="row">
             {canWrite && <Link className="btn" href={`/messages/new?to=${p.id}`}><Icon name="send" size={18} />Send a message</Link>}
+            {can(user.role, "people.control") && <Link className="btn ghost" href={`/admin/users/${p.id}`}><Icon name="shield" size={18} />Manage this person</Link>}
             {me && <Link className="btn ghost" href="/account/settings"><Icon name="pen" size={18} />Edit your profile</Link>}
           </div>
           {!me && p.blockedMe && <p className="small muted">You cannot write to this person.</p>}

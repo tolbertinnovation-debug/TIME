@@ -25,6 +25,8 @@ export const CAPABILITIES = {
   "users.view": ["ADMIN", "LEADERSHIP", "REGISTRAR"],
   // Change roles, suspend and restore accounts
   "users.manage": ["ADMIN"],
+  // Put anyone in any class, pause or remove them, and delete accounts
+  "people.control": ["ADMIN"],
   // See every approval request and its outcome, whatever its type
   "approvals.viewAll": ["ADMIN", "LEADERSHIP"],
   // Create intakes, study centres and classes; assign class staff
@@ -119,6 +121,11 @@ export const classCan = (access: ClassAccess, task: ClassTask) => (CLASS_TASKS[t
 export function canDecide(role: Role, type: ApprovalType): boolean {
   return role === "ADMIN" || APPROVERS[type].includes(role);
 }
+
+// Nobody decides their own request, except that an administrator may, so work never stops when they
+// are the only one. Money, certificates and their own appealed marks always need a second person.
+const NEEDS_SECOND_PERSON: readonly ApprovalType[] = ["REFUND", "PAYMENT_ARRANGEMENT", "CERTIFICATE_VERIFY", "CERTIFICATE_ISSUE", "GRADE_APPEAL"];
+export const canDecideOwn = (role: Role, type: ApprovalType): boolean => role === "ADMIN" && !NEEDS_SECOND_PERSON.includes(type);
 
 // The approval types a role sees in the inbox: all of them for administrators and leadership,
 // otherwise only the types that role decides.

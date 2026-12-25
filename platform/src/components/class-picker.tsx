@@ -8,7 +8,7 @@ import { wordsMatch } from "@/lib/catalogue-rules";
 export type PickClass = { id: string; title: string; program: string; detail: string };
 const SHOWN = 8;
 
-export function ClassPicker({ classes, chosen, hint }: { classes: PickClass[]; chosen?: string; hint: string }) {
+export function ClassPicker({ classes, chosen, hint, what = "course" }: { classes: PickClass[]; chosen?: string; hint: string; what?: string }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState(chosen ?? "");
   const [all, setAll] = useState(false);
@@ -20,14 +20,14 @@ export function ClassPicker({ classes, chosen, hint }: { classes: PickClass[]; c
   return (
     <div className="stack class-picker" style={{ gap: 12 }}>
       <div className="field">
-        <label htmlFor="class-search">Search for your course</label>
+        <label htmlFor="class-search">Search for {what === "course" ? "your course" : "a class"}</label>
         <input id="class-search" type="search" value={q} autoComplete="off" placeholder="e.g. QuickBooks, biology, Saturday" aria-describedby="class-count"
           onChange={(e) => { setQ(e.target.value); setAll(false); }}
           // Enter searches; it must not send the application.
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       </div>
       <p className="small muted" role="status" id="class-count">
-        {found.length === 0 ? "No open class matches. Try another word." : `${found.length} ${found.length === 1 ? "class" : "classes"}${q.trim() ? " found" : " open"}. Tap the one you want.`}
+        {found.length === 0 ? `No ${what === "course" ? "open " : ""}class matches. Try another word.` : `${found.length} ${found.length === 1 ? "class" : "classes"}${q.trim() ? " found" : what === "course" ? " open" : ""}. Tap the one you want.`}
       </p>
       <fieldset className="pick-list">
         <legend className="skip">Class</legend>

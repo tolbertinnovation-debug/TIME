@@ -7,7 +7,8 @@ import { classLabel } from "@/lib/academics";
 import { audit } from "@/lib/audit";
 import { classAccess } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
-import { DELETION_REASON_MAX, DELETION_SUBJECT, ERASED_NAME, eraseProblem } from "@/lib/account-deletion";
+import { eraseSteps } from "@/lib/erase";
+import { DELETION_REASON_MAX, DELETION_SUBJECT, eraseProblem } from "@/lib/account-deletion";
 import { accessProblem, feeStatusOf } from "@/lib/fees-data";
 import { erasedEmail } from "@/lib/phone";
 import { classStaffIds, notify } from "@/lib/notify";
@@ -136,14 +137,7 @@ export async function eraseAccountAction(form: FormData) {
 
   const formerName = target.name;
   await prisma.$transaction([
-    prisma.user.update({ where: { id: target.id }, data: { name: ERASED_NAME, email: erasedEmail(target.id), emailVerified: false, image: null, phone: null, phoneKey: null, bio: null, county: null, photoAt: null, status: "SUSPENDED" } }),
-    prisma.session.deleteMany({ where: { userId: target.id } }),
-    prisma.account.deleteMany({ where: { userId: target.id } }),
-    prisma.userPhoto.deleteMany({ where: { userId: target.id } }),
-    prisma.chatFile.deleteMany({ where: { uploaderId: target.id } }),
-    prisma.lessonFile.deleteMany({ where: { uploaderId: target.id, lessonId: null } }),
-    prisma.notification.deleteMany({ where: { userId: target.id } }),
-    prisma.courseInterest.deleteMany({ where: { userId: target.id } }),
+    ...eraseSteps(target.id),
     prisma.supportMessage.create({ data: { ticketId, authorId: user.id, body: "This account has been deleted. Personal details and sign-in were removed; academic and fee records are kept as explained." } }),
     prisma.supportTicket.update({ where: { id: ticketId }, data: { status: "CLOSED" } }),
   ]);

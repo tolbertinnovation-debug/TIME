@@ -46,14 +46,16 @@ const APP_MODE = `try{if(/TIMELearningApp/.test(navigator.userAgent)||matchMedia
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  const [unread, unreadMessages, unreadCommunity] = user
+  const [unread, unreadMessages, unreadCommunity, studies] = user
     ? await Promise.all([
       prisma.notification.count({ where: { userId: user.id, readAt: null } }),
       // Private messages and new messages in the person's class chats.
       Promise.all([unreadMessageCount(user.id), unreadChatTotal(user)]).then(([a, b]) => a + b),
       communityUnread(user.id),
+      // A member of staff can also be a student in a class.
+      can(user.role, "classes.apply") ? 0 : prisma.enrolment.count({ where: { userId: user.id } }),
     ])
-    : [0, 0, 0];
+    : [0, 0, 0, 0];
   // The main menu, used for the row of tabs at the top in a browser and the tab bar in the app.
   const menu: MenuItem[] | null = user ? [
     { href: "/dashboard", icon: "home", label: "Home" },
@@ -65,6 +67,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ] satisfies MenuItem[] : []),
     ...(can(user.role, "finance.view") ? [{ href: "/finance", icon: "chart", label: "Finance" }] satisfies MenuItem[] : []),
     ...(user.role === "LECTURER" || user.role === "FACILITATOR" ? [{ href: "/teach", icon: "board", label: "My classes" }] satisfies MenuItem[] : []),
+    ...(studies ? [
+      { href: "/my-classes", icon: "book", label: "My studies" },
+      { href: "/fees", icon: "wallet", label: "My fees" },
+      { href: "/certificates", icon: "award", label: "My certificates" },
+    ] satisfies MenuItem[] : []),
     { href: "/catalogue", icon: "grid", label: "Programs" },
     ...(can(user.role, "admin.area") ? [{ href: "/admin", icon: "shield", label: "Administration" }] satisfies MenuItem[] : []),
     { href: "/help", icon: "help", label: "Help" },
@@ -73,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     { href: "/notifications", icon: "bell", label: "Notifications", count: unread },
   ] : null;
   // In the app: Home, the person's main work, Messages and Notifications along the bottom.
-  const main = menu && ["/my-classes", "/teach", "/admin", "/finance", "/catalogue"].map((h) => menu.find((m) => m.href === h)).find(Boolean);
+  const main = menu && (studies ? ["/teach", "/admin", "/finance", "/my-classes"] : ["/my-classes", "/teach", "/admin", "/finance", "/catalogue"]).map((h) => menu.find((m) => m.href === h)).find(Boolean);
   const tabs = menu && [menu[0], ...(main ? [{ ...main, label: main.href === "/admin" ? "Admin" : main.label === "My classes" ? "Classes" : main.label }] : []),
     ...menu.filter((m) => m.href === "/messages" || m.href === "/notifications").map((m) => ({ ...m, label: m.href === "/notifications" ? "Alerts" : m.label }))];
   const rest = menu && tabs ? menu.filter((m) => !tabs.some((t) => t.href === m.href)) : [];

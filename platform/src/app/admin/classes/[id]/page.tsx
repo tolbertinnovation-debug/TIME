@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { addStudentsAction, assignStaffAction, joinLinkAction, removeStaffAction, setClassStatusAction, updateClassSetupAction } from "@/app/academic-actions";
 import { endClassAction } from "@/app/certificate-actions";
 import { formatDate } from "@/lib/format";
+import { addPeopleAction } from "@/app/people-control-actions";
 import { JoinLink } from "@/components/join-link";
 import { Notices } from "@/components/notice";
 import { Roster } from "@/components/roster";
@@ -25,6 +26,8 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   });
   if (!cls) notFound();
   const manage = can(me.role, "setup.manage");
+  // A system administrator may add anyone, not only student accounts.
+  const control = can(me.role, "people.control");
   const assigned = new Set(cls.staff.map((s) => s.userId));
   const candidates = manage ? (await prisma.user.findMany({ where: { role: { in: ["LECTURER", "FACILITATOR"] }, status: "ACTIVE" }, orderBy: { name: "asc" } })).filter((u) => !assigned.has(u.id)) : [];
   const active = cls.enrolments.filter((e) => e.status === "ACTIVE").length;
@@ -36,7 +39,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
   const canAdd = manage && cls.status !== "ENDED";
   const students = canAdd ? await prisma.user.findMany({
     where: {
-      role: "STUDENT", status: "ACTIVE", enrolments: { none: { classId: id, status: { in: ["ACTIVE", "COMPLETED"] } } },
+      ...(control ? { id: { notIn: [...assigned] } } : { role: "STUDENT" as const }), status: "ACTIVE", enrolments: { none: { classId: id, status: { in: ["ACTIVE", "COMPLETED"] } } },
       ...(find ? { OR: [
         { AND: find.split(/\s+/).map((w) => ({ name: { contains: w, mode: "insensitive" as const } })) },
         { email: { contains: find, mode: "insensitive" as const } },
@@ -44,7 +47,7 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
         ...(phoneKey ? [{ phoneKey }] : []),
       ] } : {}),
     },
-    orderBy: find ? { name: "asc" } : { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, studentNumber: true },
+    orderBy: find ? { name: "asc" } : { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, studentNumber: true, role: true },
   }) : [];
   return (
     <div className="stack lg">
@@ -141,30 +144,38 @@ export default async function ClassPage({ params, searchParams }: { params: Prom
 
       {canAdd && (
         <section className="card stack" id="add" aria-labelledby="add-h">
-          <h2 id="add-h">Add students</h2>
-          <p className="muted small">Students need an account on TIME Learning first. {cls.course.tuitionUsd ? `Each new student is charged the tuition of US$${cls.course.tuitionUsd}, and the class opens to them after their first payment.` : "This course has no fee, so the class opens to them at once."}</p>
+          <h2 id="add-h">{control ? "Add people" : "Add students"}</h2>
+          <p className="muted small">{control ? "People" : "Students"} need an account on TIME Learning first. {cls.course.tuitionUsd ? `Each new student is charged the tuition of US$${cls.course.tuitionUsd}, and the class opens to them after their first payment.` : "This course has no fee, so the class opens to them at once."}</p>
           <form className="people-search" action="#add" role="search" aria-label="Students to add">
-            <div className="field grow"><label htmlFor="find">Find a student</label><input id="find" name="find" type="search" defaultValue={find} maxLength={80} placeholder="Name, email, phone or student number" autoComplete="off" /></div>
+            <div className="field grow"><label htmlFor="find">{control ? "Find a person" : "Find a student"}</label><input id="find" name="find" type="search" defaultValue={find} maxLength={80} placeholder="Name, email, phone or student number" autoComplete="off" /></div>
             <button className="btn ghost" type="submit">Search</button>
           </form>
           {students.length > 0 ? (
-            <form className="stack" action={addStudentsAction}>
+            <form className="stack" action={control ? addPeopleAction : addStudentsAction}>
               <input type="hidden" name="classId" value={cls.id} />
               <fieldset className="pick-list">
-                <legend className="small muted">{find ? `Accounts matching “${find}”` : "Newest student accounts"}</legend>
+                <legend className="small muted">{find ? `Accounts matching “${find}”` : (control ? "Newest accounts" : "Newest student accounts")}</legend>
                 {students.map((s) => (
-                  <label key={s.id}><input type="checkbox" name="ids" value={s.id} /><span><strong>{s.name}</strong><span className="small muted">{[contactOf(s), s.studentNumber].filter(Boolean).join(" · ")}</span></span></label>
+                  <label key={s.id}><input type="checkbox" name="ids" value={s.id} /><span><strong>{s.name}</strong><span className="small muted">{[s.role === "STUDENT" ? "" : ROLE_LABEL[s.role], contactOf(s), s.studentNumber].filter(Boolean).join(" · ")}</span></span></label>
                 ))}
               </fieldset>
-              <div><button className="btn" type="submit">Add ticked students</button></div>
+              {control && (
+                <div className="field">
+                  <label htmlFor="as">Add them as</label>
+                  <select id="as" name="as" defaultValue="STUDENT"><option value="STUDENT">Students</option><option value="LECTURER">Lecturers</option><option value="FACILITATOR">Study centre facilitators</option></select>
+                  <span className="hint">Adding a student account as a lecturer or facilitator also gives them that role.</span>
+                </div>
+              )}
+              <div><button className="btn" type="submit">{control ? "Add ticked people" : "Add ticked students"}</button></div>
             </form>
-          ) : <p className="muted">{find ? `No student account matches “${find}”. Ask the student to create an account, or send them the registration link.` : "There are no other student accounts yet. Send your students the registration link."}</p>}
+          ) : <p className="muted">{find ? `No account matches “${find}”. Ask the person to create an account, or send them the registration link.` : "There are no other student accounts yet. Send your students the registration link."}</p>}
         </section>
       )}
 
       <section className="stack" aria-labelledby="roster-h">
         <h2 id="roster-h">Students</h2>
-        <Roster enrolments={cls.enrolments} manage={canAdd} />
+        {control && <p className="small muted">Pause stops a student opening this class until you bring them back. Remove takes them out. Their work and payments are kept either way.</p>}
+        <Roster enrolments={cls.enrolments} manage={canAdd} control={control} />
       </section>
     </div>
   );

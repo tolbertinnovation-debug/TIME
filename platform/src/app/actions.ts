@@ -18,7 +18,7 @@ import { formatPhone, normalisePhone, phoneOnlyEmail } from "@/lib/phone";
 import { creditToClear, formatUsd, refundableCents } from "@/lib/fees";
 import { refundFigures, refundLockKey } from "@/lib/fees-data";
 import {
-  APPROVAL_LABEL, BULK_APPROVAL_LIMIT, BULK_APPROVAL_TYPES, REQUESTABLE_ROLES, ROLE_LABEL, ROLES, canDecide, isRole, roleChangeProblem, suspendProblem,
+  APPROVAL_LABEL, BULK_APPROVAL_LIMIT, BULK_APPROVAL_TYPES, REQUESTABLE_ROLES, ROLE_LABEL, ROLES, canDecide, canDecideOwn, isRole, roleChangeProblem, suspendProblem,
   type ApprovalType, type Role,
 } from "@/lib/permissions";
 import { requireUser, type CurrentUser } from "@/lib/session";
@@ -172,7 +172,7 @@ async function decideOne(user: CurrentUser, id: string, decision: "APPROVED" | "
   if (!request) return { ok: false, problem: "That request no longer exists." };
   const type = request.type as ApprovalType;
   if (!canDecide(user.role, type)) return { ok: false, problem: "You are not allowed to decide this request." };
-  if (request.requestedById === user.id) return { ok: false, problem: "You cannot decide your own request." };
+  if (request.requestedById === user.id && !canDecideOwn(user.role, type)) return { ok: false, problem: "Another person must decide this request, because it is your own." };
   if (decision === "REJECTED" && !note) return { ok: false, problem: "Give a short reason when you reject a request." };
 
   // The status check inside the update means two people can never decide the same request.
@@ -364,7 +364,7 @@ export async function changeRoleAction(form: FormData) {
   const user = await requireUser();
   const targetId = String(form.get("userId") ?? "");
   const newRole = form.get("role");
-  const returnTo = "/admin/users";
+  const returnTo = form.get("from") === "person" ? `/admin/users/${encodeURIComponent(targetId)}` : "/admin/users";
   if (!isRole(newRole) || !(ROLES as readonly string[]).includes(newRole)) back(returnTo, "error", "Choose a role.");
 
   const target = await prisma.user.findUnique({ where: { id: targetId } });
@@ -387,7 +387,7 @@ export async function setStatusAction(form: FormData) {
   const user = await requireUser();
   const targetId = String(form.get("userId") ?? "");
   const suspend = form.get("status") === "SUSPENDED";
-  const returnTo = "/admin/users";
+  const returnTo = form.get("from") === "person" ? `/admin/users/${encodeURIComponent(targetId)}` : "/admin/users";
 
   const target = await prisma.user.findUnique({ where: { id: targetId } });
   if (!target || !isRole(target.role)) back(returnTo, "error", "That account no longer exists.");

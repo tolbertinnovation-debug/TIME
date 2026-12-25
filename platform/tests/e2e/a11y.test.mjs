@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { ADMIN, as, DESK, PEOPLE, person, setUpClass, URL_BASE, useApp } from "./helpers.mjs";
+import { ADMIN, as, DESK, PEOPLE, person, setUpClass, URL_BASE, useApp, testDb } from "./helpers.mjs";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const ctx = useApp();
@@ -41,6 +41,6 @@ for (const [size, viewport] of [["phone", PHONE], ["desktop", DESK]]) {
 
   test(`an administrator's pages, on a ${size}`, async () => {
     const page = await as(ctx, ADMIN, viewport);
-    assert.deepEqual(await check(page, ["/dashboard", "/admin", "/admin/classrooms", "/admin/users", "/admin/classes", "/admin/approvals", "/admin/setup", "/admin/activity", "/admin/system", "/admin/support", "/finance", "/finance/students"]), []);
+    assert.deepEqual(await check(page, ["/dashboard", "/admin", "/admin/classrooms", "/admin/users", `/admin/users/${(await testDb('SELECT id FROM "user" WHERE role = \'STUDENT\' LIMIT 1'))[0].id}`, "/admin/classes", "/admin/approvals", "/admin/setup", "/admin/activity", "/admin/system", "/admin/support", "/finance", "/finance/students"]), []);
   });
 }

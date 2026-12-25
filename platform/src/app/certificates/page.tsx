@@ -6,7 +6,7 @@ import { classLabel } from "@/lib/academics";
 import { certificateStanding } from "@/lib/certificate-data";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { requireCapability } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Certificates" };
@@ -14,7 +14,7 @@ export const metadata = { title: "Certificates" };
 const STAGE = { CERTIFICATE_VERIFY: "The registrar is checking your record.", CERTIFICATE_ISSUE: "Your record has been checked. Academic leadership is approving your certificate." } as const;
 
 export default async function Certificates({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireCapability("classes.apply");
+  const user = await requireLearner();
   const enrolments = await prisma.enrolment.findMany({ where: { userId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } }, orderBy: { enrolledAt: "desc" }, select: { id: true } });
   const [standings, requests] = await Promise.all([
     Promise.all(enrolments.map((e) => certificateStanding(e.id))),

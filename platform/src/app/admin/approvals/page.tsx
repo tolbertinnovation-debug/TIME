@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { classLabel } from "@/lib/academics";
 import { formatUsd } from "@/lib/fees";
-import { APPROVAL_LABEL, BULK_APPROVAL_LIMIT, BULK_APPROVAL_TYPES, canDecide, isRole, ROLE_LABEL, visibleApprovalTypes, type ApprovalType } from "@/lib/permissions";
+import { APPROVAL_LABEL, BULK_APPROVAL_LIMIT, BULK_APPROVAL_TYPES, canDecide, canDecideOwn, isRole, ROLE_LABEL, visibleApprovalTypes, type ApprovalType } from "@/lib/permissions";
 import { requireApprovalsAccess } from "@/lib/session";
 import { Intro } from "@/components/intro";
 
@@ -82,7 +82,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
       {requests.map((r) => {
         const type = r.type as ApprovalType;
         const [cls, label] = STATUS[r.status];
-        const mine = r.requestedById === me.id;
+        const mine = r.requestedById === me.id && !canDecideOwn(me.role, type);
         return (
           <article className="card stack" key={r.id}>
             <div className="row between">
@@ -116,7 +116,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
                 </div>
               </form>
             )}
-            {r.status === "PENDING" && mine && <p className="small muted">This is your own request, so another administrator must decide it.</p>}
+            {r.status === "PENDING" && mine && <p className="small muted">This is your own request, so another person must decide it.</p>}
             {r.status === "PENDING" && !canDecide(me.role, type) && <p className="small muted">You can see this request, but you are not the person who decides it.</p>}
           </article>
         );

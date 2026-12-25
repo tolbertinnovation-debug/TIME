@@ -17,6 +17,7 @@ Open the **Assistant** and say what you want, for example "Create a new course c
 
 ## Oversight
 
+- **Classrooms:** every class in one place. Open its chat, lessons and files, students, sessions, assessments or gradebook, and see the latest that was said, posted and handed in across all classes. Search by course, intake or lecturer. Private messages between people are not shown to anyone else.
 - **Activity:** every sign-in, failed sign-in, application, payment, mark, approval and change, newest first. Filter by person, kind and date.
 - **System health:** pages that failed (never who was using them), how fast the database answers, and how much storage chat photos and voice notes take. You are notified about a new kind of problem; choose **Mark as fixed** once it is dealt with.
 - **New lessons:** lessons go straight to students. Read new ones here afterwards, and hide or delete one that is wrong.

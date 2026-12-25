@@ -1183,3 +1183,17 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
   .footer-links { gap: 0 20px; }
   .footer-links a { padding-block: 10px; }
 }
+
+/* Classrooms: every class with a way into each part of it, and what happened last */
+.room-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.room-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.room-links a { display: grid; gap: 1px; height: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: .92rem; }
+.room-links a:hover { background: var(--olive-tint); border-color: var(--olive); }
+.room-links svg { color: var(--olive-deep); margin-bottom: 3px; }
+.room-links a > span { font-size: .82rem; color: var(--muted); }
+.happenings { list-style: none; margin: 0; padding: 4px 0; }
+.happenings li + li { border-top: 1px solid var(--line); }
+.happenings a { display: block; padding: 11px 16px; color: var(--ink); text-decoration: none; }
+.happenings a:hover { background: var(--olive-tint); }
+.happenings a > span { display: block; }
+.happening-text { overflow: hidden; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }

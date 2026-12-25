@@ -62,7 +62,8 @@ Academic leadership
 - Can read every course's lessons and every class's gradebook to review them, see course evaluations, reports and the activity log.
 
 System administrator
-- Everything above, plus "Accounts": change roles, suspend or restore accounts, set a new password; staff access requests arrive in Approvals.
+- Everything above, plus Administration, "Classrooms": open any class's chat, lessons and files, sessions, assessments and marks, and see the latest across all classes.
+- "Accounts": change roles, suspend or restore accounts, set a new password; staff access requests arrive in Approvals.
 
 Fees and access: a student's class opens after their first confirmed payment and pauses if their balance is overdue.`;
 

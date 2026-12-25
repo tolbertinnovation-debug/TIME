@@ -35,6 +35,8 @@ export const CAPABILITIES = {
   "users.resetPassword": ["ADMIN"],
   // Apply to join a class
   "classes.apply": ["STUDENT"],
+  // Open every classroom from one page: chats, lessons, sessions, assessments and marks
+  "classrooms.view": ["ADMIN"],
   // Read every course's lessons, including drafts, and remove one that is wrong
   "content.review": ["LEADERSHIP", "ADMIN"],
   // See fees, payments and balances

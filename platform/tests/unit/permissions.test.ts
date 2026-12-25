@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, canDecide, classCan, supportCategoriesFor, isRole, REQUESTABLE_ROLES, roleChangeProblem, ROLES, seesApprovals, suspendProblem, visibleApprovalTypes } from "../../src/lib/permissions";
+import { can, canDecide, canDecideOwn, classCan, supportCategoriesFor, isRole, REQUESTABLE_ROLES, roleChangeProblem, ROLES, seesApprovals, suspendProblem, visibleApprovalTypes } from "../../src/lib/permissions";
 
 describe("capabilities", () => {
   it("lets only administrators manage accounts", () => {
@@ -142,5 +142,17 @@ describe("help desk, discussions and sponsors", () => {
   });
   it("lets only the registrar and administrators manage sponsors", () => {
     expect(ROLES.filter((r) => can(r, "sponsors.manage"))).toEqual(["REGISTRAR", "ADMIN"]);
+  });
+});
+
+describe("a system administrator's full control", () => {
+  it("is theirs alone", () => expect(ROLES.filter((r) => can(r, "people.control"))).toEqual(["ADMIN"]));
+  it("lets them decide their own requests, but never money, certificates or their own marks", () => {
+    for (const type of ["APPLICATION", "COURSE_PUBLISH", "GRADES", "ENROLMENT_CHANGE"] as const) {
+      expect(ROLES.filter((r) => canDecideOwn(r, type))).toEqual(["ADMIN"]);
+    }
+    for (const type of ["REFUND", "PAYMENT_ARRANGEMENT", "CERTIFICATE_VERIFY", "CERTIFICATE_ISSUE", "GRADE_APPEAL"] as const) {
+      expect(ROLES.some((r) => canDecideOwn(r, type))).toBe(false);
+    }
   });
 });

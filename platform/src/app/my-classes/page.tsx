@@ -6,14 +6,14 @@ import { Notices } from "@/components/notice";
 import { ENROLMENT_LABEL, MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { requireCapability } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata = { title: "My classes" };
 
 const PILL = { ACTIVE: "ok", WITHDRAWN: "bad", DEFERRED: "wait", COMPLETED: "" } as const;
 
 export default async function MyClasses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireCapability("classes.apply");
+  const user = await requireLearner();
   const [enrolments, pending, me] = await Promise.all([
     prisma.enrolment.findMany({
       where: { userId: user.id }, orderBy: { enrolledAt: "desc" },

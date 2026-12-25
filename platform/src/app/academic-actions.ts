@@ -9,7 +9,7 @@ import { auth } from "@/lib/auth";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { enrolStudent } from "@/lib/enrol";
+import { deleteUnusedEnrolment, enrolStudent } from "@/lib/enrol";
 import { openIntake, takingApplications, tellWaiting } from "@/lib/intakes";
 import { notify } from "@/lib/notify";
 import { can, ROLE_LABEL } from "@/lib/permissions";
@@ -278,12 +278,13 @@ export async function assignStaffAction(form: FormData) {
 export async function removeStaffAction(form: FormData) {
   const classId = String(form.get("classId") ?? "");
   const userId = String(form.get("userId") ?? "");
-  const user = await requireActor("setup.manage", `/admin/classes/${classId}`);
+  const page = form.get("from") === "person" ? `/admin/users/${encodeURIComponent(userId)}` : `/admin/classes/${classId}`;
+  const user = await requireActor("setup.manage", page);
   const row = await prisma.classStaff.findUnique({ where: { classId_userId: { classId, userId } }, include: { user: true, class: { include: { course: true, intake: true } } } });
-  if (!row) back(`/admin/classes/${classId}`, "error", "That person is not assigned to this class.");
+  if (!row) back(page, "error", "That person is not assigned to this class.");
   await prisma.classStaff.delete({ where: { classId_userId: { classId, userId } } });
   await audit({ actor: user, action: "class.staff_removed", summary: `${user.name} removed ${row.user.name} from ${classLabel(row.class)}`, entityType: "class", entityId: classId, meta: { userId } });
-  back(`/admin/classes/${classId}`, "ok", `${row.user.name} was removed from this class.`);
+  back(page, "ok", `${row.user.name} was removed from this class.`);
 }
 
 // ---- Applying and changing an enrolment (students) ----
@@ -437,10 +438,7 @@ export async function removeStudentAction(form: FormData) {
   const returnTo = enrolment ? `/admin/classes/${enrolment.classId}` : "/admin/classes";
   const user = await requireActor("setup.manage", returnTo);
   if (!enrolment) back(returnTo, "error", "That student is no longer in the class.");
-  const none = { none: {} };
-  // The condition is part of the deletion, so nothing recorded in the same moment can be lost.
-  const gone = await prisma.enrolment.deleteMany({ where: { id: enrolment.id, evaluatedAt: null, payments: none, refunds: none, progress: none, attendance: none, submissions: none, result: null, certificate: null, sponsorship: null } });
-  if (!gone.count) back(returnTo, "error", `${enrolment.user.name} already has payments or work in this class, so the record must stay. They can ask to withdraw under My classes.`);
+  if (!(await deleteUnusedEnrolment(prisma, enrolment.id))) back(returnTo, "error", `${enrolment.user.name} already has payments or work in this class, so the record must stay. They can ask to withdraw under My classes.`);
   await audit({ actor: user, action: "enrolment.removed", summary: `${user.name} removed ${enrolment.user.name} from ${classLabel(enrolment.class)}`, entityType: "user", entityId: enrolment.userId });
   revalidatePath("/admin");
   back(returnTo, "ok", `${enrolment.user.name} was removed from this class.`);

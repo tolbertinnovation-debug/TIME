@@ -89,13 +89,12 @@ export async function announceChat(classId: string, authorId: string, authorName
 
 // The rooms this person belongs to (as a student with access, or as the class's lecturer or facilitator).
 export async function myRoomIds(user: CurrentUser): Promise<string[]> {
-  if (user.role === "LECTURER" || user.role === "FACILITATOR") {
-    return (await prisma.classStaff.findMany({ where: { userId: user.id, role: user.role }, select: { classId: true } })).map((r) => r.classId);
-  }
-  if (user.role !== "STUDENT") return [];
+  const teaches = user.role === "LECTURER" || user.role === "FACILITATOR"
+    ? (await prisma.classStaff.findMany({ where: { userId: user.id, role: user.role }, select: { classId: true } })).map((r) => r.classId)
+    : [];
   const enrolments = await prisma.enrolment.findMany({ where: { userId: user.id, status: "ACTIVE" }, select: { id: true, classId: true } });
   const fees = await feeStatuses(enrolments.map((e) => e.id));
-  return enrolments.filter((e) => fees.get(e.id)?.hasAccess).map((e) => e.classId);
+  return [...new Set([...teaches, ...enrolments.filter((e) => fees.get(e.id)?.hasAccess).map((e) => e.classId)])];
 }
 
 export type Room = { classId: string; title: string; label: string; unread: number; last: { author: string; body: string; at: Date; mine: boolean } | null };

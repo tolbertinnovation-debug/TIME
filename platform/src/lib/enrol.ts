@@ -25,3 +25,10 @@ export async function enrolStudent(tx: Prisma.TransactionClient, userId: string,
   await tx.user.update({ where: { id: userId }, data: { studentNumber: number, county: county ?? student.county } });
   return { student, number, cls };
 }
+
+// Takes out an enrolment that has nothing recorded on it, such as a student added by mistake, together
+// with its charge. The condition is part of the deletion, so nothing recorded in the same moment is lost.
+export async function deleteUnusedEnrolment(tx: Pick<Prisma.TransactionClient, "enrolment">, id: string): Promise<boolean> {
+  const none = { none: {} };
+  return (await tx.enrolment.deleteMany({ where: { id, evaluatedAt: null, payments: none, refunds: none, progress: none, attendance: none, submissions: none, result: null, certificate: null, sponsorship: null } })).count > 0;
+}

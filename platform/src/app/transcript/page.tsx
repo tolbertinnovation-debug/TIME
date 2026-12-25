@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Transcript } from "@/components/transcript";
-import { requireCapability } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata = { title: "My transcript" };
 
 export default async function MyTranscript() {
-  const user = await requireCapability("classes.apply");
+  const user = await requireLearner();
   return (
     <div className="stack lg">
       <div className="stack no-print">

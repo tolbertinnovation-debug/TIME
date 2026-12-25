@@ -5,11 +5,28 @@ You can see everything and step in anywhere. Use that power sparingly: each offi
 ## Accounts
 
 - **Accounts:** search by name or email. Change a person's role with **Save**. New accounts are always students; staff ask for their role with **Ask for staff access**, and their request arrives in **Approvals**.
-- **Suspend** an account to stop a person signing in. Restore it the same way.
+- **Open a person's name** to do everything with them on one page: add them to any class, pause or remove them, change their role, set a new password, suspend or delete the account. Their profile has the same page behind **Manage this person**.
+- **Suspend** an account to stop a person signing in anywhere. Restore it the same way.
+- **Delete** an account only when you are sure: it cannot be undone. Results, certificates and fee records are kept under "Deleted account". You give a reason, which stays in the activity log.
 - **Students who signed up with a phone number** have no email; the accounts list shows their number instead. Search by the number to find them.
 - **New password:** sets a password for someone who has forgotten theirs and signs them out everywhere. Give it to them in person or by phone, never in a group chat, and ask them to change it under **Your account** once they have signed in.
 - To change **your own** password, choose your name at the top of the page.
 - The platform always keeps at least one administrator. Keep **two** administrator accounts, held by two different people.
+
+## People in classes
+
+Open **Classes** and choose the class.
+
+- **Add people:** search anyone with an account, tick them, and choose **Students**, **Lecturers** or **Study centre facilitators**. A student account added as a lecturer or facilitator is given that role. Staff can study too: add them as students and they find the class under **My studies**.
+- **Pause:** the student cannot open this class until you choose **Bring back**. They can still sign in and use their other classes.
+- **Remove:** the student leaves the class. If they have paid or done work, the record is kept and you can bring them back.
+- The person is told each time, and it is in the activity log.
+
+## What even an administrator cannot do
+
+- Suspend, delete or change the role of **your own** account, or of the last administrator, so TIME is never locked out.
+- Approve **your own** refund, payment time, certificate or marks appeal. A second person must do it. You can approve your other requests.
+- Read private messages between other people.
 
 ## Doing tasks by chatting
 

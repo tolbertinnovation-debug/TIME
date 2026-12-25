@@ -10,7 +10,7 @@ Reviewed on 14 November 2026, by the developer who built the platform, before re
 | Actions that name a class and an item (assessment, lesson, session, student, post) | The item really belongs to that class, so a lecturer of one class cannot change another's | All do |
 | Actions on a person's own records (payments, enrolment, certificates, consent, help requests) | The record belongs to the person asking | All do |
 | Pages that open one record by its address (certificates, receipts, help requests, statements, transcripts, sponsor reports) | Someone else's record answers "not found" | All do |
-| Approvals | Nobody decides their own request; a request is decided once; money needs two people | All hold |
+| Approvals | Nobody decides their own request, except an administrator, and never for money, certificates or their own marks; a request is decided once; money needs two people | All hold |
 | Database queries | No query is built by joining text, so nothing typed in can change a query | None found |
 | Links people type (lesson resources, meeting links, students' work) | Only `https://` links are accepted, so a link cannot run code when clicked | All checked |
 | Displayed text | Nothing typed in is shown as raw HTML | None found |

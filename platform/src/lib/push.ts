@@ -1,6 +1,6 @@
-// Rings the TIME app on people's phones, also when it is closed, through Google's Firebase Cloud
-// Messaging. Google is told only that something happened to a call, by its id: the app then asks the
-// platform who is calling. Without the two settings, calls ring only while the platform is open.
+// Reaches the TIME app on people's phones, also when it is closed: calls and new messages, through Google's Firebase Cloud
+// Messaging. Google is told only the id of the call or chat: the app then asks the platform
+// who it is. Without the two settings, people are told only while the platform is open.
 import { createSign } from "node:crypto";
 import { prisma } from "./db";
 import { appConfig, serviceAccount, type AppConfig, type ServiceAccount } from "./push-config";
@@ -29,28 +29,54 @@ async function accessToken(a: ServiceAccount): Promise<string> {
   return access_token;
 }
 
+type Phone = { id: string; token: string };
+const inUse = (userIds: string[]) => ({ userId: { in: userIds }, expiresAt: { gt: new Date() }, user: { status: "ACTIVE" as const } });
+
+async function tell(s: NonNullable<ReturnType<typeof settings>>, phones: { phone: Phone; news: Record<string, string> }[], ttl: string) {
+  if (!phones.length) return;
+  const token = await accessToken(s.account);
+  const server = process.env.FIREBASE_TEST_SERVER ?? "https://fcm.googleapis.com";
+  const gone: string[] = [];
+  const send = async ({ phone, news }: (typeof phones)[number]) => {
+    const res = await fetch(`${server}/v1/projects/${s.account.projectId}/messages:send`, {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ message: { token: phone.token, data: news, android: { priority: "HIGH", ttl } } }),
+    }).catch(() => null);
+    // The app was removed from that phone.
+    if (res?.status === 404) gone.push(phone.id);
+  };
+  // A message to a whole class can mean hundreds of phones: some at a time.
+  for (let i = 0; i < phones.length; i += 100) await Promise.all(phones.slice(i, i + 100).map(send));
+  if (gone.length) await prisma.pushDevice.deleteMany({ where: { id: { in: gone } } });
+}
+
 export async function ringPhones(userIds: string[], news: CallNews) {
   const s = settings();
   if (!s || !userIds.length) return;
   try {
-    const phones = await prisma.pushDevice.findMany({ where: { session: { userId: { in: userIds }, expiresAt: { gt: new Date() }, user: { status: "ACTIVE" } } }, select: { id: true, token: true } });
-    if (!phones.length) return;
-    const token = await accessToken(s.account);
-    const server = process.env.FIREBASE_TEST_SERVER ?? "https://fcm.googleapis.com";
-    const gone: string[] = [];
-    await Promise.all(phones.map(async (p) => {
-      const res = await fetch(`${server}/v1/projects/${s.account.projectId}/messages:send`, {
-        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
-        // Worth nothing once the call has stopped ringing, so a phone that is off does not get it late.
-        body: JSON.stringify({ message: { token: p.token, data: news, android: { priority: "HIGH", ttl: "45s" } } }),
-      }).catch(() => null);
-      // The app was removed from that phone.
-      if (res?.status === 404) gone.push(p.id);
-    }));
-    if (gone.length) await prisma.pushDevice.deleteMany({ where: { id: { in: gone } } });
+    const phones = await prisma.pushDevice.findMany({ where: { session: inUse(userIds) }, select: { id: true, token: true } });
+    // Worth nothing once the call has stopped ringing, so a phone that is off does not get it late.
+    await tell(s, phones.map((phone) => ({ phone, news })), "45s");
   } catch (e) {
     // A call goes on without ringing; System health shows that the settings do not work.
     console.error("Phones could not be rung:", e instanceof Error ? e.message : e);
+  }
+}
+
+// New messages: "chat" is a private or group conversation, "room" a class chat. The app asks the
+// platform who wrote (api/messages/news); Google learns neither names nor words.
+export type MessageNews = { userId: string; type: "chat" | "room"; id: string };
+
+export async function alertPhones(news: MessageNews[]) {
+  const s = settings();
+  if (!s || !news.length) return;
+  try {
+    const session = inUse(news.map((n) => n.userId));
+    const phones = await prisma.pushDevice.findMany({ where: { messages: true, session: { ...session, user: { ...session.user, pushMessages: true } } }, select: { id: true, token: true, session: { select: { userId: true } } } });
+    const mine = new Map(news.map((n) => [n.userId, n]));
+    await tell(s, phones.map(({ session: { userId }, ...phone }) => ({ phone, news: { type: mine.get(userId)!.type, id: mine.get(userId)!.id } })), "86400s");
+  } catch (e) {
+    console.error("Phones could not be told of a message:", e instanceof Error ? e.message : e);
   }
 }
 

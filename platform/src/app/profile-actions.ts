@@ -62,6 +62,14 @@ export async function saveActiveStatusAction(form: FormData) {
   back(SETTINGS, "ok", show ? "People can see when you are active." : "Your active status is hidden.");
 }
 
+// Whether the TIME app shows new messages while it is closed.
+export async function saveMessageAlertsAction(form: FormData) {
+  const user = await requireUser();
+  const on = form.get("messages") === "yes";
+  await prisma.user.update({ where: { id: user.id }, data: { pushMessages: on } });
+  back(SETTINGS, "ok", on ? "Your phone will tell you about new messages." : "Your phone will not tell you about new messages. Calls still ring.");
+}
+
 // Blocking is between students. The blocked student is not told; they simply cannot write any more.
 export async function blockAction(form: FormData) {
   const user = await requireUser();

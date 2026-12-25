@@ -2,11 +2,13 @@
 // Students write to each other, to the staff of their classes and to the registrar and finance offices; lecturers and
 // facilitators write to all staff and to the students in their classes; the office writes to anyone.
 // Staff can also write to a whole class or a whole group of staff in one go.
+import { after } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { classLabel } from "@/lib/academics";
 import { prisma } from "@/lib/db";
 import { isBlockedBetween } from "@/lib/people";
 import { photoUrl } from "@/lib/people-rules";
+import { alertPhones } from "@/lib/push";
 import { presence } from "@/lib/presence-rules";
 import {
   directKey,
@@ -149,13 +151,22 @@ export async function postMessage(conversationId: string, authorId: string, body
   ]);
 }
 
+// Tells the phones of the others in a conversation, once the sender has their answer.
+function alertChat(id: string, authorId: string) {
+  after(async () => {
+    const others = await prisma.conversationMember.findMany({ where: { conversationId: id, userId: { not: authorId } }, select: { userId: true } });
+    await alertPhones(others.map(({ userId }) => ({ userId, type: "chat", id })));
+  });
+}
+
 export type Sent = { ok: true; conversationId: string } | { ok: false; status: number; error: string };
 const refused = (status: number, error: string): Sent => ({ ok: false, status, error });
 
 // One message in a private or group conversation: either one the sender is already in, or to one
 // person they may write to. With a clientId (the phone's own id for the message), sending the
-// same message again after a lost connection does not post it twice.
-export async function sendChat(user: CurrentUser, to: { conversationId?: string; toUserId?: string }, text: string, clientId?: string, fileId?: string): Promise<Sent> {
+// same message again after a lost connection does not post it twice. A call rings by itself, so its
+// message is sent without an alert.
+export async function sendChat(user: CurrentUser, to: { conversationId?: string; toUserId?: string }, text: string, clientId?: string, fileId?: string, alert = true): Promise<Sent> {
   const body = text.trim();
   if (!body) return refused(400, "Write your message.");
   if (body.length > MESSAGE_MAX) return refused(400, `Keep your message under ${MESSAGE_MAX.toLocaleString("en")} characters.`);
@@ -184,6 +195,7 @@ export async function sendChat(user: CurrentUser, to: { conversationId?: string;
   conversationId ??= await directConversation(user.id, other!);
   try {
     await postMessage(conversationId, user.id, body, id, fileId);
+    if (alert) alertChat(conversationId, user.id);
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
   }
@@ -207,6 +219,7 @@ export async function postToEach(authorId: string, recipientIds: string[], body:
     prisma.conversation.updateMany({ where: { id: { in: ids } }, data: { lastAt: now } }),
     prisma.conversationMember.updateMany({ where: { conversationId: { in: ids }, userId: { not: authorId } }, data: { unread: { increment: 1 } } }),
   ]);
+  after(() => alertPhones(conversations.map((c) => ({ userId: keys.get(c.directKey!)!, type: "chat", id: c.id }))));
 }
 
 export async function unreadMessageCount(userId: string): Promise<number> {

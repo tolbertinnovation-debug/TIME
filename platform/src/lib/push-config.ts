@@ -17,3 +17,9 @@ export function serviceAccount(text: string | undefined): ServiceAccount | null 
   const file = parse(text);
   return file ? all({ projectId: file.project_id, email: file.client_email, key: file.private_key, tokenUrl: file.token_uri }) : null;
 }
+
+// Version 1.1.0 of the app knows only calls; later ones also show new messages.
+export function showsMessages(userAgent: string | null): boolean {
+  const [, major, minor] = /TIMELearningApp\/(\d+)\.(\d+)/.exec(userAgent ?? "") ?? [];
+  return Number(major) > 1 || (Number(major) === 1 && Number(minor) >= 2);
+}

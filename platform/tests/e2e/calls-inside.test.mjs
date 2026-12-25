@@ -2,7 +2,7 @@
 // cameras. It needs LIVEKIT_SERVER (the program's path), and a build made with CALL_TEST_SERVER.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { generateKeyPairSync, verify } from "node:crypto";
+import { generateKeyPairSync, randomUUID, verify } from "node:crypto";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
@@ -203,4 +203,58 @@ test("a call rings a phone with the app closed, and only the person signed in on
   for (let i = 0; i < 25 && (await testDb("SELECT count(*)::int AS n FROM push_device"))[0].n; i++) await new Promise((r) => { setTimeout(r, 200); });
   assert.equal((await testDb("SELECT count(*)::int AS n FROM push_device"))[0].n, 0);
   for (const p of [ama, ben, outsider, again]) await p.context().close();
+});
+
+test("a phone is told of new messages with the app closed, without names or words going to Google", { skip }, async () => {
+  const ama = await as(ctx, PEOPLE.ama), ben = await as(ctx, PEOPLE.ben), leo = await as(ctx, PEOPLE.lecturer);
+  const [amaId, benId] = [await idOf(PEOPLE.ama), await idOf(PEOPLE.ben)];
+  const phone = (page, token, version) => page.request.post(`${URL_BASE}/api/push`, { data: { token }, headers: { "User-Agent": `Android TIMELearningApp/${version}` } });
+  assert.equal((await phone(ben, "bens-new-phone-0123456789", "1.2.0")).status(), 204);
+  assert.equal((await phone(ama, "amas-old-phone-0123456789", "1.1.0")).status(), 204);
+  const news = async (page, type, id) => (await (await page.request.get(`${URL_BASE}/api/messages/news?type=${type}&id=${id}`)).json()).news;
+  const write = (page, toUserId, body) => page.request.post(`${URL_BASE}/api/messages`, { data: { toUserId, body, clientId: randomUUID() } });
+
+  pushes.length = 0;
+  assert.ok((await write(ama, benId, "The secret words")).ok());
+  const told = await pushed("chat", "bens-new-phone-0123456789");
+  assert.deepEqual(Object.keys(told.data).sort(), ["id", "type"]);
+  assert.equal(told.android.ttl, "86400s");
+  const chat = told.data.id;
+  const { title, text, href } = await news(ben, "chat", chat);
+  assert.deepEqual([title, href], [PEOPLE.ama.name, `/messages/${chat}`]);
+  assert.match(text, /new message/);
+  assert.equal(await news(leo, "chat", chat), null, "someone else learns nothing");
+  // Read: there is nothing left to tell.
+  await ben.goto(`${URL_BASE}/messages/${chat}`);
+  await ben.locator("text=The secret words").first().waitFor();
+  assert.equal(await news(ben, "chat", chat), null);
+
+  // A class chat tells once, until it is opened.
+  pushes.length = 0;
+  await leo.goto(`${URL_BASE}/classroom/${classId}`);
+  for (const m of ["First one", "Second one"]) {
+    await leo.fill("#chat-input", m);
+    await leo.press("#chat-input", "Enter");
+    await leo.locator(`text=${m}`).first().waitFor();
+  }
+  await pushed("room", "bens-new-phone-0123456789");
+  assert.match((await news(ben, "room", classId)).title, /QuickBooks/);
+  assert.equal(pushes.filter((p) => p.data.type === "room" && p.token === "bens-new-phone-0123456789").length, 1);
+
+  // Turned off by Ben: messages are quiet, and calls still ring. An app too old for messages gets none.
+  await ben.goto(`${URL_BASE}/account/settings`);
+  await shot(ben, "message-alerts");
+  await ben.uncheck('input[name="messages"]');
+  await submit(ben, 'form:has(input[name="messages"]) button');
+  await ben.locator("text=Calls still ring").waitFor();
+  assert.equal(await news(ben, "chat", chat), null);
+  pushes.length = 0;
+  assert.ok((await write(ama, benId, "Quiet")).ok());
+  assert.ok((await write(ben, amaId, "To an old app")).ok());
+  await ama.goto(`${URL_BASE}/people/${benId}`);
+  await ama.click('button:has-text("Voice call")');
+  await pushed("call", "bens-new-phone-0123456789");
+  await new Promise((r) => { setTimeout(r, 1000); });
+  assert.deepEqual(pushes.filter((p) => p.data.type !== "call"), []);
+  for (const p of [ama, ben, leo]) await p.context().close();
 });

@@ -68,7 +68,7 @@ async function callChat(user: CurrentUser, conversationId: string, kind: unknown
   const going = await liveCall({ conversationId });
   if (going) return { call: going };
   // The same rules as writing: not to someone who blocked you, and not too many in an hour.
-  const sent = await sendChat(user, { conversationId }, `Started a ${CALL_LABEL[kind].toLowerCase()}. Tap Join at the top of this chat.`);
+  const sent = await sendChat(user, { conversationId }, `Started a ${CALL_LABEL[kind].toLowerCase()}. Tap Join at the top of this chat.`, undefined, undefined, false);
   if (!sent.ok) return { error: sent.error };
   const started = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM conversation WHERE id = ${conversationId} FOR UPDATE`;

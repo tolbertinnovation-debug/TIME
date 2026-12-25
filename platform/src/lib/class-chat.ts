@@ -1,4 +1,6 @@
 // The class chat: one room per class, for its enrolled students and its lecturers and facilitators.
+import { after } from "next/server";
+import { alertPhones } from "@/lib/push";
 import { classAccess } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
 import { classLabel } from "@/lib/academics";
@@ -84,6 +86,7 @@ export async function announceChat(classId: string, authorId: string, authorName
     await prisma.notification.createMany({
       data: fresh.map((userId) => ({ userId, href, title: `New messages in the ${cls.course.title} class chat`.slice(0, 140), body: `${authorName}: ${body}`.slice(0, 500) })),
     });
+    after(() => alertPhones(fresh.map((userId) => ({ userId, type: "room", id: classId }))));
   }
 }
 

@@ -81,6 +81,7 @@ Nobody is flagged in the first week of a class. Contact a flagged student early:
 
 ## Messages, class chat and the assistant
 
+- **Voice and video calls:** in the class chat, tap the camera button at the top and choose **Voice call** or **Video call**. Your class is notified and sees **Join**. Then tap **Join** yourself, before your students: the call opens in Jitsi Meet, a free outside service, which asks the person opening the call to sign in with Google, Facebook or GitHub. Students only type a name. When you finish, end the meeting for everyone in Jitsi Meet, then choose **End** in the chat so that nobody else joins from there. For a call at a planned time, add a session instead.
 - **Class chat** (the button on your class page, the class tabs and your home page) is a live chat room for your class. Use it for quick questions, reminders and encouragement. Hover over (or tap) a message to **Reply**, **Pin** it to the top of the room (one at a time) or **Remove** it; your own can be **edited** for 3 hours. Tap the people button at the top and tick **Only staff can write** to pause students, for example during an exam; untick it to reopen. Removing a message is recorded in the activity log. For questions whose answers others will look for later, the class discussion is better.
 
 - On a class's **Students** tab, **Message the whole class** writes to every student at once (each gets a private copy and replies only to you), and **Message** beside a name writes to one student.

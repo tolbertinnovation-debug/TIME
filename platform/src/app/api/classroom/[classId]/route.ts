@@ -1,4 +1,5 @@
 import { chatItems, chatPlace, markChatRead } from "@/lib/class-chat";
+import { liveCall } from "@/lib/class-call";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
@@ -13,11 +14,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ clas
   const raw = new URL(request.url).searchParams.get("since");
   const since = raw && !Number.isNaN(Date.parse(raw)) ? new Date(raw) : undefined;
   const now = new Date();
-  const [messages, cls] = await Promise.all([
+  const [messages, cls, call] = await Promise.all([
     chatItems(classId, user.id, since),
     prisma.courseClass.findUnique({ where: { id: classId }, select: { chatLocked: true } }),
+    liveCall(classId),
   ]);
   // Someone with the room open has seen what arrived.
   if (messages.length || !since) await markChatRead(classId, user.id);
-  return Response.json({ messages, locked: Boolean(cls?.chatLocked), now: now.toISOString() }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ messages, locked: Boolean(cls?.chatLocked), call, now: now.toISOString() }, { headers: { "Cache-Control": "no-store" } });
 }

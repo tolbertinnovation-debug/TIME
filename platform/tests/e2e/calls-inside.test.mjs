@@ -2,14 +2,21 @@
 // cameras. It needs LIVEKIT_SERVER (the program's path), and a build made with CALL_TEST_SERVER.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
 import { ADMIN, as, DESK, PEOPLE, setUpClass, testDb, URL_BASE, useApp } from "./helpers.mjs";
 
 const server = process.env.LIVEKIT_SERVER;
 const skip = server ? false : "LIVEKIT_SERVER is not set";
-let livekit;
-if (server) before(() => { livekit = spawn(server, ["--dev", "--bind", "127.0.0.1", "--node-ip", "127.0.0.1"], { stdio: "ignore" }); });
-if (server) after(() => { livekit?.kill(); });
+let livekit, log = "";
+// Browsers send sound and picture from this machine's own address, so LiveKit answers there and not on 127.0.0.1.
+const address = Object.values(networkInterfaces()).flat().find((n) => n.family === "IPv4" && !n.internal)?.address ?? "127.0.0.1";
+if (server) before(() => {
+  livekit = spawn(server, ["--dev", "--bind", "0.0.0.0", "--node-ip", address], { stdio: ["ignore", "pipe", "pipe"] });
+  for (const out of [livekit.stdout, livekit.stderr]) out.on("data", (d) => { log = (log + d).slice(-60_000); });
+});
+// When something fails, what LiveKit said is part of the answer.
+if (server) after(() => { livekit?.kill(); if (process.env.CI) console.log(log.split("\n").filter((l) => !l.includes("DEBUG") || /ice|candidate/i.test(l)).map((l) => l.slice(0, 400)).join("\n")); });
 const ctx = server ? useApp({ LIVEKIT_URL: "ws://localhost:7880", LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" }, { browserArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }) : {};
 const shot = async (page, name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 const idOf = async (p) => (await testDb('SELECT id FROM "user" WHERE email = $1', [p.email]))[0].id;
@@ -18,7 +25,7 @@ const open = async () => (await testDb('SELECT count(*)::int AS n FROM class_cal
 const receiving = (page, kind) => page.waitForFunction((k) => {
   const els = [...document.querySelectorAll(k === "audio" ? ".call-screen audio" : ".call-people li:not(.mine) video")];
   return els.some((el) => el.currentTime > 0.3 && el.srcObject?.getTracks().some((t) => t.readyState === "live" && !t.muted));
-}, kind, { timeout: 25_000 });
+}, kind, { timeout: 25_000 }).catch(async (e) => { throw new Error(`${kind} did not arrive. The screen says: ${await page.locator("body").innerText()}`, { cause: e }); });
 let classId;
 
 test("one person calls another: it rings, they answer, talk and turn on the camera", { skip }, async () => {
@@ -28,7 +35,8 @@ test("one person calls another: it rings, they answer, talk and turn on the came
   await ama.goto(`${URL_BASE}/people/${await idOf(PEOPLE.ben)}`);
   await ama.click('button:has-text("Voice call")');
   await ama.waitForURL(/\/call\//);
-  await ama.locator('.call-screen:has-text("Calling")').waitFor();
+  await ama.locator('.call-screen:has-text("Calling"), .call-over').waitFor();
+  assert.match(await ama.locator(".call-screen").innerText(), /Calling/);
   await shot(ama, "in-calling");
   await ben.locator('.ringer:has-text("Ama Kollie")').waitFor({ timeout: 20_000 });
   await shot(ben, "in-ringing");

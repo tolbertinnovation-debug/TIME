@@ -5,8 +5,11 @@ import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 type Keys = { url: string; key: string; secret: string };
 
 export function livekitKeys(env: Record<string, string | undefined> = process.env): Keys | null {
-  const url = env.LIVEKIT_URL?.trim().replace(/\/$/, ""), key = env.LIVEKIT_API_KEY?.trim(), secret = env.LIVEKIT_API_SECRET?.trim();
-  return url && /^wss?:\/\//.test(url) && key && secret ? { url, key, secret } : null;
+  // LiveKit's settings page shows the address without its "wss://", so it may come either way.
+  const given = env.LIVEKIT_URL?.trim().replace(/\/$/, "").replace(/^https:/, "wss:");
+  const url = given && /^[a-z0-9.-]+\.livekit\.cloud$/i.test(given) ? `wss://${given}` : given;
+  const key = env.LIVEKIT_API_KEY?.trim(), secret = env.LIVEKIT_API_SECRET?.trim();
+  return url && /^wss?:\/\//.test(url) && url !== "wss://cloud.livekit.io" && key && secret ? { url, key, secret } : null;
 }
 
 const service = (k: Keys) => new RoomServiceClient(k.url.replace(/^ws/, "http"), k.key, k.secret, { requestTimeout: 6 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { callPersonAction } from "@/app/call-actions";
 import { blockAction, reportAction, unblockAction } from "@/app/profile-actions";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
@@ -44,6 +45,13 @@ export default async function Person({ params, searchParams }: { params: Promise
           </p>
           <div className="row">
             {canWrite && <Link className="btn" href={`/messages/new?to=${p.id}`}><Icon name="send" size={18} />Send a message</Link>}
+            {canWrite && (
+              <form className="row" action={callPersonAction}>
+                <input type="hidden" name="userId" value={p.id} />
+                <button className="btn ghost" type="submit" name="kind" value="VOICE"><Icon name="phone" size={18} />Voice call</button>
+                <button className="btn ghost" type="submit" name="kind" value="VIDEO"><Icon name="video" size={18} />Video call</button>
+              </form>
+            )}
             {can(user.role, "people.control") && <Link className="btn ghost" href={`/admin/users/${p.id}`}><Icon name="shield" size={18} />Manage this person</Link>}
             {me && <Link className="btn ghost" href="/account/settings"><Icon name="pen" size={18} />Edit your profile</Link>}
           </div>

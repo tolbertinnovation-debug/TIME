@@ -1,6 +1,7 @@
 import { clearFaultAction } from "@/app/system-actions";
 import { Intro } from "@/components/intro";
 import { Notices } from "@/components/notice";
+import { callsHealth } from "@/lib/livekit";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { requireCapability } from "@/lib/session";
@@ -15,7 +16,7 @@ export default async function SystemHealth({ searchParams }: { searchParams: Pro
   const started = performance.now();
   await prisma.$queryRaw`SELECT 1`;
   const answer = Math.max(1, Math.round(performance.now() - started));
-  const [[database], [files], faults] = await Promise.all([
+  const [[database], [files], faults, calls] = await Promise.all([
     prisma.$queryRaw<{ bytes: number }[]>`SELECT pg_database_size(current_database())::float8 AS bytes`,
     prisma.$queryRaw<{ photos: number; voices: number; bytes: number; month: number }[]>`
       SELECT count(*) FILTER (WHERE kind = 'photo')::int AS photos, count(*) FILTER (WHERE kind = 'voice')::int AS voices,
@@ -23,6 +24,7 @@ export default async function SystemHealth({ searchParams }: { searchParams: Pro
         COALESCE(sum(octet_length(data)) FILTER (WHERE "createdAt" > now() - interval '30 days'), 0)::float8 AS month
       FROM chat_file`,
     prisma.appError.findMany({ orderBy: { lastAt: "desc" }, take: 50 }),
+    callsHealth(),
   ]);
   return (
     <div className="stack lg">
@@ -37,6 +39,7 @@ export default async function SystemHealth({ searchParams }: { searchParams: Pro
         <div className="tile"><b>{size(database.bytes)}</b><span>stored in the database</span></div>
         <div className="tile"><b>{size(files.bytes)}</b><span>of that is {files.photos} chat {files.photos === 1 ? "photo" : "photos"} and {files.voices} voice {files.voices === 1 ? "note" : "notes"} · {size(files.month)} in the last 30 days</span></div>
       </div>
+      <p className={calls === "failing" ? "notice error" : "muted small"}>{calls === "ok" ? "Calls: working inside TIME Learning (LiveKit)." : calls === "off" ? "Calls: opening in Jitsi Meet. To have them inside TIME Learning, add the three LiveKit keys to the host's settings." : "Calls: LiveKit did not accept the keys, or did not answer. Check LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET in the host's settings."}</p>
       <p className="muted small">Compare the database size with the storage limit of your Neon plan.</p>
       <section className="stack" aria-labelledby="faults-h">
         <h2 id="faults-h">Problems</h2>

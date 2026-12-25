@@ -9,7 +9,8 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // Calls: LiveKit carries the sound and picture. The tests use a LiveKit of their own.
+  `connect-src 'self' wss://*.livekit.cloud https://*.livekit.cloud${process.env.CALL_TEST_SERVER ? ` ws://${process.env.CALL_TEST_SERVER} http://${process.env.CALL_TEST_SERVER}` : ""}`,
   // The only outside content a page may show: a lesson's YouTube video, in YouTube's privacy mode.
   "frame-src https://www.youtube-nocookie.com",
   "worker-src 'self'",
@@ -33,7 +34,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           // Browsers that have visited once always use HTTPS afterwards.
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
         ],
       },
       // The service worker must always be checked for a newer copy.

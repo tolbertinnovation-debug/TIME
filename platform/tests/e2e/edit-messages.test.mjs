@@ -17,7 +17,7 @@ test("an announcement is corrected, and the message box is small again after sen
   await rita.goto(`${URL_BASE}/community`);
   const small = await height(rita, "#chat-input");
   await rita.click(".announce-btn");
-  await rita.locator('.room-replying:has-text("everyone gets a notification")').waitFor();
+  await rita.locator('.room-replying:has-text("every person at TIME gets a notification")').waitFor();
   await rita.fill("#chat-input", "Registration opens on 5 January.\nBring your documents.\nSee you at the office.\nThank you.");
   assert.ok((await height(rita, "#chat-input")) > small, "the box grows with the words");
   await shot(rita, "announcing");

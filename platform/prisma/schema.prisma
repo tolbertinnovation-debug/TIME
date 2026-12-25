@@ -80,6 +80,7 @@ model User {
   messagesSent     ConversationMessage[]
   classChat        ClassChatMessage[]
   classChatReads   ClassChatRead[]
+  classCalls       ClassCall[]
   photo            UserPhoto?
   chatFiles        ChatFile[]
   lessonFiles LessonFile[]
@@ -266,6 +267,7 @@ model CourseClass {
   evaluations   CourseEvaluation[]
   chat          ClassChatMessage[]
   chatReads     ClassChatRead[]
+  calls         ClassCall[]
   // While locked, only the class's staff can write in the class chat (for example during an exam).
   chatLocked    Boolean            @default(false)
   // The private part of the link students use to register for this class; empty when there is no link
@@ -976,6 +978,27 @@ model ConversationMessage {
 }
 
 // ---- Class chat: one chat room per class, for its students and staff ----
+
+enum CallKind {
+  VOICE
+  VIDEO
+}
+
+// A voice or video call in a class chat. The room is on Jitsi Meet and has a new private name each time.
+model ClassCall {
+  id          String      @id @default(cuid())
+  classId     String
+  class       CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  kind        CallKind
+  room        String
+  startedById String?
+  startedBy   User?       @relation(fields: [startedById], references: [id], onDelete: SetNull)
+  startedAt   DateTime    @default(now())
+  endedAt     DateTime?
+
+  @@index([classId, startedAt])
+  @@map("class_call")
+}
 
 model ClassChatMessage {
   id        String             @id @default(cuid())

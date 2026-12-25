@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { endCallAction, startCallAction } from "@/app/call-actions";
 import { editChatAction, lockChatAction, pinChatAction, removeChatAction, sendChatAction } from "@/app/classroom-actions";
 import { Avatar } from "@/components/avatar";
 import { ChatHead } from "@/components/chat-head";
 import { ChatRoom } from "@/components/class-chat";
 import { Online } from "@/components/online";
+import { CallBanner, CallButton } from "@/components/room-call";
 import { RoomLock } from "@/components/room-lock";
 import { RoomInfo } from "@/components/room-info";
 import { writableAmong } from "@/lib/messages";
@@ -13,6 +15,7 @@ import { Icon } from "@/components/icons";
 import { TeachNav } from "@/components/learning";
 import { classLabel } from "@/lib/academics";
 import { chatItems, chatPlace, markChatRead } from "@/lib/class-chat";
+import { liveCall } from "@/lib/class-call";
 import { prisma } from "@/lib/db";
 import { photoUrl } from "@/lib/people-rules";
 import { requireUser } from "@/lib/session";
@@ -34,7 +37,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
     },
   });
   if (!cls) notFound();
-  const [messages] = await Promise.all([chatItems(classId, user.id), markChatRead(classId, user.id)]);
+  const [messages, call] = await Promise.all([chatItems(classId, user.id), liveCall(classId), markChatRead(classId, user.id)]);
   const people = cls.staff.length + cls.enrolments.length;
   const everyone = [...cls.staff.map((s) => s.userId), ...cls.enrolments.map((e) => e.userId)];
   // Green dots only for those this person may write to.
@@ -50,6 +53,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
         title={`${cls.course.title} class chat`}
         detail={`${people} ${people === 1 ? "person" : "people"}${active ? ` · ${active} active now` : ""}`}
       >
+        {place.staff && <CallButton initial={call} start={startCallAction.bind(null, classId)} />}
         <RoomInfo>
           {place.moderate && <RoomLock initial={cls.chatLocked} lock={lockChatAction.bind(null, classId)} />}
           <p className="small muted">{classLabel(cls)}</p>
@@ -69,6 +73,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
           <p className="small muted">TIME&apos;s administrators can also open this chat, to help and to keep it safe.</p>
         </RoomInfo>
       </ChatHead>
+      <CallBanner initial={call} staff={Boolean(place.staff)} end={endCallAction.bind(null, classId)} />
       <ChatRoom
         feed={`/api/classroom/${classId}`} me={user.id} staff={Boolean(place.staff)} moderate={place.moderate}
         initial={messages} initialLocked={cls.chatLocked} serverNow={new Date().toISOString()}

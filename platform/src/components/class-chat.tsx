@@ -8,6 +8,8 @@ import { MediaButtons } from "@/components/media-compose";
 import { Icon } from "@/components/icons";
 import { useGrow } from "@/components/grow";
 import { LOCK_EVENT, tellLock } from "@/components/room-lock";
+import { tellCall } from "@/components/room-call";
+import type { LiveCall } from "@/lib/call-rules";
 import type { ChatItem, ChatResult } from "@/lib/chat-items";
 import { canStillEdit, CHAT_MAX, CHAT_TIME, dayKey, dayLabel, splitLinks } from "@/lib/chat-text";
 
@@ -80,10 +82,11 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
       const res = await fetch(`${feed}?since=${encodeURIComponent(since)}`, { cache: "no-store" });
       if (res.status === 401 || res.status === 403) { setOffline(true); return; }
       if (!res.ok) throw new Error(String(res.status));
-      const data: { messages: ChatItem[]; locked: boolean; now: string } = await res.json();
+      const data: { messages: ChatItem[]; locked: boolean; now: string; call?: LiveCall | null } = await res.json();
       cursor.current = data.now;
       setOffline(false);
       tellLock(data.locked);
+      if (data.call !== undefined) tellCall(data.call);
       if (data.messages.length) {
         setItems((old) => {
           const next = new Map(old);

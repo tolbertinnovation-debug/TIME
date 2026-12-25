@@ -98,7 +98,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
             {(type === "CERTIFICATE_VERIFY" || type === "CERTIFICATE_ISSUE") && <p><Link href={`/admin/certificates/record/${String((r.payload as { enrolmentId?: unknown }).enrolmentId)}`}>See the student's record before deciding</Link></p>}
             {type === "PAYMENT_ARRANGEMENT" && <p><Link href={`/finance/students/${String((r.payload as { enrolmentId?: unknown }).enrolmentId)}`}>See the student's statement before deciding</Link></p>}
             {(type === "GRADES" || type === "GRADE_APPEAL") && <p><Link href={`/admin/results/${String((r.payload as { classId?: unknown }).classId)}`}>See the class results before deciding</Link></p>}
-            {type === "COURSE_PUBLISH" && <p><Link href={`/admin/content/${String((r.payload as { courseId?: unknown }).courseId)}`}>Read the lessons before deciding</Link></p>}
+            {type === "COURSE_PUBLISH" && <p><Link href={`/admin/content/${String((r.payload as { courseId?: unknown }).courseId)}`}>See the lessons</Link></p>}
             {r.status !== "PENDING" && r.status !== "CANCELLED" && (
               <p className="small muted">{label} by {r.decidedBy?.name ?? "a removed account"}{r.decidedAt ? ` on ${formatDateTime(r.decidedAt)}` : ""}{r.decisionNote ? `: "${r.decisionNote}"` : ""}</p>
             )}

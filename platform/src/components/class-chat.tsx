@@ -238,7 +238,7 @@ export function ChatRoom({ feed, me, staff, moderate, announce = false, initial,
           {asAnnouncement && (
             <div className="room-replying announcing">
               <Icon name="megaphone" size={16} />
-              <span><strong>Announcement</strong><span>Pinned at the top, and everyone gets a notification.</span></span>
+              <span><strong>Announcement</strong><span>Pinned at the top, and every person at TIME gets a notification. For one class, post it on the class page.</span></span>
               <button type="button" onClick={() => setAsAnnouncement(false)} aria-label="Cancel the announcement"><Icon name="close" size={16} /></button>
             </div>
           )}

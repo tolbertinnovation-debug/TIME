@@ -87,7 +87,7 @@ test("a student goes from a course straight to applying for its open class", asy
   assert.match(await page.locator(".course-facts").innerText(), /Leo Lecturer/, "the assigned lecturer is shown");
   await page.click('.course-apply a:has-text("Apply now")');
   await page.waitForURL(/\/apply\?course=diploma--quickbooks/);
-  assert.match(await page.locator("#classId option:checked").innerText(), /QuickBooks/);
+  assert.match(await page.locator(".pick-list label:has(input:checked)").innerText(), /QuickBooks/);
   await page.fill("#county", "Bong");
   await submit(page, 'button:has-text("Send application")');
   assert.match(await page.locator(".notice.ok").innerText(), /sent|received|application/i);

@@ -21,6 +21,7 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<R
       <h1>Create your account</h1>
       <p className="muted">Every new account starts as a student account. Staff ask for their role after signing in.</p>
       <Notices params={params} />
+      {next?.startsWith("/join") && <p className="notice">Create your account first. You will then go straight to registering for your class.</p>}
       {next?.startsWith("/apply") && <p className="notice">Create your account first. You will then go straight to the application.</p>}
       <form className="form" action={signUpAction}>
         {next && <input type="hidden" name="next" value={next} />}

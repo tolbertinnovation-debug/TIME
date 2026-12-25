@@ -39,17 +39,16 @@ test("a lecturer writes a lesson with headings, lists, bold text and a YouTube v
   await submit(leo, 'button:has-text("Save draft")');
   await notice(leo, "ok", "saved as a draft");
   await leo.goto(`${URL_BASE}/teach/${classId}/content`);
-  await submit(leo, 'button:has-text("for review")');
+  await submit(leo, 'button:has-text("Publish the draft lesson")');
   await leo.context().close();
 
   const dora = await as(ctx, dean, DESK);
-  await dora.goto(`${URL_BASE}/admin/approvals`);
-  await dora.click('a:has-text("Read the lessons before deciding")');
-  await dora.waitForURL(/\/admin\/content\//);
+  await dora.goto(`${URL_BASE}/admin/content`);
+  await dora.click('a[aria-label="Read The cash book"]');
+  await dora.waitForURL(/\/admin\/content\/.+/);
   assert.match(await dora.locator("main").innerText(), /Video: https:\/\/youtu\.be\/dQw4w9WgXcQ/);
-  await dora.goto(`${URL_BASE}/admin/approvals`);
-  await submit(dora, 'button[value="APPROVED"]');
-  await notice(dora, "ok", "approved");
+  await submit(dora, 'button:has-text("Mark as checked")');
+  await notice(dora, "ok", "marked as checked");
   await dora.context().close();
 });
 

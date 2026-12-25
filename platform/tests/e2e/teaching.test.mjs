@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, URL_BASE, payFirst, person, signIn, signUp, submit, useApp } from "./helpers.mjs";
+import { ADMIN, URL_BASE, payFirst, person, signIn, signUp, submit, useApp, chooseClass } from "./helpers.mjs";
 
 const ctx = useApp();
 const DESK = { width: 1280, height: 900 };
@@ -60,7 +60,7 @@ test("a class is set up with a lecturer, a facilitator and two enrolled students
   for (const s of [ama, ben]) {
     const page = await as(s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
+    await chooseClass(page, "QuickBooks", "March 2027 · Weekday afternoons · Online");
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();
@@ -108,43 +108,59 @@ test("the lecturer writes lessons; students cannot see drafts; a facilitator can
   await leo.context().close();
 });
 
-test("lessons are reviewed by academic leadership: rejected with a reason, fixed, then published", async () => {
+test("the lecturer publishes without approval; leadership reads lessons afterwards and sends one back", async () => {
   const leo = await as(lecturer, DESK);
   await leo.goto(`${URL_BASE}/teach/${classId}/content`);
-  await submit(leo, 'button:has-text("Send 2 draft lessons for review")');
-  assert.match(await leo.locator(".notice.ok").innerText(), /2 lessons were sent for review/);
-  assert.equal(await leo.locator('a:has-text("Edit")').count(), 0, "lessons are locked during review");
+  await submit(leo, 'button:has-text("Publish all 2 draft lessons")');
+  assert.match(await leo.locator(".notice.ok").innerText(), /2 lessons published\. Students can open them now\. 2 students were told/);
+  assert.equal(await leo.locator('span.pill:has-text("Published")').count(), 2);
 
   const reg = await as(registrar, DESK);
-  await reg.goto(`${URL_BASE}/admin/approvals`);
-  assert.equal(await reg.locator("article").count(), 0, "the registrar does not review lessons");
+  await reg.goto(`${URL_BASE}/admin/content`);
+  assert.equal(new URL(reg.url()).pathname, "/dashboard", "the registrar does not review lessons");
   await reg.context().close();
 
   const dora = await as(dean, DESK);
   await dora.goto(`${URL_BASE}/admin/approvals`);
-  assert.match(await dora.locator("article").innerText(), /Leo Lecturer[\s\S]*Asks to publish 2 lessons in QuickBooks/);
-  await dora.click('a:has-text("Read the lessons before deciding")');
-  await dora.waitForURL(/\/admin\/content\//);
+  assert.equal(await dora.locator("article").count(), 0, "nothing waits for approval");
+  await dora.goto(`${URL_BASE}/admin/content`);
+  assert.equal(await dora.locator(".lesson-list li").count(), 2);
+  await dora.click('a[aria-label="Read What is bookkeeping?"]');
+  await dora.waitForURL(/\/admin\/content\/.+/);
   assert.match(await dora.locator("main").innerText(), /daily record of money coming in and going out/);
-  await dora.goto(`${URL_BASE}/admin/approvals`);
-  await dora.fill('input[name="note"]', "Please add an example to the first lesson.");
-  await submit(dora, 'button[value="REJECTED"]');
+  const lesson = `#lesson-${onlineLesson}`;
+  await dora.click(`${lesson} summary:has-text("Something is wrong")`);
+  await dora.fill(`${lesson} input[name=reason]`, "Please add an example to this lesson.");
+  await submit(dora, `${lesson} button[value=hide]`);
+  assert.match(await dora.locator(".notice.ok").innerText(), /hidden from students/);
 
-  await leo.goto(`${URL_BASE}/teach/${classId}/content`);
-  assert.equal(await leo.locator('span.pill:has-text("Draft")').count(), 2);
-  await leo.click(`a[href$="/content/${onlineLesson}"]`);
-  await leo.waitForURL(new RegExp(onlineLesson));
+  await leo.goto(`${URL_BASE}/notifications`);
+  assert.match(await leo.locator("main").innerText(), /Please correct a lesson: What is bookkeeping\?[\s\S]*add an example/);
+  await leo.goto(`${URL_BASE}/teach/${classId}/content/${onlineLesson}`);
   await leo.fill("#body", "Bookkeeping is the daily record of money coming in and going out.\n\nExample: a shop sells rice for LRD 500 and writes the sale in its cash book the same day.");
-  await submit(leo, 'button:has-text("Save draft")');
-  await submit(leo, 'button:has-text("Send 2 draft lessons for review")');
+  await submit(leo, 'button:has-text("Publish to students")');
+  assert.match(await leo.locator(".notice.ok").innerText(), /Lesson published/);
 
-  await dora.goto(`${URL_BASE}/admin/approvals`);
-  await submit(dora, 'button[value="APPROVED"]');
-  assert.match(await dora.locator(".notice.ok").innerText(), /approved/);
-  await leo.goto(`${URL_BASE}/teach/${classId}/content`);
-  assert.equal(await leo.locator('span.pill:has-text("Published")').count(), 2);
-  await leo.context().close();
-  await dora.context().close();
+  // A published lesson can be changed where it is, and comes back to be checked.
+  await leo.goto(`${URL_BASE}/teach/${classId}/content/${practicalLesson}`);
+  await submit(leo, 'button:has-text("Save changes")');
+  assert.match(await leo.locator(".notice.ok").innerText(), /Changes saved/);
+  await dora.goto(`${URL_BASE}/admin/content`);
+  assert.equal(await dora.locator(".lesson-list li").count(), 2);
+  await dora.click('a[aria-label="Read What is bookkeeping?"]');
+  await dora.waitForURL(/\/admin\/content\/.+/);
+  await submit(dora, `${lesson} button:has-text("Mark as checked")`);
+  await dora.goto(`${URL_BASE}/admin/content`);
+  assert.equal(await dora.locator(".lesson-list li").count(), 1);
+
+  const student = await as(ama);
+  await student.goto(`${URL_BASE}/notifications`);
+  const news = await student.locator("main").innerText();
+  assert.match(news, /2 new lessons in QuickBooks/);
+  assert.ok(!news.includes("New lesson: What is bookkeeping?"), "a corrected lesson is not news twice");
+  assert.equal(await status(student, "/admin/content"), 200);
+  assert.equal(new URL(student.url()).pathname, "/dashboard");
+  for (const p of [leo, dora, student]) { assert.deepEqual(p.problems, []); await p.context().close(); }
 });
 
 test("a student studies an online lesson and marks it complete; practical work is not theirs to tick", async () => {
@@ -246,10 +262,9 @@ test("an administrator can step in on any class, and every action is in the acti
   for (const expected of [
     'Leo Lecturer added the module "Week 1: Getting started" to QuickBooks',
     'Leo Lecturer wrote the lesson "What is bookkeeping?" in QuickBooks',
-    "Leo Lecturer sent 2 lessons in QuickBooks for review",
-    "Dora Dean rejected the lessons to publish request from Leo Lecturer",
-    "Dora Dean approved the lessons to publish request from Leo Lecturer",
-    "2 lessons were published in QuickBooks",
+    "Leo Lecturer published 2 lessons in QuickBooks",
+    'Dora Dean took back to draft the lesson "What is bookkeeping?" in QuickBooks. Reason: Please add an example',
+    'Dora Dean checked the lesson "What is bookkeeping?" in QuickBooks',
     'Ama Kollie completed the lesson "What is bookkeeping?" in QuickBooks',
     'Fay Facilitator updated sign-off for the practical "Set up a company file"',
     'Leo Lecturer scheduled "Week 1 live class"',

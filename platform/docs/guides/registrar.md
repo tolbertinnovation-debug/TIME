@@ -12,6 +12,8 @@ Intakes open by themselves. You only check the setup and close what will not run
 4. Open each class that will run and assign its lecturer and facilitators under **Lecturer and facilitators**. Blended and on-campus classes start at TIME's first study centre; add study centres under **Intakes and study centres** before the intake opens.
 5. **Students waiting for a course**, at the bottom of **Classes**, shows how many students asked to be told when each course opens. They get a notification as soon as a class of the course takes applications, which helps you decide what to run.
 
+**Students from your own list:** open the class. **Add students** finds their accounts and puts them in the class at once (tuition is charged as usual). **Make a registration link** gives you a link to send, for example on WhatsApp: students open it, create an account and register, and each registration arrives in **Approvals**. You can replace the link or turn it off. **Remove** takes out a student added by mistake, as long as nothing has been paid or done.
+
 Students apply online only. If someone comes to the office or writes on WhatsApp, help them create their account and apply on their own phone.
 
 ## Applications and enrolment

@@ -77,9 +77,9 @@ test("a lecturer posts an announcement and saves a lesson by chatting; office ta
   await leo.click('.sa-task button:has-text("Post it")');
   await leo.locator('.sa-task.done:has-text("Announcement posted")').waitFor();
   assert.equal((await testDb("SELECT count(*)::int AS n FROM announcement WHERE body LIKE '%and a pen.'"))[0].n, 1);
-  await leo.click('.sa-task button:has-text("Save the draft")');
-  await leo.locator('.sa-task.done:has-text("Lesson saved as a draft")').waitFor();
-  assert.deepEqual(await testDb("SELECT l.status, m.title FROM lesson l JOIN module m ON m.id = l.\"moduleId\" WHERE l.title = 'Keeping records'"), [{ status: "DRAFT", title: "Week 9" }]);
+  await leo.click('.sa-task button:has-text("Save the lesson")');
+  await leo.locator('.sa-task.done:has-text("Lesson published")').waitFor();
+  assert.deepEqual(await testDb("SELECT l.status, m.title FROM lesson l JOIN module m ON m.id = l.\"moduleId\" WHERE l.title = 'Keeping records'"), [{ status: "PUBLISHED", title: "Week 9" }]);
   assert.equal(await leo.locator(".sa-task").count(), 2, "a task that is not a lecturer's is left out");
   await leo.context().close();
 });
@@ -131,8 +131,8 @@ test("a clear order is done by the platform, and Grandpa AI only writes the word
   await leo.waitForTimeout(600);
   await shot(leo, "order-menu");
   assert.equal(await leo.locator('.sa-menu button:has-text("lecturer")').count(), 0, "only this person's own tasks");
-  await leo.click('.sa-menu button:has-text("Save a lesson as a draft")');
-  await leo.locator('.sa-task button:has-text("Save the draft")').waitFor();
+  await leo.click('.sa-menu button:has-text("Write a lesson")');
+  await leo.locator('.sa-task button:has-text("Save the lesson")').waitFor();
   assert.equal(sent, null);
   await leo.click('.sa-task button:has-text("Cancel")');
 

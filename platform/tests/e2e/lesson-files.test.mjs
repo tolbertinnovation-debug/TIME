@@ -63,12 +63,13 @@ test("a lecturer adds a photo, a document, a video and a recording in the chat, 
   await shot(leo, "files-added");
   await leo.fill("#sa-input", "Create a lesson about keeping records with these files");
   await leo.click(".sa-form button[type=submit]");
-  await leo.locator('.sa-task button:has-text("Save the draft")').waitFor();
+  await leo.locator('.sa-task button:has-text("Save the lesson")').waitFor();
   assert.equal(await leo.inputValue(".sa-task input[name=title]"), "Keeping records");
   assert.equal(await leo.locator(".sa-task .added-files li").count(), 4);
   await leo.waitForTimeout(600);
   await shot(leo, "files-form");
-  await leo.click('.sa-task button:has-text("Save the draft")');
+  await leo.selectOption(".sa-task select[name=publish]", "no");
+  await leo.click('.sa-task button:has-text("Save the lesson")');
   await leo.locator('.sa-task.done:has-text("Lesson saved as a draft")').waitFor();
   [{ id: lessonId }] = await testDb("SELECT id FROM lesson WHERE title = 'Keeping records'");
   const files = await ids();

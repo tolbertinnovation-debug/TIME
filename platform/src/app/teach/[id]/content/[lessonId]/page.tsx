@@ -12,7 +12,7 @@ export default async function EditLesson({ params, searchParams }: { params: Pro
   const { id, lessonId } = await params;
   const { cls } = await requireClassStaff(id, "content.edit");
   const [lesson, modules] = await Promise.all([
-    prisma.lesson.findFirst({ where: { id: lessonId, status: "DRAFT", module: { courseId: cls.courseId } }, include: withFiles }),
+    prisma.lesson.findFirst({ where: { id: lessonId, module: { courseId: cls.courseId } }, include: withFiles }),
     prisma.module.findMany({ where: { courseId: cls.courseId }, orderBy: { sort: "asc" } }),
   ]);
   if (!lesson) notFound();

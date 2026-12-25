@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DESK, PEOPLE, URL_BASE, as, makeStaff, person, signUp, submit, testDb, useApp } from "./helpers.mjs";
+import { DESK, PEOPLE, URL_BASE, as, makeStaff, person, signUp, submit, testDb, useApp, chooseClass } from "./helpers.mjs";
 
 const ctx = useApp();
 const { registrar, dean } = PEOPLE;
@@ -30,7 +30,7 @@ test("set-up: a class with three places, and five students who apply to it", asy
     const page = await person(ctx);
     await signUp(page, s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
+    await chooseClass(page, "QuickBooks", "March 2027 · Weekday afternoons · Online");
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();

@@ -51,8 +51,13 @@ export function matches(c: Searchable, f: Filters): boolean {
   if (f.fee === "ask" && c.tuitionUsd != null) return false;
   if (f.fee && f.fee !== "ask" && (c.tuitionUsd == null || c.tuitionUsd > Number(f.fee))) return false;
   if (!f.q) return true;
-  const text = fold(`${c.title} ${c.program} ${c.lecturer ?? ""}`);
-  return fold(f.q).split(/\s+/).filter(Boolean).every((w) => text.includes(w));
+  return wordsMatch(`${c.title} ${c.program} ${c.lecturer ?? ""}`, f.q);
+}
+
+// Every word typed appears somewhere in the text, whatever the capitals or accents.
+export function wordsMatch(text: string, typed: string): boolean {
+  const folded = fold(text);
+  return fold(typed).split(/\s+/).filter(Boolean).every((w) => folded.includes(w));
 }
 
 export const filtered = (f: Filters) => Boolean(f.q || f.school || f.fee);

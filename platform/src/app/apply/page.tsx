@@ -1,5 +1,7 @@
 import { applyAction } from "@/app/academic-actions";
 import { cancelRequestAction } from "@/app/actions";
+import { ApplicantFields } from "@/components/applicant-fields";
+import { ClassPicker } from "@/components/class-picker";
 import { Notices } from "@/components/notice";
 import { RequestStatus } from "@/components/request-status";
 import { classLabel, MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
@@ -15,7 +17,8 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   await openDueIntakes();
   const [classes, requests, mine] = await Promise.all([
     prisma.courseClass.findMany({
-      where: { status: "OPEN", intake: { status: "OPEN" } },
+      // A course that is not in the public list is joined only through its registration link.
+      where: { status: "OPEN", intake: { status: "OPEN" }, course: { active: true } },
       orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }],
       include: { course: { include: { program: true } }, intake: true, studyCentre: true },
     }),
@@ -27,7 +30,6 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   const available = open.filter((c) => !taken.has(c.id));
   const applied = await prisma.courseClass.findMany({ where: { id: { in: requests.map((r) => String((r.payload as { classId?: unknown }).classId)) } }, include: { course: true, intake: true } });
   const label = new Map(applied.map((c) => [c.id, classLabel(c)]));
-  const programs = [...new Map(available.map((c) => [c.course.program.id, c.course.program.title]))];
   // Coming from a course page (/apply?course=...): choose that course's first open class.
   const params = await searchParams;
   const wanted = typeof params.course === "string" ? params.course : "";
@@ -45,23 +47,12 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
         <p className="card">{open.length === 0 ? "No classes are taking applications right now. Check again soon, or contact the TIME admissions office." : "You have applied to, or are enrolled in, every class that is open."}</p>
       ) : (
         <form className="card form" action={applyAction}>
-          <div className="field">
-            <label htmlFor="classId">Class</label>
-            <select id="classId" name="classId" required defaultValue={chosen?.id ?? ""}>
-              <option value="" disabled>Choose a class</option>
-              {programs.map(([pid, title]) => (
-                <optgroup key={pid} label={title}>
-                  {available.filter((c) => c.course.program.id === pid).map((c) => (
-                    <option key={c.id} value={c.id}>{c.course.title} · {c.intake.name} · {TRACK_LABEL[c.track]} · {MODE_LABEL[c.mode]}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <span className="hint">{[...new Set(available.map((c) => c.intake.registerBy).filter((d): d is Date => !!d).map((d) => formatDate(d)))].map((d) => `Apply by ${d}. `)}Classes start {[...new Set(available.map((c) => `${formatDate(c.intake.startDate)} (${c.intake.name})`))].join(" or ")}.</span>
-          </div>
-          <div className="field"><label htmlFor="county">County you live in</label><input id="county" name="county" type="text" required maxLength={60} autoComplete="address-level1" placeholder="e.g. Margibi" /></div>
-          <div className="field"><label htmlFor="work">Current work <span className="muted">(optional)</span></label><input id="work" name="work" type="text" maxLength={100} placeholder="e.g. Grade 3 teacher" /></div>
-          <div className="field"><label htmlFor="note">Anything the registrar should know <span className="muted">(optional)</span></label><textarea id="note" name="note" maxLength={500} /></div>
+          <ClassPicker
+            chosen={chosen?.id}
+            classes={available.map((c) => ({ id: c.id, title: c.course.title, program: c.course.program.title, detail: `${c.intake.name} · ${TRACK_LABEL[c.track]} · ${MODE_LABEL[c.mode]}` }))}
+            hint={`${[...new Set(available.map((c) => c.intake.registerBy).filter((d): d is Date => !!d).map((d) => formatDate(d)))].map((d) => `Apply by ${d}. `).join("")}Classes start ${[...new Set(available.map((c) => `${formatDate(c.intake.startDate)} (${c.intake.name})`))].join(" or ")}.`}
+          />
+          <ApplicantFields />
           <button className="btn" type="submit">Send application</button>
         </form>
       )}

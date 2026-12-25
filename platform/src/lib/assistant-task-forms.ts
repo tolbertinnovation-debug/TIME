@@ -78,7 +78,7 @@ export async function prepareForm(user: CurrentUser, { kind, args: a }: TaskAsk)
       const { options, value } = pick(staff, a.lecturer, 1);
       const first = await roleFirst(user, a.lecturer, value);
       return done([text("title", "Course name", a.title, { max: 100 }), await intakeField(a.intake), select("lecturerId", "Lecturer", options, value, true)],
-        `${first.note ? `${first.note} ` : ""}Only its lecturer and administrators can open it. Students do not see it in Programs and cannot apply.`, first.needs);
+        `${first.note ? `${first.note} ` : ""}It is not in the public list. Next, open it to add its students or make a registration link to send them.`, first.needs);
     }
     case "create_class": {
       const [courses, centres] = await Promise.all([
@@ -114,23 +114,23 @@ export async function prepareForm(user: CurrentUser, { kind, args: a }: TaskAsk)
       return done([text("name", "Name", a.name, { max: 80 }), text("county", "County", a.county, { max: 60 }), text("address", "Address", a.address, { optional: true })]);
     case "announce_class": {
       const cls = await classField(user, a.class);
-      return cls ? done([cls, text("title", "Title", a.title, { max: 120 }), long("body", "Message to the class", a.message)], "Every student in the class is notified.") : noClass;
+      return cls ? done([cls, text("title", "Title", a.title, { max: 120 }), long("body", "Message to the class", a.message)], "Only the students attending this class are notified.") : noClass;
     }
     case "add_session": {
       const cls = await classField(user, a.class);
       return cls ? done([cls, text("title", "Title", a.title, { max: 120 }), select("kind", "Kind", [{ value: "ONLINE", label: "Online" }, { value: "PRACTICAL", label: "Practical" }], /practical|person|campus/i.test(a.kind ?? "") ? "PRACTICAL" : /online/i.test(a.kind ?? "") ? "ONLINE" : ""),
-        { ...text("startsAt", "Date and time (Liberia)", moment(a.when)), type: "datetime-local" }, text("meetingUrl", "Meeting link (needed for online)", a.link, { max: 500, optional: true })], "Every student in the class is told at once.") : noClass;
+        { ...text("startsAt", "Date and time (Liberia)", moment(a.when)), type: "datetime-local" }, text("meetingUrl", "Meeting link (needed for online)", a.link, { max: 500, optional: true })], "The students attending this class are told at once.") : noClass;
     }
     case "write_lesson": {
       const cls = await classField(user, a.class);
       return cls ? done([cls, text("module", "Module", a.module ?? "Week 1", { max: 120 }), text("title", "Lesson title", a.title, { max: 140 }),
-        select("kind", "Kind", [{ value: "ONLINE", label: "Online" }, { value: "PRACTICAL", label: "Practical" }], /practical/i.test(a.kind ?? "") ? "PRACTICAL" : "ONLINE"), long("body", "Lesson", a.text || (a.files ? "Open the files below and study them carefully." : ""), 20000)],
-      "Read it carefully first. It is saved as a draft; students see it only after academic leadership approves it.") : noClass;
+        select("kind", "Kind", [{ value: "ONLINE", label: "Online" }, { value: "PRACTICAL", label: "Practical" }], /practical/i.test(a.kind ?? "") ? "PRACTICAL" : "ONLINE"), select("publish", "Who can see it", [{ value: "yes", label: "Publish it to students now" }, { value: "no", label: "Keep it as a draft for now" }], /^(?:yes|true|1)$/i.test(a.draft ?? "") ? "no" : "yes"), long("body", "Lesson", a.text || (a.files ? "Open the files below and study them carefully." : ""), 20000)],
+      "Read all of it carefully first, because AI can make mistakes. Published lessons reach the students attending this course at once.") : noClass;
     }
     case "add_to_lesson": {
       const mine = user.role === "ADMIN" ? {} : { staff: { some: { userId: user.id, role: "LECTURER" as const } } };
-      const drafts = await prisma.lesson.findMany({ where: { status: "DRAFT", module: { course: { classes: { some: mine } } } }, orderBy: { updatedAt: "desc" }, take: 300, select: { id: true, title: true, module: { select: { title: true, course: { select: { title: true, classes: { where: mine, take: 1, select: { id: true } } } } } } } });
-      if (!drafts.length) return { problem: "You have no draft lesson. Ask me to write a new one, or take a published lesson back to draft first." };
+      const drafts = await prisma.lesson.findMany({ where: { module: { course: { classes: { some: mine } } } }, orderBy: { updatedAt: "desc" }, take: 300, select: { id: true, title: true, module: { select: { title: true, course: { select: { title: true, classes: { where: mine, take: 1, select: { id: true } } } } } } } });
+      if (!drafts.length) return { problem: "You have no lesson yet. Ask me to write a new one." };
       const { options, value } = pick(drafts.map((l) => ({ value: `${l.module.course.classes[0].id}:${l.id}`, label: `${l.title} · ${l.module.course.title} · ${l.module.title}` })), a.lesson);
       return done([select("lesson", "Lesson", options, value || (options.length === 1 ? options[0].value : ""))], "The files go below what the lesson already has.");
     }
@@ -149,6 +149,6 @@ export async function prepareForm(user: CurrentUser, { kind, args: a }: TaskAsk)
       return done([select("to", "To", options.slice(0, 300), value), long("body", "Message", a.message, 3000)], "A group message goes to each person privately.");
     }
     case "announce_community":
-      return done([long("body", "Announcement", a.message, 1000)], "Everyone at TIME is notified, and it is pinned in the TIME Community.");
+      return done([long("body", "Announcement", a.message, 1000)], "Every person with an account is notified, even those who are not in any class. For one class only, press Cancel and say “Tell my QuickBooks class that…”.");
   }
 }

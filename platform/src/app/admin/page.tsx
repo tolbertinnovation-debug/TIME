@@ -9,8 +9,8 @@ export const metadata = { title: "Administration" };
 export default async function AdminOverview() {
   const user = await requireCapability("admin.area");
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const seeActivity = can(user.role, "activity.view"), types = visibleApprovalTypes(user.role), seeApprovals = types.length > 0;
-  const [byRole, suspended, pending, activity24h, recent, classCount, enrolled] = await Promise.all([
+  const seeActivity = can(user.role, "activity.view"), types = visibleApprovalTypes(user.role), seeApprovals = types.length > 0, seeLessons = can(user.role, "content.review");
+  const [byRole, suspended, pending, activity24h, recent, classCount, enrolled, newLessons] = await Promise.all([
     prisma.user.groupBy({ by: ["role"], _count: true }),
     prisma.user.count({ where: { status: "SUSPENDED" } }),
     seeApprovals ? prisma.approvalRequest.count({ where: { status: "PENDING", type: { in: types } } }) : Promise.resolve(0),
@@ -18,6 +18,7 @@ export default async function AdminOverview() {
     seeActivity ? prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }) : Promise.resolve([]),
     prisma.courseClass.count({ where: { enrolments: { some: { status: "ACTIVE" } } } }),
     prisma.enrolment.count({ where: { status: "ACTIVE" } }),
+    seeLessons ? prisma.lesson.count({ where: { status: "PUBLISHED", checkedAt: null } }) : Promise.resolve(0),
   ]);
   const count = new Map(byRole.map((r) => [r.role, r._count]));
   const total = byRole.reduce((n, r) => n + r._count, 0);
@@ -29,6 +30,7 @@ export default async function AdminOverview() {
           ? <Link className="tile" href="/admin/users"><b>{total}</b><span>accounts{suspended ? ` · ${suspended} suspended` : ""}</span></Link>
           : <div className="tile"><b>{total}</b><span>accounts</span></div>}
         {seeApprovals && <Link className="tile" href="/admin/approvals"><b>{pending}</b><span>{pending === 1 ? "approval" : "approvals"} waiting</span></Link>}
+        {seeLessons && <Link className="tile" href="/admin/content"><b>{newLessons}</b><span>new {newLessons === 1 ? "lesson" : "lessons"} to check</span></Link>}
         {can(user.role, "enrolments.view") && <Link className="tile" href="/admin/classes"><b>{enrolled}</b><span>students enrolled in {classCount} {classCount === 1 ? "class" : "classes"}</span></Link>}
         {seeActivity && <Link className="tile" href="/admin/activity"><b>{activity24h}</b><span>actions recorded in the last 24 hours</span></Link>}
       </div>

@@ -13,12 +13,13 @@ You can see everything and step in anywhere. Use that power sparingly: each offi
 
 ## Doing tasks by chatting
 
-Open the **Assistant** and say what you want, for example "Create a new course called Trial Testing and make Mary Doe the lecturer" or "Assign Mary Doe to QuickBooks March 2027 weekday". Check the form and press its button. A **practice course** made this way is hidden from students: only its lecturer and administrators can open it. Courses for the public still come from TIME's website.
+Open the **Assistant** and say what you want, for example "Create a new course called Trial Testing and make Mary Doe the lecturer" or "Assign Mary Doe to QuickBooks March 2027 weekday". Check the form and press its button. A **practice course** made this way is not in the public list. Open it to **add its students** or to **make a registration link** for them. Courses for the public still come from TIME's website.
 
 ## Oversight
 
 - **Activity:** every sign-in, failed sign-in, application, payment, mark, approval and change, newest first. Filter by person, kind and date.
 - **System health:** pages that failed (never who was using them), how fast the database answers, and how much storage chat photos and voice notes take. You are notified about a new kind of problem; choose **Mark as fixed** once it is dealt with.
+- **New lessons:** lessons go straight to students. Read new ones here afterwards, and hide or delete one that is wrong.
 - **Approvals:** every request waiting anywhere. If an office is unable to decide in time, you can decide in its place. Say why in the note.
 - **Administration** home shows accounts by role and the latest activity.
 

@@ -178,7 +178,7 @@ test("everyone chats in the TIME Community; the office posts an announcement tha
   await ama.goto(`${URL_BASE}/dashboard`);
   await ama.locator('.announce-card:has-text("Classes resume on Monday")').waitFor();
   await ama.click('.announce-card a:has-text("Open the TIME Community")');
-  await ama.click(".room-info summary");
+  await ama.click('.room-info summary[title="About this chat"]');
   await ama.locator('.ann-list:has-text("Classes resume on Monday")').waitFor();
   await ama.goto(`${URL_BASE}/dashboard`);
   assert.equal(await ama.locator('.navbar a[href="/community"] .count').count(), 0, "opening the Community reads it");

@@ -36,7 +36,7 @@ export function CallButton({ initial, start }: { initial: LiveCall | null; start
   }
   if (call) return null;
   return (
-    <details className="room-info" ref={menu}>
+    <details className="room-info" name="room-top" ref={menu}>
       <summary title="Call the class"><Icon name="video" size={22} /><span className="skip">Call the class</span></summary>
       <div className="room-panel stack">
         <h2>Call the class</h2>

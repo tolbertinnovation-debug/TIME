@@ -50,7 +50,7 @@ test("an announcement is corrected, and the message box is small again after sen
   await rita.locator('.notice.error:has-text("3 hours")').waitFor();
   await rita.reload();
   assert.equal(await rita.locator('.room-tools button:has-text("Edit")').count(), 0);
-  await rita.click(".room-info summary");
+  await rita.click('.room-info summary[title="About this chat"]');
   await shot(rita, "about");
   await rita.context().close();
   await ama.context().close();

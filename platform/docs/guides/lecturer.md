@@ -12,9 +12,9 @@
 ### Lessons
 
 1. Open your class, then **Lessons**. Add a module (for example "Week 1") with **Add module**.
-2. Choose **Write a lesson**. Give it a title, choose **Online** or **Practical**, write the lesson, and save it as a draft. Aim for about 60% online and 40% practical work across the course.
-3. When the drafts are ready, send them for review. Academic leadership reads them and approves or rejects them with a reason. Lessons are locked while in review; **Take back from review** unlocks them.
-4. Approved lessons are published to students at once. To change a published lesson, choose **Take back to draft**: it disappears for students until it is approved again.
+2. Choose **Write a lesson**. Give it a title, choose **Online** or **Practical**, and write the lesson. Aim for about 60% online and 40% practical work across the course.
+3. Choose **Publish to students** and students can open it at once: nobody has to approve it first. **Save draft** keeps it hidden until you are ready, and **Publish all draft lessons** on the Lessons page publishes them together. The students attending your class are told about new lessons.
+4. Choose **Edit** to change a lesson at any time, even after it is published. **Take back to draft** hides it from students. Academic leadership or an administrator reads new lessons afterwards; if one is wrong they can hide or delete it, and you are told why.
 
 **Writing a lesson so it reads well on a phone:**
 

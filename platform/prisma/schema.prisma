@@ -268,6 +268,8 @@ model CourseClass {
   chatReads     ClassChatRead[]
   // While locked, only the class's staff can write in the class chat (for example during an exam).
   chatLocked    Boolean            @default(false)
+  // The private part of the link students use to register for this class; empty when there is no link
+  joinCode      String?            @unique
 
   @@unique([courseId, intakeId, track])
   @@index([intakeId])
@@ -365,6 +367,8 @@ model Lesson {
   status      LessonStatus     @default(DRAFT)
   sort        Int              @default(0)
   publishedAt DateTime?
+  // When academic leadership or an administrator last looked at it; empty again after a change
+  checkedAt   DateTime?
   updatedAt   DateTime         @updatedAt
   progress    LessonProgress[]
   files       LessonFile[]

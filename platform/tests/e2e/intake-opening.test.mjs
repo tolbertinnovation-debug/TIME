@@ -57,7 +57,7 @@ test("a visitor creates an account from a course and lands on its application", 
   await page.fill("#password", joe.password);
   await submit(page, "form.form button[type=submit]");
   await page.waitForURL(`**/apply?course=${QB}`);
-  assert.match(await page.locator("#classId option:checked").innerText(), /QuickBooks · March 2027/);
+  assert.match(await page.locator(".pick-list label:has(input:checked)").innerText(), /QuickBooks\s+March 2027/);
   await page.context().close();
 
   // A link that tries to send people to another site after signing in is ignored.

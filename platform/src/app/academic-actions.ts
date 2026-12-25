@@ -1,14 +1,17 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { back, firstProblem } from "@/lib/action-helpers";
+import { back, firstProblem, UserProblem } from "@/lib/action-helpers";
 import { classLabel } from "@/lib/academics";
 import { auth } from "@/lib/auth";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { enrolStudent } from "@/lib/enrol";
 import { openIntake, takingApplications, tellWaiting } from "@/lib/intakes";
+import { notify } from "@/lib/notify";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { requireUser, type CurrentUser } from "@/lib/session";
 import type { Capability } from "@/lib/permissions";
@@ -176,7 +179,7 @@ export async function createPracticeCourseAction(form: FormData) {
   });
   await audit({ actor: user, action: "setup.practice_course", summary: `${user.name} created the practice course ${title}${lecturer ? ` with ${lecturer.name} as its lecturer` : ""}`, entityType: "class", entityId: cls.id });
   revalidatePath("/admin");
-  back(`/admin/classes/${cls.id}`, "ok", `${title} was created${lecturer ? `, and ${lecturer.name} is its lecturer` : ". Assign its lecturer next"}. Students do not see it.`);
+  back(`/admin/classes/${cls.id}`, "ok", `${title} was created${lecturer ? `, and ${lecturer.name} is its lecturer` : ". Assign its lecturer next"}. It is not in the public list: add its students below, or make a registration link to send them.`);
 }
 
 export async function setClassStatusAction(form: FormData) {
@@ -287,13 +290,19 @@ const applySchema = z.object({
 });
 
 export async function applyAction(form: FormData) {
-  const user = await requireActor("classes.apply", "/apply");
-  const parsed = applySchema.safeParse({ classId: value(form, "classId"), county: value(form, "county"), work: value(form, "work"), note: value(form, "note") });
-  if (!parsed.success) back("/apply", "error", firstProblem(parsed.error));
+  // From a class's registration link, the class is the one the link belongs to, whether or not it is
+  // in the public list. A link that was turned off finds nothing.
+  const code = value(form, "code");
+  const page = code && /^[\w-]{6,40}$/.test(code) ? `/join/${code}` : "/apply";
+  const user = await requireActor("classes.apply", page);
+  const linked = code ? await prisma.courseClass.findUnique({ where: { joinCode: code }, select: { id: true } }) : null;
+  if (code && !linked) back("/apply", "error", "That registration link no longer works. Ask the TIME office for a new one.");
+  const parsed = applySchema.safeParse({ classId: linked?.id ?? value(form, "classId"), county: value(form, "county"), work: value(form, "work"), note: value(form, "note") });
+  if (!parsed.success) back(page, "error", firstProblem(parsed.error));
   const { classId, county, work, note } = parsed.data;
 
   const cls = await prisma.courseClass.findUnique({ where: { id: classId }, include: { course: true, intake: true } });
-  if (!cls || cls.status !== "OPEN" || !takingApplications(cls.intake)) back("/apply", "error", "That class is not taking applications.");
+  if (!cls || (linked ? cls.status === "ENDED" : cls.status !== "OPEN" || !cls.course.active || !takingApplications(cls.intake))) back("/apply", "error", "That class is not taking applications.");
   const [enrolled, pending] = await Promise.all([
     prisma.enrolment.findUnique({ where: { userId_classId: { userId: user.id, classId } } }),
     prisma.approvalRequest.findFirst({ where: { requestedById: user.id, type: "APPLICATION", status: "PENDING", payload: { path: ["classId"], equals: classId } } }),
@@ -371,4 +380,76 @@ export async function waitForCourseAction(form: FormData) {
   }
   await prisma.courseInterest.upsert({ where: { userId_courseId: { userId: user.id, courseId } }, create: { userId: user.id, courseId }, update: {} });
   back(returnTo, "ok", `Done. You will get a notification when ${course.title} opens for applications.`);
+}
+
+// ---- Adding students to a class, and its registration link ----
+
+const ADD_AT_ONCE = 100;
+
+// The office puts students straight into a class. They need an account first.
+export async function addStudentsAction(form: FormData) {
+  const classId = String(form.get("classId") ?? "");
+  const returnTo = `/admin/classes/${classId}`;
+  const user = await requireActor("setup.manage", returnTo);
+  const ids = [...new Set(form.getAll("ids").map(String).filter(Boolean))];
+  if (!ids.length) back(returnTo, "error", "Tick at least one student first.");
+  if (ids.length > ADD_AT_ONCE) back(returnTo, "error", `Add at most ${ADD_AT_ONCE} students at a time.`);
+  const cls = await prisma.courseClass.findUnique({ where: { id: classId }, include: { course: true, intake: true } });
+  if (!cls || cls.status === "ENDED") back(cls ? returnTo : "/admin/classes", "error", cls ? "This class has ended. Reopen it first." : "That class no longer exists.");
+
+  const added: string[] = [], problems: string[] = [];
+  for (const id of ids) {
+    const student = await prisma.user.findFirst({ where: { id, role: "STUDENT", status: "ACTIVE" }, select: { id: true, name: true } });
+    if (!student) { problems.push("One account is not an active student account."); continue; }
+    try {
+      await prisma.$transaction(async (tx) => {
+        const now = await tx.enrolment.findUnique({ where: { userId_classId: { userId: id, classId } } });
+        if (now?.status === "ACTIVE" || now?.status === "COMPLETED") throw new UserProblem(`${student.name} is already in this class.`);
+        await enrolStudent(tx, id, classId);
+        // An application the student had sent for this class is settled by this.
+        await tx.approvalRequest.updateMany({ where: { requestedById: id, type: "APPLICATION", status: "PENDING", payload: { path: ["classId"], equals: classId } }, data: { status: "APPROVED", decidedById: user.id, decidedAt: new Date() } });
+      });
+    } catch (e) {
+      if (!(e instanceof UserProblem)) throw e;
+      problems.push(e.message);
+      continue;
+    }
+    added.push(student.name);
+    await audit({ actor: user, action: "enrolment.added", summary: `${user.name} added ${student.name} to ${classLabel(cls)}`, entityType: "user", entityId: id });
+    await notify(id, { title: `You were added to ${cls.course.title}`, body: cls.course.tuitionUsd ? "Your class opens when Finance confirms your first payment. See Fees for how to pay." : "Open your class to see its lessons.", href: cls.course.tuitionUsd ? "/fees" : `/learn/${classId}` });
+  }
+  revalidatePath("/admin");
+  const done = added.length === 1 ? `${added[0]} was added.` : `${added.length} students were added.`;
+  if (!problems.length) back(returnTo, "ok", done);
+  back(returnTo, added.length ? "ok" : "error", `${added.length ? `${done} ` : ""}${[...new Set(problems)].join(" ")}`);
+}
+
+// Undoes adding the wrong student. Once a student has paid or done any work, the record must stay,
+// and they leave by asking to withdraw.
+export async function removeStudentAction(form: FormData) {
+  const enrolment = await prisma.enrolment.findUnique({ where: { id: String(form.get("enrolmentId") ?? "") }, include: { user: true, class: { include: { course: true, intake: true } } } });
+  const returnTo = enrolment ? `/admin/classes/${enrolment.classId}` : "/admin/classes";
+  const user = await requireActor("setup.manage", returnTo);
+  if (!enrolment) back(returnTo, "error", "That student is no longer in the class.");
+  const none = { none: {} };
+  // The condition is part of the deletion, so nothing recorded in the same moment can be lost.
+  const gone = await prisma.enrolment.deleteMany({ where: { id: enrolment.id, evaluatedAt: null, payments: none, refunds: none, progress: none, attendance: none, submissions: none, result: null, certificate: null, sponsorship: null } });
+  if (!gone.count) back(returnTo, "error", `${enrolment.user.name} already has payments or work in this class, so the record must stay. They can ask to withdraw under My classes.`);
+  await audit({ actor: user, action: "enrolment.removed", summary: `${user.name} removed ${enrolment.user.name} from ${classLabel(enrolment.class)}`, entityType: "user", entityId: enrolment.userId });
+  revalidatePath("/admin");
+  back(returnTo, "ok", `${enrolment.user.name} was removed from this class.`);
+}
+
+// Makes a class's registration link, replaces it with a new one, or turns it off.
+export async function joinLinkAction(form: FormData) {
+  const classId = String(form.get("classId") ?? "");
+  const returnTo = `/admin/classes/${classId}`;
+  const user = await requireActor("setup.manage", returnTo);
+  const off = form.get("how") === "off";
+  const cls = await prisma.courseClass.findUnique({ where: { id: classId }, include: { course: true, intake: true } });
+  if (!cls) back("/admin/classes", "error", "That class no longer exists.");
+  if (!off && cls.status === "ENDED") back(returnTo, "error", "This class has ended. Reopen it first.");
+  await prisma.courseClass.update({ where: { id: classId }, data: { joinCode: off ? null : randomBytes(9).toString("base64url") } });
+  await audit({ actor: user, action: "setup.join_link", summary: `${user.name} ${off ? "turned off" : "made"} the registration link for ${classLabel(cls)}`, entityType: "class", entityId: classId });
+  back(returnTo, "ok", off ? "The registration link no longer works." : cls.joinCode ? "A new link was made. The old one no longer works." : "The registration link is ready. Copy it and send it to your students.");
 }

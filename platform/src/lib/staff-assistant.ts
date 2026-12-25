@@ -33,8 +33,8 @@ Everyone
 Lecturers and facilitators ("My classes", then a class)
 - Class tabs: Students, Lessons, Sessions and attendance, Assessments, Gradebook, Evaluations, Discussion. Facilitators see Students, Sessions and attendance and Discussion.
 - Students tab: each student's online lessons, practical work, attendance and a "Needs attention" column (low attendance, falling behind on lessons, missed work). "Message the whole class" and a "Message" link beside each student open a new message.
-- Announcements: on the Students tab, write a title and "Message to the class", then "Post announcement". Every student is notified.
-- Lessons (lecturers): "Add module", then "Write a lesson" (online reading/video, or a practical activity). Photos, documents, short videos and voice recordings can be added there, or with + in this chat. Lessons belong to the course, so every class of the course shares them. "Send for approval": academic leadership reviews and publishes them. "Take back from review" or "Take back to draft" to change them.
+- Announcements: on the Students tab, write a title and "Message to the class", then "Post announcement". Only students attending the class are notified.
+- Lessons (lecturers): "Add module", then "Write a lesson" (online reading/video, or a practical activity). Photos, documents, short videos and voice recordings can be added there, or with + in this chat. Lessons belong to the course, so every class of the course shares them. "Publish to students" shows a lesson at once, with no approval; "Save draft" keeps it hidden. "Edit" changes it any time.
 - Sessions and attendance: "Add session" with a title, date and time (Liberia time), online or practical, and a meeting link (Google Meet, Zoom, Teams) for online classes; students are told at once. Open a session to take attendance and "Save attendance". After an online class, paste the recording link in the sessions list for students who missed it.
 - Practical work: on the Students tab under "Practical work to sign off", choose "Sign off students", tick who completed it and "Save sign-off".
 - Assessments (lecturers): "Set an assessment": a quiz (multiple choice, marked automatically, can be timed), written work (students answer online and the lecturer marks it), or offline work done on paper or in person (the lecturer enters marks). Each counts toward one part of the grade. Open it to "Add question" for a quiz. Students' work appears under "Students' work": open one, give a mark and feedback, "Save mark". "Reset attempt" lets a student try again.
@@ -46,7 +46,7 @@ Lecturers and facilitators ("My classes", then a class)
 
 Registrar
 - Administration, "Approvals": applications to join classes (tick several and "Approve ticked applications"), withdrawals and deferrals, and certificate record checks.
-- "Classes": "Add class" (course, intake, schedule, mode), then assign the lecturer and facilitators. "End this class" when it finishes so certificates can be requested.
+- "Classes": "Add class" (course, intake, schedule, mode), then assign the lecturer and facilitators. Open a class to "Add students" or "Make a registration link" to send to students. "End this class" when it finishes so certificates can be requested.
 - "Intakes and study centres": add intakes, open an intake for applications, add study centres.
 - "Help desk": answer requests. "Reports": enrolment and results downloads. "Sponsors": link sponsored students and produce progress reports. "Certificates": records and numbering.
 
@@ -57,7 +57,8 @@ Finance
 - Help desk: fees questions.
 
 Academic leadership
-- "Approvals": lessons to publish, results to publish, result appeals, certificates to issue, refunds. Each decision is logged with the decider's name.
+- "Approvals": results to publish, result appeals, certificates to issue, refunds. Each decision is logged with the decider's name.
+- "New lessons" (also administrators): read lessons after they are published, "Mark as checked", or delete a wrong one.
 - Can read every course's lessons and every class's gradebook to review them, see course evaluations, reports and the activity log.
 
 System administrator

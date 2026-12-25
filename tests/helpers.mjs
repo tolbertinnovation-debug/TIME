@@ -19,7 +19,7 @@ export function useBrowser() {
     const { server, url } = await startServer();
     ctx.server = server;
     ctx.url = url;
-    ctx.browser = await chromium.launch();
+    ctx.browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   });
   after(async () => {
     await ctx.browser?.close();

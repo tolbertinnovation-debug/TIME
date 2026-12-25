@@ -9,7 +9,7 @@ describe("orders the platform understands by itself", () => {
   it("knows the examples given to staff", () => {
     expect(read("Send a message to all lecturers about Monday's meeting")).toEqual(["send_message", { to: "All lecturers" }]);
     expect(read("Tell my class to bring their notebooks on Saturday", "LECTURER")).toEqual(["announce_class", { title: "Bring your notebooks on Saturday" }]);
-    expect(read("Write a lesson about keeping records and save it as a draft", "LECTURER")).toEqual(["write_lesson", { title: "Keeping records" }]);
+    expect(read("Write a lesson about keeping records and save it as a draft", "LECTURER")).toEqual(["write_lesson", { title: "Keeping records", draft: "yes" }]);
     expect(read("Add a practical session for my class on Saturday at 10", "FACILITATOR")).toEqual(["add_session", { title: "Practical session", kind: "practical", when: "2026-12-26T10:00" }]);
     expect(read("Add a weekday class for QuickBooks in March 2027", "REGISTRAR")).toEqual(["create_class", { course: "QuickBooks", intake: "March 2027", schedule: "weekday" }]);
     expect(read("Assign Mary Doe to QuickBooks March 2027 weekday", "REGISTRAR")).toEqual(["assign_staff", { person: "Mary Doe", class: "QuickBooks March 2027 weekday" }]);
@@ -21,6 +21,7 @@ describe("orders the platform understands by itself", () => {
     expect(read("tell mary doe that the office is closed", "FINANCE")).toEqual(["send_message", { to: "mary doe" }]);
     expect(read("Tell all staff saying: The office opens at 9.")?.[0]).toBe("send_message");
     expect(read("Announce to everyone that registration opens on January 4")).toEqual(["announce_community", {}]);
+    expect(read("Tell everyone in the QuickBooks course that class starts at 2")).toEqual(["announce_class", { class: "QuickBooks", title: "Class starts at 2" }]);
     expect(read("make samuel tolbert a lecturer")).toEqual(["give_teaching_role", { person: "samuel tolbert", role: "lecturer" }]);
     expect(read("Open QuickBooks March 2027 weekday for applications", "REGISTRAR")).toEqual(["set_applications", { class: "QuickBooks March 2027 weekday", status: "open" }]);
     expect(read("Create an assignment about invoices for my class due January 9 at 5pm, 20 marks", "LECTURER")).toEqual(["create_assessment", { title: "Assignment: invoices", part: "assignment", type: "written", marks: "20", due: "2027-01-09T17:00" }]);

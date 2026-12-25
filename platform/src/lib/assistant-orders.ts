@@ -90,6 +90,9 @@ function telling(q: string, role: Role): TaskAsk | null {
   const heading = capital(toReader(topic)).slice(0, 110);
   const message = link === "saying" ? capital(tidy(rest)) : "";
   const args = (more: Record<string, string>) => Object.fromEntries(Object.entries({ ...more, message }).filter(([, v]) => v));
+  // "everyone in the QuickBooks course" is that class, not all of TIME.
+  const part = /^(?:everyone|everybody|all)(?: the)?(?: students| people)? (?:in|of|taking|doing|on) (?!time$)(?:my |our |the )?(.+?)(?: class| course)?$/i.exec(who);
+  if (part) who = /^(?:class|course)$/i.test(part[1]) ? "my class" : `${part[1]} class`;
   if (EVERYONE.test(who)) return { kind: "announce_community", args: args({}) };
   if (CLASS.test(who)) {
     const cls = /^(?:my|our) (?:class|students)$/i.test(who) ? "" : who.replace(/^(?:my|our|the)\s+/i, "").replace(/\b(?:students (?:in|of)|class)\b/gi, "").trim();
@@ -123,7 +126,7 @@ export function readOrder(question: string, role: Role, now = new Date()): TaskA
   const told = telling(q, role);
   if (told) return TASKS[told.kind].allowed(role) ? told : null;
 
-  if (begins(q, "lesson") && !/\b(?:to|in|into) (?:my|the|this|that)\s+(?:\w+\s+)?lesson\b/i.test(q) && !/\blesson (?:plan|note)/i.test(q)) return task("write_lesson", { title: capital(topicIn(q)), class: classIn(q), kind: /\bpractical lesson/i.test(q) ? "practical" : "" });
+  if (begins(q, "lesson") && !/\b(?:to|in|into) (?:my|the|this|that)\s+(?:\w+\s+)?lesson\b/i.test(q) && !/\blesson (?:plan|note)/i.test(q)) return task("write_lesson", { title: capital(topicIn(q)), class: classIn(q), kind: /\bpractical lesson/i.test(q) ? "practical" : "", draft: /\bdraft\b/i.test(q) ? "yes" : "" });
   if (begins(q, "assignment|quiz|test|midterm|exam|assessment") && !/\bquestions?\b/i.test(q)) {
     const topic = topicIn(q);
     const sort = /\bquiz\b/i.test(q) ? "Quiz" : /\bassignment\b/i.test(q) ? "Assignment" : /\bmid-?term\b/i.test(q) ? "Midterm" : /\bfinal\b/i.test(q) ? "Final examination" : "Test";

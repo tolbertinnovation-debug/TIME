@@ -48,7 +48,7 @@ export function useApp(extraEnv = {}, { keepOpeningDates = false } = {}) {
       try { if ((await fetch(`${URL_BASE}/sign-in`)).ok) break; } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 500));
     }
-    ctx.browser = await chromium.launch();
+    ctx.browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   });
   after(async () => {
     await ctx.browser?.close();
@@ -88,6 +88,12 @@ export async function signIn(page, { email, password }) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await submit(page, "form.form button[type=submit]");
+}
+
+// On the Apply page: search for a course and tap one of its classes.
+export async function chooseClass(page, course, detail) {
+  await page.fill("#class-search", course);
+  await page.check(`.pick-list label:has-text("${detail}") input`);
 }
 
 // ---- Shared set-up for tests that need a running class ----
@@ -160,7 +166,7 @@ export async function setUpClass(ctx, { pay = true } = {}) {
   for (const s of [PEOPLE.ama, PEOPLE.ben]) {
     const page = await as(ctx, s);
     await page.goto(`${URL_BASE}/apply`);
-    await page.selectOption("#classId", { label: "QuickBooks · March 2027 · Weekday afternoons · Online" });
+    await chooseClass(page, "QuickBooks", "March 2027 · Weekday afternoons · Online");
     await page.fill("#county", "Margibi");
     await submit(page, 'button:has-text("Send application")');
     await page.context().close();

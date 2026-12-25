@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { postAnnouncementAction } from "@/app/teaching-actions";
 import { Icon } from "@/components/icons";
+import { JoinLink } from "@/components/join-link";
 import { TeachNav } from "@/components/learning";
 import { chatUnread } from "@/lib/class-chat";
 import { Notices } from "@/components/notice";
@@ -8,6 +9,7 @@ import { MODE_LABEL, TRACK_LABEL } from "@/lib/academics";
 import { requireClassStaff } from "@/lib/class-access";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { joinUrl } from "@/lib/join";
 import { attentionReasons, LESSON_GRACE_DAYS } from "@/lib/attention";
 import { classCan } from "@/lib/permissions";
 import { attendancePercent, summarise } from "@/lib/progress";
@@ -59,6 +61,12 @@ export default async function TeachClass({ params, searchParams }: { params: Pro
           <h2 id="roster-h">Students ({enrolments.length})</h2>
           {enrolments.length > 0 && <Link className="btn ghost sm" href={`/messages/new?group=class:${id}`}><Icon name="chat" size={16} />Message the whole class</Link>}
         </div>
+        {cls.joinCode && cls.status !== "ENDED" && (
+          <details>
+            <summary>Registration link for new students</summary>
+            <div className="stack" style={{ marginTop: 10 }}><p className="small muted">Students who open this link can register for this class. The TIME office accepts each registration.</p><JoinLink url={joinUrl(cls.joinCode)} course={cls.course.title} /></div>
+          </details>
+        )}
         {enrolments.length > 0 && (flagged > 0
           ? <p className="notice info" role="status">{flagged} {flagged === 1 ? "student needs" : "students need"} your attention. The last column says why.</p>
           : <p className="small muted">No student is flagged for low attendance, falling behind on lessons or missed work.</p>)}

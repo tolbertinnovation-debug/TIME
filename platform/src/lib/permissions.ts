@@ -35,7 +35,7 @@ export const CAPABILITIES = {
   "users.resetPassword": ["ADMIN"],
   // Apply to join a class
   "classes.apply": ["STUDENT"],
-  // Read every course's lessons, including drafts, to review them
+  // Read every course's lessons, including drafts, and remove one that is wrong
   "content.review": ["LEADERSHIP", "ADMIN"],
   // See fees, payments and balances
   "finance.view": ["FINANCE", "ADMIN", "LEADERSHIP"],
@@ -99,7 +99,7 @@ const APPROVERS: Record<ApprovalType, readonly Role[]> = {
 // What each kind of class staff may do. An administrator may do all of it, to step in when needed.
 export type ClassAccess = "LECTURER" | "FACILITATOR" | "ADMIN";
 export const CLASS_TASKS = {
-  // Write lessons and send them for review
+  // Write lessons and publish them
   "content.edit": ["LECTURER", "ADMIN"],
   // Post announcements to the class
   "announcements.post": ["LECTURER", "ADMIN"],

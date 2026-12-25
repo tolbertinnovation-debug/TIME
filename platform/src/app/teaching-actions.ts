@@ -11,7 +11,7 @@ import { fileIds, FILES_PER_LESSON } from "@/lib/lesson-media";
 import { prisma } from "@/lib/db";
 import { youtubeId } from "@/lib/video";
 import { formatDateTime } from "@/lib/format";
-import { classStudentIds, notify } from "@/lib/notify";
+import { classMemberIds, notify } from "@/lib/notify";
 import { classCan, type ClassTask } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 
@@ -29,6 +29,22 @@ const text = (max: number, message: string) => z.string().trim().min(1, message)
 const link = z.string().trim().max(500, "That link is too long.").refine((v) => { try { return new URL(v).protocol === "https:"; } catch { return false; } }, "Enter a full link that starts with https://");
 
 // ---- Lessons ----
+
+// Tells the students attending each class of the course about lessons they can now open. A lesson is
+// news only the first time it is published.
+async function announceLessons(courseId: string, courseTitle: string, lessons: { id: string; title: string }[]): Promise<number> {
+  if (!lessons.length) return 0;
+  const told = new Set<string>();
+  for (const { id } of await prisma.courseClass.findMany({ where: { courseId, status: { not: "ENDED" } }, select: { id: true } })) {
+    const members = (await classMemberIds(id)).filter((m) => !told.has(m));
+    members.forEach((m) => told.add(m));
+    await notify(members, lessons.length === 1
+      ? { title: `New lesson: ${lessons[0].title}`, body: `${courseTitle}. Open it to start learning.`, href: `/learn/${id}/${lessons[0].id}` }
+      : { title: `${lessons.length} new lessons in ${courseTitle}`, body: lessons.map((l) => l.title).join(", "), href: `/learn/${id}` });
+  }
+  return told.size;
+}
+const toldText = (n: number) => (n ? ` ${n} ${n === 1 ? "student was" : "students were"} told.` : "");
 
 export async function createModuleAction(form: FormData) {
   const classId = String(form.get("classId") ?? "");
@@ -69,37 +85,49 @@ export async function saveLessonAction(form: FormData) {
 
   const files = fileIds(value(form, "files")).slice(0, FILES_PER_LESSON);
   const data = { moduleId: mod.id, title: d.title, kind: d.kind, body: d.body, minutes: d.minutes ?? null, resourceUrl: d.resourceUrl ?? null, videoUrl: d.videoUrl ?? null };
+  const publish = form.get("publish") === "yes";
+  const now = new Date();
+  let id = lessonId ?? "", live = publish, news = publish;
   if (lessonId) {
-    // Only a draft can be changed. Published lessons are taken back to draft first.
-    const changed = await prisma.lesson.updateMany({ where: { id: lessonId, status: "DRAFT", module: { courseId: cls.courseId } }, data });
-    if (!changed.count) back(`/teach/${classId}/content`, "error", "Only a draft lesson can be changed.");
+    const before = await prisma.lesson.findFirst({ where: { id: lessonId, module: { courseId: cls.courseId } } });
+    if (!before) back(`/teach/${classId}/content`, "error", "That lesson no longer exists.");
+    // A published lesson stays published when it is changed.
+    live = publish || before.status === "PUBLISHED";
+    news = publish && !before.publishedAt;
+    await prisma.lesson.update({ where: { id: lessonId }, data: { ...data, checkedAt: null, ...(live ? { status: "PUBLISHED", publishedAt: before.publishedAt ?? now } : {}) } });
     // The form lists every file the lesson should have: those taken off it are deleted.
     if (form.has("files")) {
       await prisma.lessonFile.deleteMany({ where: { lessonId, id: { notIn: files } } });
       await attachFiles(lessonId, user.id, files);
     }
     await audit({ actor: user, action: "content.lesson_updated", summary: `${user.name} edited the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lessonId });
+    if (live && before.status !== "PUBLISHED") await audit({ actor: user, action: "content.published", summary: `${user.name} published the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lessonId });
   } else {
     const sort = await prisma.lesson.count({ where: { moduleId: mod.id } });
-    const lesson = await prisma.lesson.create({ data: { ...data, sort } });
+    const lesson = await prisma.lesson.create({ data: { ...data, sort, ...(publish ? { status: "PUBLISHED", publishedAt: now } : {}) } });
+    id = lesson.id;
     await attachFiles(lesson.id, user.id, files);
     await audit({ actor: user, action: "content.lesson_created", summary: `${user.name} wrote the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lesson.id });
+    if (publish) await audit({ actor: user, action: "content.published", summary: `${user.name} published the lesson "${d.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lesson.id });
   }
-  back(`/teach/${classId}/content`, "ok", "Lesson saved as a draft. Send it for review when it is ready.");
+  const told = news ? await announceLessons(cls.courseId, cls.course.title, [{ id, title: d.title }]) : 0;
+  revalidatePath("/admin");
+  back(`/teach/${classId}/content`, "ok", publish ? `Lesson published. Students can open it now.${toldText(told)}` : live ? "Changes saved. Students see them now." : "Lesson saved as a draft. Publish it when it is ready.");
 }
 
-// Adds photos, documents, videos or recordings to a lesson that is still a draft.
+// Adds photos, documents, videos or recordings to a lesson.
 export async function addLessonFilesAction(form: FormData) {
   const classId = String(form.get("classId") ?? "");
   const returnTo = `/teach/${classId}/content`;
   const { user, cls } = await requireStaff(classId, "content.edit");
-  const lesson = await prisma.lesson.findFirst({ where: { id: String(form.get("lessonId") ?? ""), status: "DRAFT", module: { courseId: cls.courseId } }, include: { _count: { select: { files: true } } } });
-  if (!lesson) back(returnTo, "error", "Files can only be added to a draft lesson.");
+  const lesson = await prisma.lesson.findFirst({ where: { id: String(form.get("lessonId") ?? ""), module: { courseId: cls.courseId } }, include: { _count: { select: { files: true } } } });
+  if (!lesson) back(returnTo, "error", "That lesson no longer exists.");
   const files = fileIds(value(form, "files"));
   if (!files.length) back(returnTo, "error", "Add at least one file first.");
   if (lesson._count.files + files.length > FILES_PER_LESSON) back(returnTo, "error", `A lesson can have up to ${FILES_PER_LESSON} files. This one already has ${lesson._count.files}.`);
   const added = await attachFiles(lesson.id, user.id, files);
   if (!added) back(returnTo, "error", "Those files are no longer here. Please add them again.");
+  await prisma.lesson.update({ where: { id: lesson.id }, data: { checkedAt: null } });
   await audit({ actor: user, action: "content.lesson_updated", summary: `${user.name} added ${added} ${added === 1 ? "file" : "files"} to the lesson "${lesson.title}" in ${cls.course.title}`, entityType: "lesson", entityId: lesson.id });
   back(`${returnTo}/${lesson.id}`, "ok", `${added} ${added === 1 ? "file was" : "files were"} added to ${lesson.title}.`);
 }
@@ -124,39 +152,27 @@ export async function unpublishLessonAction(form: FormData) {
   if (!lesson) back(returnTo, "error", "That lesson is not published.");
   await prisma.lesson.update({ where: { id: lessonId }, data: { status: "DRAFT" } });
   await audit({ actor: user, action: "content.lesson_unpublished", summary: `${user.name} took the lesson "${lesson.title}" in ${cls.course.title} back to draft`, entityType: "lesson", entityId: lessonId });
-  back(returnTo, "ok", "The lesson is a draft again. Students cannot see it until it is reviewed and published.");
+  back(returnTo, "ok", "The lesson is a draft again. Students cannot see it until you publish it again.");
 }
 
-export async function submitForReviewAction(form: FormData) {
+// Publishes every draft of the course at once. Nobody has to approve them first; academic leadership
+// and administrators look at new lessons afterwards (see review-actions.ts).
+export async function publishDraftsAction(form: FormData) {
   const classId = String(form.get("classId") ?? "");
   const returnTo = `/teach/${classId}/content`;
   const { user, cls } = await requireStaff(classId, "content.edit");
-  const pending = await prisma.approvalRequest.findFirst({ where: { type: "COURSE_PUBLISH", status: "PENDING", payload: { path: ["courseId"], equals: cls.courseId } } });
-  if (pending) back(returnTo, "error", "Lessons for this course are already waiting for review.");
-
-  const count = await prisma.$transaction(async (tx) => {
-    const locked = await tx.lesson.updateMany({ where: { status: "DRAFT", module: { courseId: cls.courseId } }, data: { status: "IN_REVIEW" } });
-    if (locked.count) await tx.approvalRequest.create({ data: { type: "COURSE_PUBLISH", requestedById: user.id, payload: { courseId: cls.courseId, classId, lessons: locked.count } } });
-    return locked.count;
-  });
-  if (!count) back(returnTo, "error", "There are no draft lessons to send.");
-  await audit({ actor: user, action: "approval.requested", summary: `${user.name} sent ${count} ${count === 1 ? "lesson" : "lessons"} in ${cls.course.title} for review`, entityType: "course", entityId: cls.courseId, meta: { type: "COURSE_PUBLISH", lessons: count } });
+  const drafts = await prisma.lesson.findMany({ where: { status: { not: "PUBLISHED" }, module: { courseId: cls.courseId } }, orderBy: [{ module: { sort: "asc" } }, { sort: "asc" }], select: { id: true, title: true, publishedAt: true } });
+  if (!drafts.length) back(returnTo, "error", "There are no draft lessons to publish.");
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.lesson.updateMany({ where: { id: { in: drafts.map((l) => l.id) }, publishedAt: null }, data: { publishedAt: now } }),
+    prisma.lesson.updateMany({ where: { id: { in: drafts.map((l) => l.id) } }, data: { status: "PUBLISHED", checkedAt: null } }),
+  ]);
+  const what = `${drafts.length} ${drafts.length === 1 ? "lesson" : "lessons"}`;
+  await audit({ actor: user, action: "content.published", summary: `${user.name} published ${what} in ${cls.course.title}`, entityType: "course", entityId: cls.courseId });
+  const told = await announceLessons(cls.courseId, cls.course.title, drafts.filter((l) => !l.publishedAt));
   revalidatePath("/admin");
-  back(returnTo, "ok", `${count} ${count === 1 ? "lesson was" : "lessons were"} sent for review. They are locked until a decision is made.`);
-}
-
-export async function withdrawReviewAction(form: FormData) {
-  const classId = String(form.get("classId") ?? "");
-  const returnTo = `/teach/${classId}/content`;
-  const { user, cls } = await requireStaff(classId, "content.edit");
-  const done = await prisma.$transaction(async (tx) => {
-    const cancelled = await tx.approvalRequest.updateMany({ where: { type: "COURSE_PUBLISH", status: "PENDING", payload: { path: ["courseId"], equals: cls.courseId } }, data: { status: "CANCELLED" } });
-    if (cancelled.count) await tx.lesson.updateMany({ where: { status: "IN_REVIEW", module: { courseId: cls.courseId } }, data: { status: "DRAFT" } });
-    return cancelled.count;
-  });
-  if (!done) back(returnTo, "error", "Nothing is waiting for review.");
-  await audit({ actor: user, action: "approval.cancelled", summary: `${user.name} took back the lessons in ${cls.course.title} from review`, entityType: "course", entityId: cls.courseId });
-  back(returnTo, "ok", "The lessons are drafts again and can be edited.");
+  back(returnTo, "ok", `${what} published. Students can open ${drafts.length === 1 ? "it" : "them"} now.${toldText(told)}`);
 }
 
 // ---- Sessions and attendance ----
@@ -179,7 +195,7 @@ export async function createSessionAction(form: FormData) {
   if (d.kind === "ONLINE" && !d.meetingUrl) back(returnTo, "error", "An online session needs its meeting link.");
   const session = await prisma.classSession.create({ data: { classId, title: d.title, kind: d.kind, startsAt: d.startsAt, meetingUrl: d.meetingUrl ?? null, createdById: user.id } });
   await audit({ actor: user, action: "session.created", summary: `${user.name} scheduled "${d.title}" for ${classLabel(cls)}`, entityType: "session", entityId: session.id });
-  await notify(await classStudentIds(classId), {
+  await notify(await classMemberIds(classId), {
     title: `${d.kind === "ONLINE" ? "Live class" : "Practical session"}: ${d.title}`,
     body: `${cls.course.title}, ${formatDateTime(d.startsAt)} (Liberia time).${d.meetingUrl ? " The link to join is on your class page." : ""}`,
     href: `/learn/${classId}`,
@@ -202,7 +218,7 @@ export async function saveRecordingAction(form: FormData) {
   if (recordingUrl === session.recordingUrl) back(returnTo, "ok", "Nothing changed.");
   await prisma.classSession.update({ where: { id: sessionId }, data: { recordingUrl } });
   await audit({ actor: user, action: "session.recording", summary: `${user.name} ${recordingUrl ? "added the recording of" : "removed the recording of"} "${session.title}" (${classLabel(cls)})`, entityType: "session", entityId: sessionId });
-  if (recordingUrl) await notify(await classStudentIds(classId), { title: `Recording available: ${session.title}`, body: `${cls.course.title}. If you missed the class, watch it from your class page.`, href: `/learn/${classId}` });
+  if (recordingUrl) await notify(await classMemberIds(classId), { title: `Recording available: ${session.title}`, body: `${cls.course.title}. If you missed the class, watch it from your class page.`, href: `/learn/${classId}` });
   back(returnTo, "ok", recordingUrl ? "Recording added. Your students have been told." : "Recording removed.");
 }
 
@@ -270,6 +286,6 @@ export async function postAnnouncementAction(form: FormData) {
   if (!parsed.success) back(returnTo, "error", firstProblem(parsed.error));
   const a = await prisma.announcement.create({ data: { classId, authorId: user.id, ...parsed.data } });
   await audit({ actor: user, action: "announcement.posted", summary: `${user.name} posted "${a.title}" to ${classLabel(cls)}`, entityType: "announcement", entityId: a.id });
-  await notify(await classStudentIds(classId), { title: `${cls.course.title}: ${a.title}`, body: a.body, href: `/learn/${classId}` });
+  await notify(await classMemberIds(classId), { title: `${cls.course.title}: ${a.title}`, body: a.body, href: `/learn/${classId}` });
   back(returnTo, "ok", "Announcement posted.");
 }

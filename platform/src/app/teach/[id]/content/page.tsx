@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createModuleAction, deleteLessonAction, submitForReviewAction, unpublishLessonAction, withdrawReviewAction } from "@/app/teaching-actions";
+import { createModuleAction, deleteLessonAction, publishDraftsAction, unpublishLessonAction } from "@/app/teaching-actions";
 import { KindPill, TeachNav } from "@/components/learning";
 import { Notices } from "@/components/notice";
 import { requireClassStaff } from "@/lib/class-access";
@@ -7,30 +7,23 @@ import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Lessons" };
 
-const STATUS = { DRAFT: ["plain", "Draft"], IN_REVIEW: ["wait", "In review"], PUBLISHED: ["ok", "Published"] } as const;
+const STATUS = { DRAFT: ["plain", "Draft"], IN_REVIEW: ["plain", "Draft"], PUBLISHED: ["ok", "Published"] } as const;
 
 export default async function Content({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   const { access, cls } = await requireClassStaff(id, "content.edit");
   const modules = await prisma.module.findMany({ where: { courseId: cls.courseId }, orderBy: { sort: "asc" }, include: { lessons: { orderBy: { sort: "asc" }, include: { _count: { select: { files: true } } } } } });
   const all = modules.flatMap((m) => m.lessons);
-  const drafts = all.filter((l) => l.status === "DRAFT").length, inReview = all.filter((l) => l.status === "IN_REVIEW").length;
+  const drafts = all.filter((l) => l.status !== "PUBLISHED").length;
   return (
     <div className="stack lg">
       <div className="stack">
         <p className="small"><Link href={`/teach/${id}`}>{cls.course.title}</Link></p>
         <h1>Lessons</h1>
-        <p className="muted">These lessons belong to the course, so every class of {cls.course.title} shares them. Students see a lesson only after academic leadership has reviewed and published it.</p>
+        <p className="muted">These lessons belong to the course, so every class of {cls.course.title} shares them. Students see a lesson as soon as you publish it. TIME checks new lessons afterwards and can remove one that is wrong.</p>
         <TeachNav classId={id} access={access} />
         <Notices params={await searchParams} />
-        {inReview > 0 ? (
-          <div className="row">
-            <span className="notice info">{inReview} {inReview === 1 ? "lesson is" : "lessons are"} waiting for review and cannot be edited.</span>
-            <form action={withdrawReviewAction}><input type="hidden" name="classId" value={id} /><button className="btn ghost sm" type="submit">Take back from review</button></form>
-          </div>
-        ) : drafts > 0 && (
-          <form action={submitForReviewAction}><input type="hidden" name="classId" value={id} /><button className="btn" type="submit">Send {drafts} draft {drafts === 1 ? "lesson" : "lessons"} for review</button></form>
-        )}
+        {drafts > 0 && <form action={publishDraftsAction}><input type="hidden" name="classId" value={id} /><button className="btn" type="submit">Publish {drafts === 1 ? "the draft lesson" : `all ${drafts} draft lessons`}</button></form>}
       </div>
 
       {modules.map((m) => (
@@ -48,7 +41,7 @@ export default async function Content({ params, searchParams }: { params: Promis
                     <td><span className={`pill ${cls2}`}>{label}</span></td>
                     <td>
                       <div className="row">
-                        {l.status === "DRAFT" && <Link className="btn ghost sm" href={`/teach/${id}/content/${l.id}`}>Edit</Link>}
+                        <Link className="btn ghost sm" href={`/teach/${id}/content/${l.id}`} aria-label={`Edit ${l.title}`}>Edit</Link>
                         {l.status === "DRAFT" && <form action={deleteLessonAction}><input type="hidden" name="classId" value={id} /><input type="hidden" name="lessonId" value={l.id} /><button className="btn ghost sm" type="submit">Delete</button></form>}
                         {l.status === "PUBLISHED" && <form action={unpublishLessonAction}><input type="hidden" name="classId" value={id} /><input type="hidden" name="lessonId" value={l.id} /><button className="btn ghost sm" type="submit">Take back to draft</button></form>}
                       </div>

@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/format";
 import { teachingAgenda } from "@/lib/home";
 import { isOffice, isStaff, isTeaching } from "@/lib/message-rules";
 import { unreadMessageCount } from "@/lib/messages";
-import { APPROVAL_LABEL, canDecide, ROLE_LABEL, supportCategoriesFor, visibleApprovalTypes } from "@/lib/permissions";
+import { APPROVAL_LABEL, can, canDecide, ROLE_LABEL, supportCategoriesFor, visibleApprovalTypes } from "@/lib/permissions";
 import { getCurrentUser, type CurrentUser } from "@/lib/session";
 import { STAFF_ANSWER_MAX, staffAskSchema, staffMessages, wordsFor } from "@/lib/staff-assistant";
 
@@ -52,6 +52,7 @@ async function workSummary(user: CurrentUser): Promise<string> {
       ? `Approvals waiting for their decision: ${pending.map((p) => `${APPROVAL_LABEL[p.type]}: ${p._count._all}`).join(", ")}.`
       : "No approvals are waiting for their decision.");
   }
+  if (can(user.role, "content.review")) lines.push(`New lessons to check: ${await prisma.lesson.count({ where: { status: "PUBLISHED", checkedAt: null } })}.`);
   const categories = supportCategoriesFor(user.role);
   if (categories.length) {
     lines.push(`Help desk requests waiting for a reply: ${await prisma.supportTicket.count({ where: { status: "OPEN", category: { in: categories } } })}.`);

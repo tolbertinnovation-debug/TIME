@@ -7,13 +7,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { back, firstProblem, safeNext, UserProblem } from "@/lib/action-helpers";
-import { studentNumber } from "@/lib/academics";
 import { assertStillEligible, issueCertificate } from "@/lib/certificate-data";
 import { auth } from "@/lib/auth";
 import { classStudentIds, notify } from "@/lib/notify";
 import { MIN_PASSWORD } from "@/lib/auth-core";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { enrolStudent } from "@/lib/enrol";
 import { formatPhone, normalisePhone, phoneOnlyEmail } from "@/lib/phone";
 import { creditToClear, formatUsd, refundableCents } from "@/lib/fees";
 import { refundFigures, refundLockKey } from "@/lib/fees-data";
@@ -275,29 +275,7 @@ async function applyApproval(tx: Prisma.TransactionClient, type: ApprovalType, r
     return null;
   }
   if (type === "APPLICATION") {
-    const cls = await tx.courseClass.findUnique({
-      where: { id: String(data.classId) },
-      include: { course: true, intake: true, _count: { select: { enrolments: { where: { status: "ACTIVE" } } } } },
-    });
-    if (!cls) throw new UserProblem("That class no longer exists.");
-    if (cls.capacity !== null && cls._count.enrolments >= cls.capacity) throw new UserProblem("That class is full. Raise its capacity or reject the application.");
-    const before = await tx.enrolment.findUnique({ where: { userId_classId: { userId: requesterId, classId: cls.id } } });
-    const enrolment = await tx.enrolment.upsert({
-      where: { userId_classId: { userId: requesterId, classId: cls.id } },
-      create: { userId: requesterId, classId: cls.id },
-      update: { status: "ACTIVE" },
-    });
-    // A new enrolment is charged the course's tuition. Re-joining a class is not charged twice.
-    if (!before && cls.course.tuitionUsd) {
-      await tx.charge.create({ data: { enrolmentId: enrolment.id, kind: "TUITION", description: `Tuition: ${cls.course.title}, ${cls.intake.name}`, amountCents: cls.course.tuitionUsd * 100 } });
-    }
-    const student = await tx.user.findUniqueOrThrow({ where: { id: requesterId } });
-    let number = student.studentNumber;
-    if (!number) {
-      const [{ n }] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('student_number_seq') AS n`;
-      number = studentNumber(new Date().getUTCFullYear(), Number(n));
-    }
-    await tx.user.update({ where: { id: requesterId }, data: { studentNumber: number, county: typeof data.county === "string" ? data.county : student.county } });
+    const { student, number, cls } = await enrolStudent(tx, requesterId, String(data.classId), typeof data.county === "string" ? data.county : undefined);
     return `${student.name} (${number}) was enrolled in ${cls.course.title}, ${cls.intake.name}`;
   }
   if (type === "ENROLMENT_CHANGE") {

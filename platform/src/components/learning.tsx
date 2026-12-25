@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import { NavLink } from "@/components/nav-link";
 import { parseLesson, type Inline } from "@/lib/lesson-text";
 import type { Progress } from "@/lib/progress";
@@ -56,7 +57,7 @@ export function KindPill({ kind }: { kind: keyof typeof KIND_LABEL }) {
 
 export function TeachNav({ classId, access }: { classId: string; access: ClassAccess }) {
   return (
-    <nav className="subnav" aria-label="Class">
+    <SubNav label="Class">
       <NavLink href={`/teach/${classId}`} exact>Students</NavLink>
       {classCan(access, "content.edit") && <NavLink href={`/teach/${classId}/content`}>Lessons</NavLink>}
       <NavLink href={`/teach/${classId}/sessions`}>Sessions and attendance</NavLink>
@@ -65,6 +66,6 @@ export function TeachNav({ classId, access }: { classId: string; access: ClassAc
       {classCan(access, "assessments.manage") && <NavLink href={`/teach/${classId}/evaluations`}>Evaluations</NavLink>}
       <NavLink href={`/classroom/${classId}`}>Class chat</NavLink>
       <NavLink href={`/discussion/${classId}`}>Discussion</NavLink>
-    </nav>
+    </SubNav>
   );
 }

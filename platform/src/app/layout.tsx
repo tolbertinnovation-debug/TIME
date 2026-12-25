@@ -10,6 +10,7 @@ import { ScrollNav } from "@/components/scroll-nav";
 import { AppTabs, type MenuItem } from "@/components/app-tabs";
 import { OfflineSupport } from "@/components/offline";
 import { FaultReporter } from "@/components/fault-reporter";
+import { TableCards } from "@/components/table-cards";
 import { NavProgress } from "@/components/nav-progress";
 import { can, ROLE_LABEL } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -83,6 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <NavProgress />
+        <TableCards />
         {user && <FaultReporter />}
         <header className="site-header">
           <div className="wrap topbar">
@@ -95,6 +97,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             {user ? (
               <div className="account">
+                {/* On a phone's browser these two are always in sight here; elsewhere they are in the menu. */}
+                {menu?.filter((m) => m.href === "/messages" || m.href === "/notifications").map((m) => (
+                  <Link key={m.href} className="quick" href={m.href} title={m.label}><Icon name={m.icon} size={21} /><span className="skip">{m.label}{m.count ? `, ${m.count} unread` : ""}</span>{m.count ? <span className="count" aria-hidden="true">{m.count > 99 ? "99+" : m.count}</span> : null}</Link>
+                ))}
                 <Link className="who" href="/account/settings" title="Your account">
                   <Avatar name={user.name} photo={user.photo} className="avatar" />
                   <span className="who-text"><span className="who-name">{user.name}</span><span className="who-role">{ROLE_LABEL[user.role]}</span></span>

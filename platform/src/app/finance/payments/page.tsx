@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import Link from "next/link";
 import { confirmPaymentAction, rejectPaymentAction } from "@/app/finance-actions";
 import { PAYMENT_STATE } from "@/components/fees";
@@ -28,10 +29,10 @@ export default async function Payments({ searchParams }: { searchParams: Promise
         <h1>Payments</h1>
         <Intro more="Check the amount and the date on the Mobile Money or bank statement.">Confirm a payment only when you find it on the statement. A student&apos;s message or screenshot is not proof.</Intro>
         <Notices params={params} />
-        <nav className="subnav" aria-label="Show">
+        <SubNav label="Show">
           <Link href="/finance/payments" aria-current={decided ? undefined : "page"}>To confirm</Link>
           <Link href="/finance/payments?show=decided" aria-current={decided ? "page" : undefined}>Confirmed and rejected</Link>
-        </nav>
+        </SubNav>
       </div>
       {payments.length === 0 && <p className="card">{decided ? "No payments have been confirmed or rejected yet." : "No payments are waiting."}</p>}
       {payments.map((p) => (

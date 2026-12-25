@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import Link from "next/link";
 import { FeePill } from "@/components/fees";
 import { classLabel } from "@/lib/academics";
@@ -32,9 +33,9 @@ export default async function Balances({ searchParams }: { searchParams: Promise
     <div className="stack lg">
       <div className="stack">
         <h1>Student balances</h1>
-        <nav className="subnav" aria-label="Show">
+        <SubNav label="Show">
           {Object.entries(FILTERS).map(([k, [label]]) => <Link key={k} href={`/finance/students?show=${k}`} aria-current={show === k ? "page" : undefined}>{label}</Link>)}
-        </nav>
+        </SubNav>
         <form className="inline-form" method="get" role="search">
           <input type="hidden" name="show" value={show} />
           <label className="skip" htmlFor="q">Search by name or student number</label>

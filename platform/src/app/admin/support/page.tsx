@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -25,10 +26,10 @@ export default async function SupportDesk({ searchParams }: { searchParams: Prom
       <div className="stack">
         <h1>Help desk</h1>
         <p className="muted">Requests about: {categories.map((c) => SUPPORT_LABEL[c].toLowerCase()).join("; ")}.</p>
-        <nav className="subnav" aria-label="Show">
+        <SubNav label="Show">
           <Link href="/admin/support" aria-current={closed ? undefined : "page"}>Open</Link>
           <Link href="/admin/support?show=closed" aria-current={closed ? "page" : undefined}>Closed</Link>
-        </nav>
+        </SubNav>
       </div>
       <div tabIndex={0} className="table-wrap"><table>
         <thead><tr><th>Request</th><th>From</th><th>About</th><th>Updated</th><th>Status</th></tr></thead>

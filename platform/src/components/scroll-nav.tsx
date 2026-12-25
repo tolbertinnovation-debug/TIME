@@ -19,7 +19,8 @@ export function ScrollNav({ children }: { children: React.ReactNode }) {
     const box = el.getBoundingClientRect();
     const hiddenCount = [...el.querySelectorAll(".count")].some((c) => {
       const r = c.getBoundingClientRect();
-      return r.left >= box.right - 36 || r.right <= box.left;
+      // Messages and notifications are in the top bar on a phone, not here.
+      return r.width > 0 && (r.left >= box.right - 36 || r.right <= box.left);
     });
     setEdges((e) => (e.left === left && e.right === right && e.hiddenCount === hiddenCount ? e : { left, right, hiddenCount }));
   }, []);

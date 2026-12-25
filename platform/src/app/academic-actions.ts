@@ -182,6 +182,13 @@ export async function createPracticeCourseAction(form: FormData) {
   back(`/admin/classes/${cls.id}`, "ok", `${title} was created${lecturer ? `, and ${lecturer.name} is its lecturer` : ". Assign its lecturer next"}. It is not in the public list: add its students below, or make a registration link to send them.`);
 }
 
+// The list of classes as the person was seeing it: the same intake, search and page.
+function classListPath(form: FormData): string {
+  const was = new URLSearchParams(String(form.get("list") ?? "").slice(0, 300));
+  const keep = new URLSearchParams(["intake", "q", "page", "all"].flatMap((k) => (was.get(k) ? [[k, was.get(k)!]] : [])));
+  return keep.size ? `/admin/classes?${keep}` : "/admin/classes";
+}
+
 export async function setClassStatusAction(form: FormData) {
   const id = String(form.get("id") ?? "");
   const user = await requireActor("setup.manage", `/admin/classes/${id}`);
@@ -192,13 +199,12 @@ export async function setClassStatusAction(form: FormData) {
   if (status === "OPEN") await tellWaiting([cls.courseId]);
   await audit({ actor: user, action: "setup.class_status", summary: `${user.name} ${status === "OPEN" ? "reopened" : "closed"} applications for ${classLabel(cls)}`, entityType: "class", entityId: id });
   const from = String(form.get("from") ?? "");
-  back(from === "list" ? "/admin/classes" : `/admin/classes/${id}`, "ok", status === "OPEN" ? "Students can apply to this class again." : "This class no longer takes applications.");
+  back(from === "list" ? classListPath(form) : `/admin/classes/${id}`, "ok", status === "OPEN" ? "Students can apply to this class again." : "This class no longer takes applications.");
 }
 
 // Close or reopen many classes at once, for example every class of an intake that will not run.
 export async function setClassesStatusAction(form: FormData) {
-  const intake = String(form.get("intake") ?? "");
-  const listPath = intake && /^[\w-]{1,60}$/.test(intake) ? `/admin/classes?intake=${intake}` : "/admin/classes";
+  const listPath = classListPath(form);
   const user = await requireActor("setup.manage", listPath);
   const status = form.get("status") === "CLOSED" ? "CLOSED" : "OPEN";
   const ids = [...new Set(form.getAll("ids").map(String).filter(Boolean))].slice(0, 1000);

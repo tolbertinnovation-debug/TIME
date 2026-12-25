@@ -39,9 +39,11 @@ export async function endCalls(where: Prisma.ClassCallWhereInput): Promise<numbe
 }
 
 // A call everybody left without ending it (a phone that lost its connection) must not stand in the way of a new one.
-export async function clearEmptyCall(place: CallPlace) {
+// Whoever started it and calls again has left it, so theirs need not ring out first.
+export async function clearEmptyCall(place: CallPlace, callerId: string) {
   const call = await prisma.classCall.findFirst({ where: { ...place, ...going() }, orderBy: { startedAt: "desc" } });
-  if (!call || Date.now() - call.startedAt.getTime() < RING_SECONDS * 1000) return;
+  const wait = call?.startedById === callerId ? 5 : RING_SECONDS;
+  if (!call || Date.now() - call.startedAt.getTime() < wait * 1000) return;
   if ((await whoIsIn(call.room))?.length === 0) await endCalls({ id: call.id });
 }
 

@@ -32,7 +32,7 @@ export async function startCallAction(classId: string, kind: CallKind): Promise<
   const user = await staffOf(classId);
   if (!user) return { error: "Only the class staff can start a call." };
   if (!isCallKind(kind)) return { error: "Choose a voice call or a video call." };
-  await clearEmptyCall({ classId });
+  await clearEmptyCall({ classId }, user.id);
   const started = await prisma.$transaction(async (tx) => {
     // Two people pressing at the same moment must end up in one call.
     await tx.$queryRaw`SELECT id FROM course_class WHERE id = ${classId} FOR UPDATE`;
@@ -64,7 +64,7 @@ async function callChat(user: CurrentUser, conversationId: string, kind: unknown
   if (!isCallKind(kind)) return { error: "Choose a voice call or a video call." };
   const mine = await prisma.conversation.findFirst({ where: { id: conversationId, members: { some: { userId: user.id } } }, select: { title: true, members: { select: { userId: true } } } });
   if (!mine) return { error: "That conversation is not yours." };
-  await clearEmptyCall({ conversationId });
+  await clearEmptyCall({ conversationId }, user.id);
   const going = await liveCall({ conversationId });
   if (going) return { call: going };
   // The same rules as writing: not to someone who blocked you, and not too many in an hour.

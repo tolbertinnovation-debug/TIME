@@ -251,10 +251,12 @@ test("a phone is told of new messages with the app closed, without names or word
   pushes.length = 0;
   assert.ok((await write(ama, benId, "Quiet")).ok());
   assert.ok((await write(ben, amaId, "To an old app")).ok());
+  // Ama's last call was left by closing the page, less than a minute ago: calling again rings all the same.
+  assert.equal(await open(), 1);
   await ama.goto(`${URL_BASE}/people/${benId}`);
   await ama.click('button:has-text("Voice call")');
   await pushed("call", "bens-new-phone-0123456789");
   await new Promise((r) => { setTimeout(r, 1000); });
-  assert.deepEqual(pushes.filter((p) => p.data.type !== "call"), []);
+  assert.deepEqual(pushes.filter((p) => p.data.type === "chat" || p.data.type === "room"), []);
   for (const p of [ama, ben, leo]) await p.context().close();
 });

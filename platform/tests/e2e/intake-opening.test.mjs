@@ -120,10 +120,10 @@ test("the registrar closes most of an intake at once, keeping the classes that w
   await reg.waitForURL(/intake=/);
   await reg.waitForLoadState("networkidle");
   assert.equal(await reg.locator('tbody tr:has-text("October 2027")').count(), 0, "only March 2027 is listed");
-  assert.equal(await reg.locator("tbody tr").count(), 20, "a page at a time");
+  assert.equal(await reg.locator("tbody tr").count(), 15, "a page at a time");
   await reg.click('a:has-text("Next")');
   await reg.waitForURL(/page=2/);
-  assert.match(await reg.locator(".pager").innerText(), /Page 2 of 5/);
+  assert.match(await reg.locator(".pager").innerText(), /Page 2 of 6/);
   await reg.click('a:has-text("Show all on one page")');
   await reg.waitForURL(/all=1/);
   await reg.waitForLoadState("networkidle");

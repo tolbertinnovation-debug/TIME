@@ -1163,6 +1163,12 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
     & > tbody > tr > [colspan]:first-child { font-weight: 400; }
     & > tbody > tr > [data-label]:first-child::before { content: none; }
     & > tbody > tr > :empty { display: none; }
+    /* The activity log: what happened, with when and who in one small line above it */
+    &.log > tbody > tr { display: block; padding: 10px 14px; margin-bottom: 6px; font-size: .9rem; line-height: 1.4; }
+    &.log > tbody > tr > [data-label]::before { content: none; }
+    &.log > tbody > tr > :nth-child(-n + 2):not([colspan]) { display: inline; font-size: .78rem; font-weight: 400; color: var(--muted); }
+    &.log > tbody > tr > :nth-child(2)::before { content: " · "; display: inline; }
+    &.log > tbody > tr > :nth-child(4) { display: none; }
     /* A row that can be ticked: the box sits in the corner, and the next value is the heading */
     & > tbody > tr > td:first-child:has(> input[type="checkbox"]) { position: absolute; top: 12px; right: 14px; }
     & > tbody > tr > td:first-child:has(> input[type="checkbox"]) + td { grid-column: 1 / -1; padding-right: 40px; }

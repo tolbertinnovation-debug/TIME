@@ -10,7 +10,7 @@ import { requireCapability } from "@/lib/session";
 import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Classes" };
-const PAGE = 20;
+const PAGE = 15;
 
 export default async function Classes({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireCapability("enrolments.view");

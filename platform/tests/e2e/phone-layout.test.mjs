@@ -37,6 +37,11 @@ test("on a phone, every table fits the screen as cards", async () => {
   ]);
   assert.deepEqual(found.flat(), []);
 
+  // The log stays short enough to read through.
+  await admin.goto(`${URL_BASE}/admin/activity`);
+  const entry = await admin.evaluate(() => { const rows = [...document.querySelectorAll("main tbody tr")]; return rows.reduce((n, r) => n + r.offsetHeight, 0) / rows.length; });
+  assert.ok(entry < 100, `an entry takes ${entry}px`);
+
   // The tab of the page you are on is brought into view.
   await admin.goto(`${URL_BASE}/admin/activity`);
   await admin.waitForFunction(() => { const r = document.querySelector('.subnav [aria-current="page"]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });

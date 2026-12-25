@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Raise versionCode by one for every upload to Google Play.
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -63,6 +63,11 @@ android {
 dependencies {
     // Window insets on every Android version.
     implementation("androidx.core:core:1.17.0")
+
+    // Lets only the platform's own pages talk to the app.
+    implementation("androidx.webkit:webkit:1.14.0")
+    // Calls that ring with the app closed.
+    implementation("com.google.firebase:firebase-messaging:25.0.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

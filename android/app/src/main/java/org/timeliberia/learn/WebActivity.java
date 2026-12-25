@@ -7,6 +7,7 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -14,6 +15,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebResourceError;
@@ -27,6 +29,16 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * The app: TIME Learning in the app's own web view. The platform sees "TIMELearningApp" in the
@@ -36,12 +48,22 @@ import android.widget.ProgressBar;
 public class WebActivity extends Activity {
   static final String HOST = "learn.timeliberia.org";
   private static final int PICK_FILE = 1;
-  private static final int ASK_MICROPHONE = 2;
+  private static final int ASK_CAPTURE = 2;
+  private static final int ASK_NOTIFICATIONS = 3;
+  private static final Map<String, String> PERMISSION_FOR = new HashMap<>();
+  static {
+    PERMISSION_FOR.put(PermissionRequest.RESOURCE_AUDIO_CAPTURE, Manifest.permission.RECORD_AUDIO);
+    PERMISSION_FOR.put(PermissionRequest.RESOURCE_VIDEO_CAPTURE, Manifest.permission.CAMERA);
+  }
+  // The app while it is in front of the person.
+  private static volatile WebActivity inFront;
 
   private WebView web;
   private ProgressBar loading;
   private ValueCallback<Uri[]> filePicked;
-  private PermissionRequest microphone;
+  private PermissionRequest capture;
+  private volatile Consumer<String> page;
+  private boolean inCall;
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override
@@ -85,6 +107,13 @@ public class WebActivity extends Activity {
       }
 
       @Override
+      public void onPageStarted(WebView view, String url, Bitmap favicon) {
+        // A new page: the last one's line is closed, and any call it had is over.
+        page = null;
+        inCall(false);
+      }
+
+      @Override
       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         if (request.isForMainFrame()) showOffline(view, request.getUrl().toString());
       }
@@ -92,9 +121,8 @@ public class WebActivity extends Activity {
     web.setWebChromeClient(new WebChromeClient() {
       @Override
       public void onPermissionRequest(PermissionRequest request) {
-        allowMicrophone(request);
+        allowCapture(request);
       }
-
 
       @Override
       public void onProgressChanged(WebView view, int progress) {
@@ -116,42 +144,136 @@ public class WebActivity extends Activity {
       }
     });
     web.setDownloadListener(this::download);
+    listen();
 
     setContentView(screen);
     if (savedInstanceState != null) {
       web.restoreState(savedInstanceState);
     } else {
-      web.loadUrl(startUrl(getIntent()));
+      open(getIntent());
+    }
+  }
+
+  /** Opens the line between the platform's pages and the app. Old web views do not have it. */
+  private void listen() {
+    try {
+      if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+      WebViewCompat.addWebMessageListener(web, "TIMEApp", Collections.singleton("https://" + HOST),
+          (view, message, origin, isMainFrame, reply) -> {
+            if (isMainFrame && message.getData() != null) heard(message.getData(), reply::postMessage);
+          });
+    } catch (RuntimeException e) {
+      android.util.Log.w("TIME", "Calls ring only while the app is open", e);
     }
   }
 
   /**
-   * The platform may use the microphone for voice notes, and nothing else. The first time, Android
-   * asks the person.
+   * The platform may use the microphone (voice notes, calls) and the camera (video calls), and
+   * nothing else may. The first time, Android asks the person.
    */
-  void allowMicrophone(PermissionRequest request) {
+  void allowCapture(PermissionRequest request) {
     Uri from = request.getOrigin();
     boolean ours = HOST.equals(from.getHost()) && "https".equals(from.getScheme());
-    boolean audioOnly = request.getResources().length == 1
-        && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0]);
-    if (!ours || !audioOnly) {
+    List<String> missing = new ArrayList<>();
+    for (String wants : request.getResources()) {
+      String permission = PERMISSION_FOR.get(wants);
+      if (permission == null) ours = false;
+      else if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+    }
+    if (!ours || request.getResources().length == 0) {
       request.deny();
-    } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+    } else if (missing.isEmpty()) {
       request.grant(request.getResources());
     } else {
-      if (microphone != null) microphone.deny();
-      microphone = request;
-      requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, ASK_MICROPHONE);
+      if (capture != null) capture.deny();
+      capture = request;
+      requestPermissions(missing.toArray(new String[0]), ASK_CAPTURE);
     }
   }
 
   @Override
   public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
     super.onRequestPermissionsResult(requestCode, permissions, results);
-    if (requestCode != ASK_MICROPHONE || microphone == null) return;
-    if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) microphone.grant(microphone.getResources());
-    else microphone.deny();
-    microphone = null;
+    if (requestCode != ASK_CAPTURE || capture == null) return;
+    boolean all = results.length > 0;
+    for (int result : results) all = all && result == PackageManager.PERMISSION_GRANTED;
+    if (all) capture.grant(capture.getResources());
+    else capture.deny();
+    capture = null;
+    // The microphone was allowed only now, during a call.
+    if (inCall) InCallService.start(this);
+  }
+
+  /** What the platform's pages tell the app. Only learn.timeliberia.org itself can reach this. */
+  void heard(String text, Consumer<String> answer) {
+    try {
+      JSONObject said = new JSONObject(text);
+      switch (said.optString("type")) {
+        case "push":
+          page = answer;
+          askForNotifications();
+          Push.register(this, said.getJSONObject("config"), token -> answer.accept("{\"type\":\"token\",\"token\":" + JSONObject.quote(token) + "}"));
+          break;
+        case "in-call":
+          inCall(said.optBoolean("on"));
+          break;
+        default:
+      }
+    } catch (JSONException e) {
+      // A newer platform may say things this version does not know.
+    }
+  }
+
+  private void inCall(boolean on) {
+    if (on == inCall) return;
+    inCall = on;
+    if (on) {
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      InCallService.start(this);
+    } else {
+      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      InCallService.stop(this);
+    }
+  }
+
+  /** Android 13 and later: asked once, so a call can ring. */
+  private void askForNotifications() {
+    if (Calls.mayNotify(this) || Push.store(this).getBoolean("asked", false) || capture != null) return;
+    Push.store(this).edit().putBoolean("asked", true).apply();
+    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFICATIONS);
+  }
+
+  /** Tells the platform something while it is in front of the person. False when it is not. */
+  static boolean tellShown(String text) {
+    WebActivity app = inFront;
+    if (app == null || app.page == null) return false;
+    app.runOnUiThread(() -> {
+      try {
+        if (app.page != null) app.page.accept(text);
+      } catch (RuntimeException e) {
+        // The page has just gone; the next one looks for calls itself.
+      }
+    });
+    return true;
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    inFront = this;
+  }
+
+  @Override
+  protected void onPause() {
+    if (inFront == this) inFront = null;
+    super.onPause();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (inCall) inCall(false);
+    if (web != null) web.destroy();
+    super.onDestroy();
   }
 
   /** Shown instead of the browser's error page when the platform cannot be reached. */
@@ -169,6 +291,14 @@ public class WebActivity extends Activity {
         + "<h1>You're offline</h1><p>TIME Learning needs the internet to open this page.<br>"
         + "Check your data or Wi-Fi, then try again.</p><a href='" + retry + "'>Try again</a></main></body></html>";
     view.loadDataWithBaseURL("https://" + HOST + "/", page, "text/html", "utf-8", failedUrl);
+  }
+
+  private void open(Intent intent) {
+    String url = startUrl(intent);
+    // Answered: it stops ringing.
+    String call = Calls.callIn(url);
+    if (call != null) Calls.stop(this, call, false);
+    web.loadUrl(url);
   }
 
   static String startUrl(Intent intent) {
@@ -224,7 +354,7 @@ public class WebActivity extends Activity {
   @Override
   protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
-    if (web != null && intent.getData() != null) web.loadUrl(startUrl(intent));
+    if (web != null && intent.getData() != null) open(intent);
   }
 
   @Override

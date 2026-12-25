@@ -106,9 +106,23 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  device    PushDevice?
 
   @@index([userId])
   @@map("session")
+}
+
+// A phone where the TIME app is signed in, so a call can ring there when the app is closed. It belongs
+// to the sign-in: signing out, a suspension or a new password removes it by itself.
+model PushDevice {
+  id        String   @id @default(cuid())
+  // The phone's address at Google's notification service.
+  token     String   @unique
+  sessionId String   @unique
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("push_device")
 }
 
 model Account {

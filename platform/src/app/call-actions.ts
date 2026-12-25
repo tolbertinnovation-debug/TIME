@@ -1,20 +1,25 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { back } from "@/lib/action-helpers";
 import { audit } from "@/lib/audit";
 import { CALL_LABEL, isCallKind, type CallKind, type LiveCall } from "@/lib/call-rules";
 import { classLabel } from "@/lib/academics";
-import { clearEmptyCall, endCalls, liveCall, newRoom, openCall } from "@/lib/class-call";
+import { clearEmptyCall, declineCall, endCalls, liveCall, newRoom, openCall } from "@/lib/class-call";
 import { callPass, whoIsIn } from "@/lib/livekit";
 import { chatPlace, roomHref, roomMembers } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { notify } from "@/lib/notify";
+import { ringPhones } from "@/lib/push";
 import { directConversation, sendChat, writableAmong } from "@/lib/messages";
 import { isBlockedBetween } from "@/lib/people";
 import { getCurrentUser, requireUser, type CurrentUser } from "@/lib/session";
 
 type Result = { call: LiveCall | null } | { error: string };
+
+// Rings the phones of these people, also with the app closed. Only calls inside the platform ring.
+const ring = (people: string[], call: LiveCall | null) => { if (call?.inside) after(() => ringPhones(people, { type: "call", id: call.id })); };
 
 async function staffOf(classId: unknown) {
   const user = await getCurrentUser();
@@ -39,7 +44,9 @@ export async function startCallAction(classId: string, kind: CallKind): Promise<
   if (started) {
     const cls = await prisma.courseClass.findUniqueOrThrow({ where: { id: classId }, include: { course: true, intake: true } });
     await audit({ actor: user, action: "class_call.started", summary: `${user.name} started a ${CALL_LABEL[kind].toLowerCase()} in ${classLabel(cls)}`, entityType: "class", entityId: classId });
-    await notify((await roomMembers(classId)).filter((id) => id !== user.id), { title: `${CALL_LABEL[kind]} now: ${cls.course.title}`, body: `${user.name} started a call for your class. Open the class chat and tap Join.`, href: roomHref(classId) });
+    const others = (await roomMembers(classId)).filter((id) => id !== user.id);
+    ring(others, await liveCall({ classId }));
+    await notify(others, { title: `${CALL_LABEL[kind]} now: ${cls.course.title}`, body: `${user.name} started a call for your class. Open the class chat and tap Join.`, href: roomHref(classId) });
   }
   return { call: await liveCall({ classId }) };
 }
@@ -70,7 +77,9 @@ async function callChat(user: CurrentUser, conversationId: string, kind: unknown
     return true;
   });
   // Private calls are not written in the activity log, as private messages are not.
-  if (started) await notify(mine.members.map((m) => m.userId).filter((id) => id !== user.id), { title: `${CALL_LABEL[kind]} from ${user.name}`, body: `${mine.title ? `For the group "${mine.title}". ` : ""}Open the chat and tap Join.`, href: `/messages/${conversationId}` });
+  const others = mine.members.map((m) => m.userId).filter((id) => id !== user.id);
+  if (started) ring(others, await liveCall({ conversationId }));
+  if (started) await notify(others, { title: `${CALL_LABEL[kind]} from ${user.name}`, body: `${mine.title ? `For the group "${mine.title}". ` : ""}Open the chat and tap Join.`, href: `/messages/${conversationId}` });
   return { call: await liveCall({ conversationId }) };
 }
 
@@ -108,6 +117,8 @@ export async function joinCallAction(callId: string): Promise<{ url: string; tok
   const user = await getCurrentUser();
   const call = user && (await openCall(user, String(callId)));
   if (!call) return { error: "This call is over." };
+  // Their other phones stop ringing.
+  if (user.id !== call.startedById) after(() => ringPhones([user.id], { type: "answered", id: call.id }));
   return (await callPass(call.room, user.id)) ?? { error: "Calls are not set up yet." };
 }
 
@@ -131,6 +142,5 @@ export async function leaveCallAction(callId: string): Promise<void> {
 // Declining a private call hangs up on the caller.
 export async function declineCallAction(callId: string): Promise<void> {
   const user = await getCurrentUser();
-  const call = user && (await openCall(user, String(callId)));
-  if (call?.direct) await endCalls({ id: call.id });
+  if (user) await declineCall(user, String(callId));
 }

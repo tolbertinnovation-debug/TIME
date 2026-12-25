@@ -6,4 +6,5 @@
     <!-- The platform's top bar and tab bar in the app are white. -->
     <color name="bar">#FFFFFF</color>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="call">#14200F</color>
 </resources>

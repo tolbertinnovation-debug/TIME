@@ -31,6 +31,12 @@ public class TimeApp extends Application {
     });
   }
 
+  @Override
+  public void onCreate() {
+    super.onCreate();
+    Push.start(this);
+  }
+
   static void saveCrash(Context context, Throwable error) throws Exception {
     StringWriter trace = new StringWriter();
     error.printStackTrace(new PrintWriter(trace));

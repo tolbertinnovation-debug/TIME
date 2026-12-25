@@ -9,10 +9,12 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { ALONE_MINUTES, CALL_LABEL, RING_SECONDS } from "@/lib/call-rules";
 import type { OpenCall } from "@/lib/class-call";
+import { tellApp } from "@/lib/time-app";
 import { startTone } from "@/lib/ring-tone";
 
 type Stage = "joining" | "on" | "back" | "over";
-const inApp = () => /TIMELearningApp/.test(navigator.userAgent);
+// The first versions of the TIME app could not use the camera.
+const oldApp = () => /TIMELearningApp\/1\.0\./.test(navigator.userAgent);
 const clock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 function Picture({ track, mirror }: { track: VideoTrack; mirror: boolean }) {
@@ -60,8 +62,8 @@ export function CallScreen({ me, call }: { me: string; call: Omit<OpenCall, "roo
     } catch {
       setProblem(what === "mic"
         ? "Your microphone could not be used, so others cannot hear you. Allow the microphone for TIME Learning in your phone's settings, then tap the microphone."
-        : inApp() ? "This version of the TIME app cannot use the camera yet. You can still talk. For video, open learn.timeliberia.org in Chrome."
-          : "Your camera could not be used. You can still talk. Allow the camera for this site, then tap the camera.");
+        : oldApp() ? "This version of the TIME app cannot use the camera. You can still talk. For video, use version 1.1.0 or newer of the app, or open learn.timeliberia.org in Chrome."
+          : "Your camera could not be used. You can still talk. Allow the camera for TIME Learning, then tap the camera.");
     }
     setTick((n) => n + 1);
   }, []);
@@ -124,7 +126,9 @@ export function CallScreen({ me, call }: { me: string; call: Omit<OpenCall, "roo
     // Keeps the phone's screen on during the call.
     let lock: WakeLockSentinel | null = null, gone = false;
     navigator.wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }).catch(() => {});
-    return () => { clearInterval(timer); gone = true; void lock?.release().catch(() => {}); };
+    // The TIME app keeps the call going when the phone is locked or another app is open.
+    tellApp({ type: "in-call", on: true });
+    return () => { tellApp({ type: "in-call", on: false }); clearInterval(timer); gone = true; void lock?.release().catch(() => {}); };
   }, [on]);
 
   const waiting = on && call.direct && caller && !answered;

@@ -86,6 +86,16 @@ Without the key, or when Grandpa AI is busy or its credit is used up, the chat o
 
 The same key also switches on the **staff assistant** inside the platform (the **Assistant** button for lecturers, facilitators and office staff; students do not see it). Each staff member may ask 20 questions in 10 minutes and 120 a day (`STAFF_LIMITS`), counted apart from the website's allowance. Without the key the button is hidden.
 
+## Ringing with the app closed (optional)
+
+Needs calls inside the platform (below) and the TIME app 1.1.0 or newer.
+
+1. At [console.firebase.google.com](https://console.firebase.google.com), create a project. Google Analytics is not needed.
+2. Add an **Android app** with the package name `org.timeliberia.learn`, and download `google-services.json`. Skip the steps about code.
+3. In **Project settings**, **Service accounts**, choose **Generate new private key**. This second file is a secret: never send it to anyone, and delete it from the phone or computer afterwards.
+4. In Vercel, in the `time-learning` project's **Environment Variables**, add for Production `FIREBASE_APP_CONFIG` (everything inside the first file) and `FIREBASE_SERVICE_ACCOUNT` (everything inside the second).
+5. Redeploy. **Administration, System health** then says "Ringing with the app closed: working". Each phone rings once its person has opened the app again.
+
 ## Calls inside the platform (optional)
 
 Without these settings, calls open in Jitsi Meet.

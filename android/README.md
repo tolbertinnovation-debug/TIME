@@ -22,7 +22,8 @@ the platform uses nothing that only Chrome offers, so from 1.0.3 the app uses it
 | Target | API 36 |
 | Other sites | open in the phone's browser |
 | No internet | a "You're offline" page with *Try again* |
-| Voice notes | the platform may use the microphone; Android asks the person the first time |
+| Voice notes and calls | the platform may use the microphone and camera; Android asks the person the first time |
+| Incoming calls | ring with the app closed or the phone locked, once Firebase is set up (below) |
 | Downloads | saved to the phone's Downloads folder (Android 10 and later) |
 
 ## How the app proves it belongs to the platform
@@ -36,6 +37,22 @@ It must list:
 2. the **app signing key** that Google Play creates. Copy it from Play Console:
    *Test and release → App integrity → App signing → App signing key certificate → SHA-256*,
    and add it to the list.
+
+## Calls (from version 1.1.0)
+
+- **Ringing.** The platform sends the call's id through Firebase Cloud Messaging (`CallPush`). The app
+  asks the platform who is calling (`Calls`), then rings with a call notification and `RingActivity`,
+  also over a locked phone. Google never gets names. With the app in front, the platform shows the call.
+- **No Firebase file in this project.** The platform gives the app the project's details when someone
+  signs in (`Push`), so Firebase can be set up or changed without a new app. See "Ringing with the app
+  closed" in `platform/docs/DEPLOY.md`.
+- **During a call**, `InCallService` keeps the microphone working with the phone locked or another
+  app in front, and shows "Call in progress".
+- **Pages and app** talk through `TIMEApp` (AndroidX WebKit), which only learn.timeliberia.org can reach.
+
+Google Play asks for two declarations with this version: the *full-screen intent* permission (calls)
+and the *microphone foreground service* (keeps a call going). In *Data safety*, add the device ID used
+for notifications.
 
 ## Building
 
@@ -73,7 +90,8 @@ TIME (for example on WhatsApp) or open the platform in the browser, and then car
 
 `./gradlew testReleaseUnitTest` starts the app on simulated phones (Robolectric) running Android 8,
 11, 13, 15 and 16: it must open the dashboard and tell the platform it is the app, open platform
-links (and only those), show the offline page, and show the crash screen after a crash. CI runs
+links (and only those), show the offline page, show the crash screen after a crash, and ring, answer,
+decline and keep a call going. CI runs
 them on every pull request.
 
 Code shrinking (R8) is switched off on purpose, so the release runs exactly the code the tests run.

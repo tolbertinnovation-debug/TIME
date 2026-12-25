@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { CALL_HOURS, callUrl, RING_SECONDS, type LiveCall } from "@/lib/call-rules";
-import { chatPlace, myRoomIds, roomHref } from "@/lib/class-chat";
+import { chatPlace, myRoomIds, roomHref, roomMembers } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { closeRoom, livekitKeys, whoIsIn } from "@/lib/livekit";
 import { conversationName } from "@/lib/message-rules";
 import { isBlockedBetween } from "@/lib/people";
+import { ringPhones } from "@/lib/push";
 import { photoUrl } from "@/lib/people-rules";
 import type { CurrentUser } from "@/lib/session";
 import type { Prisma } from "@/generated/prisma/client";
@@ -24,10 +25,16 @@ export async function liveCall(place: CallPlace, db: Pick<Prisma.TransactionClie
 }
 
 export async function endCalls(where: Prisma.ClassCallWhereInput): Promise<number> {
-  const calls = await prisma.classCall.findMany({ where: { ...where, endedAt: null }, select: { id: true, room: true } });
+  const calls = await prisma.classCall.findMany({ where: { ...where, endedAt: null }, select: { id: true, room: true, startedAt: true, startedById: true, classId: true, conversation: { select: { members: { select: { userId: true } } } } } });
   if (!calls.length) return 0;
   await prisma.classCall.updateMany({ where: { id: { in: calls.map((c) => c.id) } }, data: { endedAt: new Date() } });
-  await Promise.all(calls.map((c) => closeRoom(c.room)));
+  await Promise.all(calls.map(async (c) => {
+    await closeRoom(c.room);
+    // Phones that may still be ringing stop, and show a missed call.
+    if (Date.now() - c.startedAt.getTime() > (RING_SECONDS + 15) * 1000) return;
+    const people = c.classId ? await roomMembers(c.classId) : c.conversation?.members.map((m) => m.userId) ?? [];
+    await ringPhones(people.filter((id) => id !== c.startedById), { type: "ended", id: c.id });
+  }));
   return calls.length;
 }
 
@@ -97,4 +104,10 @@ export async function ringingFor(user: CurrentUser): Promise<Ring | null> {
   if (!call) return null;
   const by = call.startedBy ? toPerson(call.startedBy) : null;
   return { id: call.id, kind: call.kind, from: by?.name ?? "TIME Learning", photo: by?.photo ?? null, where: call.class ? `${call.class.course.title} class` : call.conversation?.title ?? null, direct: Boolean(call.conversation?.directKey) };
+}
+
+// Declining a private call hangs up on the caller. A group or class call goes on without them.
+export async function declineCall(user: CurrentUser, id: string) {
+  const call = await openCall(user, id);
+  if (call?.direct) await endCalls({ id: call.id });
 }

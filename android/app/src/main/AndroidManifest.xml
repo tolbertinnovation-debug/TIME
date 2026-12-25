@@ -7,9 +7,20 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Voice notes in chats. Asked for only when someone first records one. -->
+    <!-- Voice notes and calls. Asked for only when first needed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Video calls. Asked for only when someone first turns on their camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Calls that ring with the app closed, also on a locked phone. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- A call goes on while the phone is locked or another app is in front. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
@@ -28,7 +39,7 @@
         <!-- The app itself. The icon, shortcuts and links to the platform open it. -->
         <activity
             android:name=".WebActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/WebTheme"
@@ -47,6 +58,24 @@
                 <data android:scheme="https" android:host="learn.timeliberia.org" />
             </intent-filter>
         </activity>
+
+        <!-- An incoming call. -->
+        <activity
+            android:name=".RingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/RingTheme" />
+        <receiver android:name=".DeclineReceiver" android:exported="false" />
+        <service android:name=".InCallService" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".CallPush" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Google is contacted only once someone is signed in and the platform has asked for it. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
 
         <!-- After a crash: what happened, send the details to TIME, carry on. -->
         <activity android:name=".ProblemActivity" android:exported="false" />

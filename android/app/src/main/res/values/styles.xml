@@ -12,4 +12,10 @@
         <item name="android:navigationBarColor">@color/bar</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <!-- The ringing screen: dark, like the platform's call screen. -->
+    <style name="RingTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/call</item>
+        <item name="android:statusBarColor">@color/call</item>
+        <item name="android:navigationBarColor">@color/call</item>
+    </style>
 </resources>

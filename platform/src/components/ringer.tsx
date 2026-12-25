@@ -38,7 +38,9 @@ export function Ringer() {
     void look();
     const timer = setInterval(look, id ? RINGING_MS : LOOK_MS);
     document.addEventListener("visibilitychange", look);
-    return () => { stopped = true; clearInterval(timer); document.removeEventListener("visibilitychange", look); };
+    // The TIME app says so the moment a call comes in.
+    window.addEventListener("time-call", look);
+    return () => { stopped = true; clearInterval(timer); document.removeEventListener("visibilitychange", look); window.removeEventListener("time-call", look); };
   }, [onCall, id]);
 
   useEffect(() => {

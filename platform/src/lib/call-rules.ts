@@ -1,5 +1,5 @@
-// Voice and video calls in a class chat. The call itself takes place on Jitsi Meet, a free outside
-// service: the platform makes a private room for each call and gives the link only to the class.
+// Voice and video calls in class chats and private conversations. The call itself takes place on Jitsi Meet, a free outside
+// service: the platform makes a private room for each call and gives the link only to the people of that chat.
 export type CallKind = "VOICE" | "VIDEO";
 export const isCallKind = (v: unknown): v is CallKind => v === "VOICE" || v === "VIDEO";
 export const CALL_LABEL: Record<CallKind, string> = { VOICE: "Voice call", VIDEO: "Video call" };

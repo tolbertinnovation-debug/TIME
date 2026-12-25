@@ -1,14 +1,17 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { redirect } from "next/navigation";
+import { back } from "@/lib/action-helpers";
 import { audit } from "@/lib/audit";
 import { CALL_LABEL, isCallKind, type CallKind, type LiveCall } from "@/lib/call-rules";
 import { classLabel } from "@/lib/academics";
-import { liveCall } from "@/lib/class-call";
+import { liveCall, newRoom } from "@/lib/class-call";
 import { chatPlace, roomHref, roomMembers } from "@/lib/class-chat";
 import { prisma } from "@/lib/db";
 import { notify } from "@/lib/notify";
-import { getCurrentUser } from "@/lib/session";
+import { directConversation, sendChat, writableAmong } from "@/lib/messages";
+import { isBlockedBetween } from "@/lib/people";
+import { getCurrentUser, requireUser, type CurrentUser } from "@/lib/session";
 
 type Result = { call: LiveCall | null } | { error: string };
 
@@ -26,8 +29,8 @@ export async function startCallAction(classId: string, kind: CallKind): Promise<
   const started = await prisma.$transaction(async (tx) => {
     // Two people pressing at the same moment must end up in one call.
     await tx.$queryRaw`SELECT id FROM course_class WHERE id = ${classId} FOR UPDATE`;
-    if (await liveCall(classId, tx)) return false;
-    await tx.classCall.create({ data: { classId, kind, startedById: user.id, room: `TIME-Class-${randomBytes(16).toString("hex")}` } });
+    if (await liveCall({ classId }, tx)) return false;
+    await tx.classCall.create({ data: { classId, kind, startedById: user.id, room: newRoom() } });
     await tx.classChatMessage.create({ data: { classId, authorId: user.id, body: `Started a ${CALL_LABEL[kind].toLowerCase()}. Tap Join at the top of this chat.` } });
     return true;
   });
@@ -36,7 +39,7 @@ export async function startCallAction(classId: string, kind: CallKind): Promise<
     await audit({ actor: user, action: "class_call.started", summary: `${user.name} started a ${CALL_LABEL[kind].toLowerCase()} in ${classLabel(cls)}`, entityType: "class", entityId: classId });
     await notify((await roomMembers(classId)).filter((id) => id !== user.id), { title: `${CALL_LABEL[kind]} now: ${cls.course.title}`, body: `${user.name} started a call for your class. Open the class chat and tap Join.`, href: roomHref(classId) });
   }
-  return { call: await liveCall(classId) };
+  return { call: await liveCall({ classId }) };
 }
 
 export async function endCallAction(classId: string, callId: string): Promise<Result> {
@@ -44,5 +47,51 @@ export async function endCallAction(classId: string, callId: string): Promise<Re
   if (!user) return { error: "Only the class staff can end a call." };
   const { count } = await prisma.classCall.updateMany({ where: { id: String(callId), classId, endedAt: null }, data: { endedAt: new Date() } });
   if (count) await audit({ actor: user, action: "class_call.ended", summary: `${user.name} ended a class call`, entityType: "class", entityId: classId });
-  return { call: await liveCall(classId) };
+  return { call: await liveCall({ classId }) };
+}
+
+// ---- Private and group conversations: anyone in one may call the others ----
+
+async function callChat(user: CurrentUser, conversationId: string, kind: unknown): Promise<Result> {
+  if (!isCallKind(kind)) return { error: "Choose a voice call or a video call." };
+  const mine = await prisma.conversation.findFirst({ where: { id: conversationId, members: { some: { userId: user.id } } }, select: { title: true, members: { select: { userId: true } } } });
+  if (!mine) return { error: "That conversation is not yours." };
+  const going = await liveCall({ conversationId });
+  if (going) return { call: going };
+  // The same rules as writing: not to someone who blocked you, and not too many in an hour.
+  const sent = await sendChat(user, { conversationId }, `Started a ${CALL_LABEL[kind].toLowerCase()}. Tap Join at the top of this chat.`);
+  if (!sent.ok) return { error: sent.error };
+  const started = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM conversation WHERE id = ${conversationId} FOR UPDATE`;
+    if (await liveCall({ conversationId }, tx)) return false;
+    await tx.classCall.create({ data: { conversationId, kind, startedById: user.id, room: newRoom() } });
+    return true;
+  });
+  // Private calls are not written in the activity log, as private messages are not.
+  if (started) await notify(mine.members.map((m) => m.userId).filter((id) => id !== user.id), { title: `${CALL_LABEL[kind]} from ${user.name}`, body: `${mine.title ? `For the group "${mine.title}". ` : ""}Open the chat and tap Join.`, href: `/messages/${conversationId}` });
+  return { call: await liveCall({ conversationId }) };
+}
+
+export async function startChatCallAction(conversationId: string, kind: CallKind): Promise<Result> {
+  const user = await getCurrentUser();
+  return user && typeof conversationId === "string" ? callChat(user, conversationId, kind) : { error: "Sign in first." };
+}
+
+export async function endChatCallAction(conversationId: string, callId: string): Promise<Result> {
+  const user = await getCurrentUser();
+  if (!user || typeof conversationId !== "string" || !(await prisma.conversationMember.count({ where: { conversationId, userId: user.id } }))) return { error: "That conversation is not yours." };
+  await prisma.classCall.updateMany({ where: { id: String(callId), conversationId, endedAt: null }, data: { endedAt: new Date() } });
+  return { call: await liveCall({ conversationId }) };
+}
+
+// The call buttons on a person's profile: opens the chat with them, with the call ready to join.
+export async function callPersonAction(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("userId") ?? "");
+  const profile = `/people/${encodeURIComponent(id)}`;
+  if (!(await writableAmong(user, [id])).has(id) || (await isBlockedBetween(user.id, id))) back(profile, "error", "You cannot call this person.");
+  const conversationId = await directConversation(user.id, id);
+  const result = await callChat(user, conversationId, form.get("kind"));
+  if ("error" in result) back(profile, "error", result.error);
+  redirect(`/messages/${conversationId}`);
 }

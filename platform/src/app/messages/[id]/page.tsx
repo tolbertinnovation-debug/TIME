@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { endChatCallAction, startChatCallAction } from "@/app/call-actions";
 import { Avatar } from "@/components/avatar";
 import { Chat, type ChatMessage } from "@/components/chat";
 import { ChatHead } from "@/components/chat-head";
+import { CallBanner, CallButton } from "@/components/room-call";
 import { Online } from "@/components/online";
 import { Icon } from "@/components/icons";
 import { Notices } from "@/components/notice";
 import { clock, dayLabel } from "@/lib/chat-format";
 import { canStillEdit } from "@/lib/chat-text";
 import type { MediaKind } from "@/lib/chat-media";
+import { liveCall } from "@/lib/class-call";
 import { prisma } from "@/lib/db";
 import { conversationName, MESSAGE_MAX } from "@/lib/message-rules";
 import { writableAmong } from "@/lib/messages";
@@ -27,6 +30,8 @@ export default async function Conversation({ params, searchParams }: { params: P
   const member = await prisma.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: id, userId: user.id } } });
   if (!member) notFound();
   if (member.unread) await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId: id, userId: user.id } }, data: { unread: 0 } });
+  // Having opened the chat, its "calling you" notification is read too.
+  await prisma.notification.updateMany({ where: { userId: user.id, href: `/messages/${id}`, readAt: null }, data: { readAt: new Date() } });
   const c = await prisma.conversation.findUniqueOrThrow({
     where: { id },
     include: {
@@ -40,6 +45,7 @@ export default async function Conversation({ params, searchParams }: { params: P
   const blocked = other && c.directKey ? await isBlockedBetween(user.id, other.id) : false;
   // Shown only to someone who may still write to them.
   const here = other && !blocked && (await writableAmong(user, [other.id])).has(other.id) ? (await presenceFor([other.id])).get(other.id) ?? AWAY : AWAY;
+  const call = blocked ? null : await liveCall({ conversationId: id });
   const messages: ChatMessage[] = [...c.messages].reverse().map((m) => ({
     id: m.id, mine: m.authorId === user.id, authorId: m.authorId, author: m.author?.name ?? "A removed account",
     photo: m.author ? photoUrl(m.author.id, m.author.photoAt) : null, body: m.body, edited: Boolean(m.editedAt), canEdit: m.authorId === user.id && !m.fileId && !blocked && canStillEdit(m.createdAt), file: m.file ? { id: m.file.id, kind: m.file.kind as MediaKind, seconds: m.file.seconds, wave: m.file.wave } : null, day: dayLabel(m.createdAt), time: clock(m.createdAt),
@@ -54,6 +60,7 @@ export default async function Conversation({ params, searchParams }: { params: P
         detail={c.title ? `${c.members.length} people` : others.map((o) => ROLE_LABEL[o.role as Role]).join(", ")}
         status={here}
       >
+        {!blocked && others.length > 0 && <CallButton initial={call} start={startChatCallAction.bind(null, id)} title={other ? `Call ${other.name}` : "Call this group"} who={other ? "They get a notification, and can join from this chat." : "Everyone in this group gets a notification and can join."} />}
         {c.title && (
           <details className="members">
             <summary>Who is here</summary>
@@ -61,6 +68,7 @@ export default async function Conversation({ params, searchParams }: { params: P
           </details>
         )}
       </ChatHead>
+      <CallBanner initial={call} mayEnd end={endChatCallAction.bind(null, id)} />
       <Notices params={await searchParams} />
       <Chat key={id} userId={user.id} conversationId={id} group={!other} blocked={blocked} messages={messages} max={MESSAGE_MAX} />
     </div>

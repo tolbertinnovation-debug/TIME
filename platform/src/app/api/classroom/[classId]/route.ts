@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ clas
   const [messages, cls, call] = await Promise.all([
     chatItems(classId, user.id, since),
     prisma.courseClass.findUnique({ where: { id: classId }, select: { chatLocked: true } }),
-    liveCall(classId),
+    liveCall({ classId }),
   ]);
   // Someone with the room open has seen what arrived.
   if (messages.length || !since) await markChatRead(classId, user.id);

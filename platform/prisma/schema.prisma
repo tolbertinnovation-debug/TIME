@@ -83,7 +83,7 @@ model User {
   classCalls       ClassCall[]
   photo            UserPhoto?
   chatFiles        ChatFile[]
-  lessonFiles LessonFile[]
+  lessonFiles      LessonFile[]
   blocking         UserBlock[]           @relation("blocker")
   blockedBy        UserBlock[]           @relation("blocked")
   reportsMade      PersonReport[]        @relation("reporter")
@@ -942,6 +942,7 @@ model Conversation {
   lastAt    DateTime              @default(now())
   members   ConversationMember[]
   messages  ConversationMessage[]
+  calls     ClassCall[]
 
   @@map("conversation")
 }
@@ -968,13 +969,13 @@ model ConversationMessage {
   body           String
   createdAt      DateTime     @default(now())
   // When the author last corrected it.
-  editedAt DateTime?
-  fileId String?
-  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  editedAt       DateTime?
+  fileId         String?
+  file           ChatFile?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, createdAt])
-  @@map("conversation_message")
   @@index([fileId])
+  @@map("conversation_message")
 }
 
 // ---- Class chat: one chat room per class, for its students and staff ----
@@ -984,19 +985,22 @@ enum CallKind {
   VIDEO
 }
 
-// A voice or video call in a class chat. The room is on Jitsi Meet and has a new private name each time.
+// A voice or video call, in a class chat (classId) or a private or group conversation (conversationId). The room is on Jitsi Meet and has a new private name each time.
 model ClassCall {
-  id          String      @id @default(cuid())
-  classId     String
-  class       CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  kind        CallKind
-  room        String
-  startedById String?
-  startedBy   User?       @relation(fields: [startedById], references: [id], onDelete: SetNull)
-  startedAt   DateTime    @default(now())
-  endedAt     DateTime?
+  id             String        @id @default(cuid())
+  classId        String?
+  class          CourseClass?  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  kind           CallKind
+  room           String
+  startedById    String?
+  startedBy      User?         @relation(fields: [startedById], references: [id], onDelete: SetNull)
+  startedAt      DateTime      @default(now())
+  endedAt        DateTime?
 
   @@index([classId, startedAt])
+  @@index([conversationId, startedAt])
   @@map("class_call")
 }
 
@@ -1019,14 +1023,14 @@ model ClassChatMessage {
   // Changes when a message is pinned or removed, so open rooms pick up the change.
   updatedAt DateTime           @updatedAt
   // When the author last corrected it.
-  editedAt DateTime?
-  fileId String?
-  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  editedAt  DateTime?
+  fileId    String?
+  file      ChatFile?          @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([classId, createdAt])
   @@index([classId, updatedAt])
-  @@map("class_chat_message")
   @@index([fileId])
+  @@map("class_chat_message")
 }
 
 model ClassChatRead {
@@ -1100,15 +1104,15 @@ model CommunityMessage {
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   // When the author last corrected it.
-  editedAt DateTime?
-  fileId String?
-  file   ChatFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  editedAt     DateTime?
+  fileId       String?
+  file         ChatFile?          @relation(fields: [fileId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([updatedAt])
   @@index([authorId, createdAt])
-  @@map("community_message")
   @@index([fileId])
+  @@map("community_message")
 }
 
 model CommunityRead {

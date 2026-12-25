@@ -37,7 +37,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
     },
   });
   if (!cls) notFound();
-  const [messages, call] = await Promise.all([chatItems(classId, user.id), liveCall(classId), markChatRead(classId, user.id)]);
+  const [messages, call] = await Promise.all([chatItems(classId, user.id), liveCall({ classId }), markChatRead(classId, user.id)]);
   const people = cls.staff.length + cls.enrolments.length;
   const everyone = [...cls.staff.map((s) => s.userId), ...cls.enrolments.map((e) => e.userId)];
   // Green dots only for those this person may write to.
@@ -53,7 +53,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
         title={`${cls.course.title} class chat`}
         detail={`${people} ${people === 1 ? "person" : "people"}${active ? ` · ${active} active now` : ""}`}
       >
-        {place.staff && <CallButton initial={call} start={startCallAction.bind(null, classId)} />}
+        {place.staff && <CallButton initial={call} start={startCallAction.bind(null, classId)} title="Call the class" who="Everyone in this class is told and can join." />}
         <RoomInfo>
           {place.moderate && <RoomLock initial={cls.chatLocked} lock={lockChatAction.bind(null, classId)} />}
           <p className="small muted">{classLabel(cls)}</p>
@@ -73,7 +73,7 @@ export default async function Classroom({ params }: { params: Promise<{ classId:
           <p className="small muted">TIME&apos;s administrators can also open this chat, to help and to keep it safe.</p>
         </RoomInfo>
       </ChatHead>
-      <CallBanner initial={call} staff={Boolean(place.staff)} end={endCallAction.bind(null, classId)} />
+      <CallBanner initial={call} mayEnd={Boolean(place.staff)} end={endCallAction.bind(null, classId)} />
       <ChatRoom
         feed={`/api/classroom/${classId}`} me={user.id} staff={Boolean(place.staff)} moderate={place.moderate}
         initial={messages} initialLocked={cls.chatLocked} serverNow={new Date().toISOString()}

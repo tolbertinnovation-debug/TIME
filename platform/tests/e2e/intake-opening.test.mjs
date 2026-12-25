@@ -72,7 +72,7 @@ test("a visitor creates an account from a course and lands on its application", 
 
 test("a closed course offers 'Tell me when it opens'; reopening it notifies the student", async () => {
   const reg = await as(ctx, PEOPLE.registrar, DESK);
-  await reg.goto(`${URL_BASE}/admin/classes`);
+  await reg.goto(`${URL_BASE}/admin/classes?q=quickbooks`);
   for (const track of ["Weekday afternoons", "Saturdays"]) {
     await submit(reg, `button[aria-label="Close QuickBooks, ${track}"]`);
     await reg.locator(`button[aria-label="Reopen QuickBooks, ${track}"]`).waitFor();
@@ -95,7 +95,9 @@ test("a closed course offers 'Tell me when it opens'; reopening it notifies the 
 
   await reg.goto(`${URL_BASE}/admin/classes`);
   assert.match(await reg.locator('section:has-text("Students waiting for a course")').innerText(), /QuickBooks\s+1/);
+  await reg.goto(`${URL_BASE}/admin/classes?q=quickbooks`);
   await submit(reg, 'button[aria-label="Reopen QuickBooks, Saturdays"]');
+  assert.match(reg.url(), /q=quickbooks/, "the list stays on the search");
   await reg.goto(`${URL_BASE}/admin/classes`);
   assert.equal(await reg.locator('section:has-text("Students waiting for a course")').count(), 0, "the wait is over once told");
   await reg.context().close();
@@ -118,14 +120,21 @@ test("the registrar closes most of an intake at once, keeping the classes that w
   await reg.waitForURL(/intake=/);
   await reg.waitForLoadState("networkidle");
   assert.equal(await reg.locator('tbody tr:has-text("October 2027")').count(), 0, "only March 2027 is listed");
-  await reg.check('input[aria-label="Tick every class in the list"]');
+  assert.equal(await reg.locator("tbody tr").count(), 15, "a page at a time");
+  await reg.click('a:has-text("Next")');
+  await reg.waitForURL(/page=2/);
+  assert.match(await reg.locator(".pager").innerText(), /Page 2 of 6/);
+  await reg.click('a:has-text("Show all on one page")');
+  await reg.waitForURL(/all=1/);
+  await reg.waitForLoadState("networkidle");
+  await reg.check('input[aria-label="Tick every class shown"]');
   await reg.getByText("82 classes ticked").waitFor();
   for (const track of ["Weekday afternoons", "Saturdays"]) await reg.uncheck(`input[aria-label="Tick School Finance, March 2027, ${track}"]`);
   await reg.getByText("80 classes ticked").waitFor();
   await submit(reg, 'button:has-text("Close ticked classes")');
   // QuickBooks on weekdays was already closed, so 79 classes change.
   assert.match(await reg.locator(".notice.ok").innerText(), /79 classes of the March 2027 intake no longer take applications/);
-  assert.match(reg.url(), /intake=/, "the list stays on March 2027");
+  assert.match(reg.url(), /intake=.*all=1/, "the list stays on March 2027");
   assert.match(await reg.locator('tr:has-text("School Finance"):has-text("Saturdays")').innerText(), /Open/);
   assert.match(await reg.locator('tr:has-text("QuickBooks"):has-text("Saturdays")').innerText(), /Closed/);
   assert.equal(Number((await testDb(`SELECT count(*) AS n FROM course_class WHERE status = 'OPEN'`))[0].n), 2);

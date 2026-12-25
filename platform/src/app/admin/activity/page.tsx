@@ -47,7 +47,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         </form>
         <p className="muted small">{total} {total === 1 ? "entry" : "entries"}</p>
       </div>
-      <div tabIndex={0} className="table-wrap"><table>
+      <div tabIndex={0} className="table-wrap"><table className="log">
         <thead><tr><th>When</th><th>Who</th><th>What happened</th><th>Kind</th></tr></thead>
         <tbody>
           {rows.map((a) => (

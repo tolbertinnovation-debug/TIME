@@ -1130,3 +1130,56 @@ html.app .chat-screen > .room-replying { margin-inline: 8px; }
 .pick-list input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; accent-color: var(--olive-deep); }
 .pick-list label > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
 .join-url { width: 100%; min-height: 44px; padding: 9px 12px; border: 1.5px solid var(--line-2); border-radius: var(--radius-sm); background: var(--olive-tint); color: var(--ink); font: inherit; font-size: .9rem; }
+
+/* Messages and notifications beside your photo, in a phone's browser. The app has them in its bar below. */
+.quick { display: none; position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--olive-deep); place-items: center; }
+.quick:hover { background: var(--olive-soft); }
+.quick .count { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .7rem; box-shadow: 0 0 0 2px #fff; }
+.tick-all-text { display: none; }
+@media (max-width: 640px) {
+  html:not(.app) .quick { display: grid; }
+  html:not(.app) .account { gap: 4px; }
+  html:not(.app) .who-text { display: none; }
+  .navbar .nav a[href="/messages"], .navbar .nav a[href="/notifications"] { display: none; }
+}
+
+/* On a phone, a table of three or more columns becomes a card for each row: nothing is hidden at the side */
+@media screen and (max-width: 640px) {
+  .table-wrap:has(thead th:nth-child(3)) { overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .table-wrap > table:has(thead th:nth-child(3)) {
+    &, & > tbody { display: block; }
+    & > thead { display: none; }
+    & > thead:has(input) { display: block; margin-bottom: 10px; }
+    & > thead:has(input) > tr { display: block; }
+    & > thead:has(input) th { display: none; }
+    & > thead th:has(input) { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border: 0; background: none; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+    & .tick-all-text { display: inline; }
+    & > tbody > tr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 14px; margin-bottom: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+    & > tbody > tr > :is(td, th) { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+    & > tbody > tr > [data-label]:not([data-label=""])::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: .75rem; font-weight: 600; color: var(--muted); }
+    & > tbody > tr > :is([data-wide], [colspan], :first-child) { grid-column: 1 / -1; }
+    /* The first value names the row, so it is the card's heading */
+    & > tbody > tr > :first-child { font-weight: 700; font-size: 1rem; }
+    & > tbody > tr > [colspan]:first-child { font-weight: 400; }
+    & > tbody > tr > [data-label]:first-child::before { content: none; }
+    & > tbody > tr > :empty { display: none; }
+    /* The activity log: what happened, with when and who in one small line above it */
+    &.log > tbody > tr { display: block; padding: 10px 14px; margin-bottom: 6px; font-size: .9rem; line-height: 1.4; }
+    &.log > tbody > tr > [data-label]::before { content: none; }
+    &.log > tbody > tr > :nth-child(-n + 2):not([colspan]) { display: inline; font-size: .78rem; font-weight: 400; color: var(--muted); }
+    &.log > tbody > tr > :nth-child(2)::before { content: " · "; display: inline; }
+    &.log > tbody > tr > :nth-child(4) { display: none; }
+    /* A row that can be ticked: the box sits in the corner, and the next value is the heading */
+    & > tbody > tr > td:first-child:has(> input[type="checkbox"]) { position: absolute; top: 12px; right: 14px; }
+    & > tbody > tr > td:first-child:has(> input[type="checkbox"]) + td { grid-column: 1 / -1; padding-right: 40px; }
+    & > tbody > tr > td:first-child:has(> input[type="checkbox"]) + td::before { content: none; }
+    & input[type="checkbox"] { width: 22px; height: 22px; }
+  }
+}
+
+/* Room for a thumb: things that open, and the links at the foot of the page */
+@media (max-width: 640px), (pointer: coarse) {
+  main details:not(.room-info, .room-people) > summary { padding-block: 10px; }
+  .footer-links { gap: 0 20px; }
+  .footer-links a { padding-block: 10px; }
+}

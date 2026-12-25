@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import { NavLink } from "@/components/nav-link";
 import { can, seesApprovals, supportCategoriesFor } from "@/lib/permissions";
 import { requireCapability } from "@/lib/session";
@@ -6,7 +7,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireCapability("admin.area");
   return (
     <div className="stack lg">
-      <nav className="subnav" aria-label="Administration">
+      <SubNav label="Administration">
         <NavLink href="/admin" exact>Overview</NavLink>
         {seesApprovals(user.role) && <NavLink href="/admin/approvals">Approvals</NavLink>}
         {can(user.role, "content.review") && <NavLink href="/admin/content">New lessons</NavLink>}
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {can(user.role, "users.view") && <NavLink href="/admin/users">Accounts</NavLink>}
         {can(user.role, "activity.view") && <NavLink href="/admin/activity">Activity</NavLink>}
         {can(user.role, "system.view") && <NavLink href="/admin/system">System health</NavLink>}
-      </nav>
+      </SubNav>
       {children}
     </div>
   );

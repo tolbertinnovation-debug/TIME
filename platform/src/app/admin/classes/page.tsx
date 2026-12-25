@@ -10,6 +10,7 @@ import { requireCapability } from "@/lib/session";
 import { Intro } from "@/components/intro";
 
 export const metadata = { title: "Classes" };
+const PAGE = 15;
 
 export default async function Classes({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireCapability("enrolments.view");
@@ -20,10 +21,19 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
   const shown = typeof params.intake === "string" ? allIntakes.find((i) => i.id === params.intake) : undefined;
   // Find a class by its course name: there can be dozens of classes in an intake.
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const where = { ...(shown ? { intakeId: shown.id } : {}), ...(q ? { course: { title: { contains: q, mode: "insensitive" as const } } } : {}) };
+  // A page at a time, unless the whole list is asked for (to close most of an intake at once).
+  const whole = params.all === "1";
+  const total = await prisma.courseClass.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
+  const here: Record<string, string> = whole ? { all: "1" } : page > 1 ? { page: String(page) } : {};
+  const link = (more: Record<string, string>) => `/admin/classes?${new URLSearchParams({ ...(shown ? { intake: shown.id } : {}), ...(q ? { q } : {}), ...more })}`;
   const [classes, intakes, programs, centres, waiting] = await Promise.all([
     prisma.courseClass.findMany({
-      where: { ...(shown ? { intakeId: shown.id } : {}), ...(q ? { course: { title: { contains: q, mode: "insensitive" as const } } } : {}) },
-      orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }],
+      where,
+      orderBy: [{ intake: { startDate: "asc" } }, { course: { sort: "asc" } }, { track: "asc" }, { id: "asc" }],
+      ...(whole ? {} : { skip: (page - 1) * PAGE, take: PAGE }),
       include: { course: true, intake: true, studyCentre: true, staff: { include: { user: true } }, _count: { select: { enrolments: { where: { status: "ACTIVE" } } } } },
     }),
     manage ? prisma.intake.findMany({ where: { status: { not: "CLOSED" } }, orderBy: { startDate: "asc" } }) : [],
@@ -40,7 +50,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
     <div className="stack lg">
       <div className="stack">
         <h1>Classes</h1>
-        <Intro more={<>A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. To close most of an intake, show only that intake, tick the box at the top of the list, then untick the classes that will run.</>}>Close classes that will not run: tick them and choose <strong>Close ticked classes</strong>.</Intro>
+        <Intro more={<>A class is one running of a course: an intake, a schedule, and online or blended study. When an intake opens, every course gets a weekday and a Saturday class. To close most of an intake, show only that intake, choose <strong>Show all on one page</strong>, tick the box at the top of the list, then untick the classes that will run.</>}>Close classes that will not run: tick them and choose <strong>Close ticked classes</strong>.</Intro>
         <Notices params={params} />
       </div>
       {allIntakes.length > 0 && (
@@ -56,16 +66,17 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           {(q || shown) && <Link href="/admin/classes" className="small">Show all</Link>}
         </form>
       )}
+      {total > PAGE && <p className="muted small">{total} classes. {whole ? <Link href={link({})}>Show {PAGE} at a time</Link> : <Link href={link({ all: "1" })}>Show all on one page</Link>}</p>}
       {manage && classes.length > 0 && (
         <form id="bulk-classes" className="row" action={setClassesStatusAction}>
-          {shown && <input type="hidden" name="intake" value={shown.id} />}
+          <input type="hidden" name="list" value={link(here).split("?")[1]} />
           <TickedCount form="bulk-classes" />
           <button className="btn sm" type="submit" name="status" value="CLOSED">Close ticked classes</button>
           <button className="btn ghost sm" type="submit" name="status" value="OPEN">Reopen ticked classes</button>
         </form>
       )}
       <div tabIndex={0} className="table-wrap"><table>
-        <thead><tr>{manage && <th><TickAll form="bulk-classes" label="Tick every class in the list" /></th>}<th>Course</th><th>Intake</th><th>Schedule</th><th>Study</th><th>Lecturer</th><th>Enrolled</th><th>Applications</th>{manage && <th></th>}</tr></thead>
+        <thead><tr>{manage && <th><TickAll form="bulk-classes" label="Tick every class shown" /><span className="tick-all-text" aria-hidden="true">Tick every class shown</span></th>}<th>Course</th><th>Intake</th><th>Schedule</th><th>Study</th><th>Lecturer</th><th>Enrolled</th><th>Applications</th>{manage && <th></th>}</tr></thead>
         <tbody>
           {classes.map((c) => (
             <tr key={c.id}>
@@ -81,7 +92,7 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
                 <td>
                   {c.status !== "ENDED" && (
                     <form action={setClassStatusAction}>
-                      <input type="hidden" name="id" value={c.id} /><input type="hidden" name="from" value="list" />
+                      <input type="hidden" name="id" value={c.id} /><input type="hidden" name="from" value="list" /><input type="hidden" name="list" value={link(here).split("?")[1]} />
                       <input type="hidden" name="status" value={c.status === "OPEN" ? "CLOSED" : "OPEN"} />
                       <button className="btn ghost sm" type="submit" aria-label={`${c.status === "OPEN" ? "Close" : "Reopen"} ${c.course.title}, ${TRACK_LABEL[c.track]}`}>{c.status === "OPEN" ? "Close" : "Reopen"}</button>
                     </form>
@@ -93,6 +104,13 @@ export default async function Classes({ searchParams }: { searchParams: Promise<
           {classes.length === 0 && <tr><td colSpan={manage ? 9 : 7}>{q ? `No class matches "${q}".` : "No classes yet. They are added when an intake opens."}</td></tr>}
         </tbody>
       </table></div>
+      {!whole && pages > 1 && (
+        <nav className="pager" aria-label="Pages of classes">
+          {page > 1 ? <Link className="btn ghost sm" href={link({ page: String(page - 1) })}>Back</Link> : <span />}
+          <span className="muted small">Page {page} of {pages}</span>
+          {page < pages ? <Link className="btn ghost sm" href={link({ page: String(page + 1) })}>Next</Link> : <span />}
+        </nav>
+      )}
       {waitingRows.length > 0 && (
         <section className="stack" aria-labelledby="waiting-h">
           <h2 id="waiting-h">Students waiting for a course</h2>

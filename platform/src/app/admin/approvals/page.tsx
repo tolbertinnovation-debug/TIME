@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import Link from "next/link";
 import { contactOf } from "@/lib/phone";
 import { approveSelectedAction, decideApprovalAction } from "@/app/actions";
@@ -61,10 +62,10 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
         <h1>Approvals</h1>
         <Intro more="Each decision is recorded in the activity log with the name of the person who made it.">Requests waiting for your decision.</Intro>
         <Notices params={params} />
-        <nav className="subnav" aria-label="Show">
+        <SubNav label="Show">
           <Link href="/admin/approvals" aria-current={decided ? undefined : "page"}>Waiting</Link>
           <Link href="/admin/approvals?show=decided" aria-current={decided ? "page" : undefined}>Decided</Link>
-        </nav>
+        </SubNav>
       </div>
       {bulk.length >= 2 && (
         <form id="bulk-approve" className="card stack" action={approveSelectedAction} style={{ background: "var(--olive-soft)" }}>

@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/sub-nav";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
@@ -57,9 +58,9 @@ export default async function People({ searchParams }: { searchParams: Promise<R
         {scope !== "all" && <input type="hidden" name="scope" value={scope} />}
         <div><button className="btn" type="submit"><Icon name="search" size={18} />Search</button></div>
       </form>
-      <nav className="subnav" aria-label="Show">
+      <SubNav label="Show">
         {SCOPES.map((s) => <Link key={s} href={link({ scope: s })} aria-current={s === scope ? "page" : undefined} className={s === scope ? "active" : undefined}>{SCOPE_LABEL[s]}</Link>)}
-      </nav>
+      </SubNav>
       {people.length === 0 ? (
         <div className="card empty stack">
           <Icon name="users" size={36} />

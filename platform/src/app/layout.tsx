@@ -11,6 +11,8 @@ import { AppTabs, type MenuItem } from "@/components/app-tabs";
 import { OfflineSupport } from "@/components/offline";
 import { FaultReporter } from "@/components/fault-reporter";
 import { TableCards } from "@/components/table-cards";
+import { AppBridge } from "@/components/app-bridge";
+import { pushAppConfig } from "@/lib/push";
 import { Ringer } from "@/components/ringer";
 import { livekitKeys } from "@/lib/livekit";
 import { NavProgress } from "@/components/nav-progress";
@@ -96,6 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TableCards />
         {user && <FaultReporter />}
         {user && livekitKeys() && <Ringer />}
+        {user && <AppBridge push={livekitKeys() ? pushAppConfig() : null} />}
         <header className="site-header">
           <div className="wrap topbar">
             <Link className="brand" href={user ? "/dashboard" : "/sign-in"}>

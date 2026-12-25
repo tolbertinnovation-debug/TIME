@@ -64,27 +64,35 @@ public class AppTest {
   }
 
   @Test
-  public void givesTheMicrophoneToThePlatformOnlyAndAsksFirst() {
+  public void givesTheMicrophoneAndCameraToThePlatformOnlyAndAsksFirst() {
     WebActivity a = Robolectric.buildActivity(WebActivity.class, new Intent(Intent.ACTION_MAIN)).setup().get();
     String audio = PermissionRequest.RESOURCE_AUDIO_CAPTURE;
 
     Asked stranger = new Asked("https://example.com/", audio);
-    a.allowMicrophone(stranger);
+    a.allowCapture(stranger);
     assertTrue(stranger.denied);
-    Asked camera = new Asked("https://learn.timeliberia.org/", PermissionRequest.RESOURCE_VIDEO_CAPTURE);
-    a.allowMicrophone(camera);
-    assertTrue(camera.denied);
+    Asked other = new Asked("https://learn.timeliberia.org/", PermissionRequest.RESOURCE_MIDI_SYSEX);
+    a.allowCapture(other);
+    assertTrue(other.denied);
 
     Asked first = new Asked("https://learn.timeliberia.org/", audio);
-    a.allowMicrophone(first);
+    a.allowCapture(first);
     assertFalse(first.denied || first.granted);
     a.onRequestPermissionsResult(2, new String[] {Manifest.permission.RECORD_AUDIO}, new int[] {PackageManager.PERMISSION_GRANTED});
     assertTrue(first.granted);
 
     Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
     Asked later = new Asked("https://learn.timeliberia.org/", audio);
-    a.allowMicrophone(later);
+    a.allowCapture(later);
     assertTrue(later.granted);
+
+    // The camera is asked for on its own, and a refusal is passed on.
+    Asked camera = new Asked("https://learn.timeliberia.org/", PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+    a = Robolectric.buildActivity(WebActivity.class, new Intent(Intent.ACTION_MAIN)).setup().get();
+    a.allowCapture(camera);
+    assertFalse(camera.denied || camera.granted);
+    a.onRequestPermissionsResult(2, new String[] {Manifest.permission.CAMERA}, new int[] {PackageManager.PERMISSION_DENIED});
+    assertTrue(camera.denied);
   }
 
   private static final class Asked extends PermissionRequest {

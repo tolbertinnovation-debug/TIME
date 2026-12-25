@@ -17,6 +17,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role, photo: photoUrl(user.id, user.photoAt) };
 });
 
+// Which sign-in this is, for what belongs to one phone and not to the person.
+export async function currentSessionId(): Promise<string | null> {
+  return (await auth.api.getSession({ headers: await headers() }))?.session.id ?? null;
+}
+
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");

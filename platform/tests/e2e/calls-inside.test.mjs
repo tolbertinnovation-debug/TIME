@@ -2,9 +2,11 @@
 // cameras. It needs LIVEKIT_SERVER (the program's path), and a build made with CALL_TEST_SERVER.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { generateKeyPairSync, verify } from "node:crypto";
+import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
-import { ADMIN, as, DESK, PEOPLE, setUpClass, testDb, URL_BASE, useApp } from "./helpers.mjs";
+import { ADMIN, as, DESK, PEOPLE, setUpClass, submit, testDb, URL_BASE, useApp } from "./helpers.mjs";
 
 const server = process.env.LIVEKIT_SERVER;
 const skip = server ? false : "LIVEKIT_SERVER is not set";
@@ -17,7 +19,34 @@ if (server) before(() => {
 });
 // When something fails, what LiveKit said is part of the answer.
 if (server) after(() => { livekit?.kill(); if (process.env.CI) console.log(log.split("\n").filter((l) => !l.includes("DEBUG") || /ice|candidate/i.test(l)).map((l) => l.slice(0, 400)).join("\n")); });
-const ctx = server ? useApp({ LIVEKIT_URL: "ws://localhost:7880", LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" }, { browserArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }) : {};
+
+// A stand-in for Google's notification service: it checks the platform's sign-in and keeps what it is sent.
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const GOOGLE = "http://localhost:3122", pushes = [];
+const google = createServer((req, res) => {
+  let body = "";
+  req.on("data", (d) => { body += d; }).on("end", () => {
+    const answer = (code, json) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(json)); };
+    if (req.url === "/token") {
+      const [head, claim, signature] = new URLSearchParams(body).get("assertion").split(".");
+      const good = verify("RSA-SHA256", Buffer.from(`${head}.${claim}`), publicKey, Buffer.from(signature, "base64url"));
+      return good ? answer(200, { access_token: "google-pass", expires_in: 3600 }) : answer(400, {});
+    }
+    if (req.url !== "/v1/projects/time-test/messages:send" || req.headers.authorization !== "Bearer google-pass") return answer(403, {});
+    const { message } = JSON.parse(body);
+    pushes.push(message);
+    answer(message.token.startsWith("removed") ? 404 : 200, {});
+  });
+});
+if (server) before(() => new Promise((ready) => { google.listen(3122, ready); }));
+if (server) after(() => { google.close(); });
+const FIREBASE = {
+  FIREBASE_TEST_SERVER: GOOGLE,
+  FIREBASE_APP_CONFIG: JSON.stringify({ project_info: { project_id: "time-test", project_number: "12" }, client: [{ client_info: { mobilesdk_app_id: "1:12:android:ab", android_client_info: { package_name: "org.timeliberia.learn" } }, api_key: [{ current_key: "public-key" }] }] }, null, 2),
+  FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ project_id: "time-test", client_email: "ring@time-test", private_key: privateKey.export({ type: "pkcs8", format: "pem" }), token_uri: `${GOOGLE}/token` }, null, 2),
+};
+const pushed = async (type, token) => { for (let i = 0; i < 50; i++) { const p = pushes.find((m) => m.data.type === type && m.token === token); if (p) return p; await new Promise((r) => { setTimeout(r, 200); }); } throw new Error(`No "${type}" was sent to ${token}: ${JSON.stringify(pushes)}`); };
+const ctx = server ? useApp({ ...FIREBASE, LIVEKIT_URL: "ws://localhost:7880", LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" }, { browserArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }) : {};
 const shot = async (page, name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 const idOf = async (p) => (await testDb('SELECT id FROM "user" WHERE email = $1', [p.email]))[0].id;
 const open = async () => (await testDb('SELECT count(*)::int AS n FROM class_call WHERE "endedAt" IS NULL'))[0].n;
@@ -111,5 +140,67 @@ test("a class call: students join quietly, others are kept out, and staff end it
   const admin = await as(ctx, ADMIN);
   await admin.goto(`${URL_BASE}/admin/system`);
   assert.match(await admin.locator("main").innerText(), /Calls: working inside TIME Learning/);
+  assert.match(await admin.locator("main").innerText(), /Ringing with the app closed: working/);
   for (const p of [leo, ama, ben, rita, admin]) await p.context().close();
+});
+
+test("a call rings a phone with the app closed, and only the person signed in on it", { skip }, async () => {
+  const ama = await as(ctx, PEOPLE.ama), ben = await as(ctx, PEOPLE.ben);
+  const token = "phone-of-ben-0123456789";
+  // The page talks to the Android app, which answers with the phone's address.
+  await ben.addInitScript((t) => {
+    window.said = [];
+    window.TIMEApp = { onmessage: null, postMessage(text) { const m = JSON.parse(text); window.said.push(m); if (m.type === "push") this.onmessage({ data: JSON.stringify({ type: "token", token: t }) }); } };
+  }, token);
+  await Promise.all([ben.waitForResponse((r) => r.url().endsWith("/api/push") && r.status() === 204), ben.goto(`${URL_BASE}/dashboard`)]);
+  assert.deepEqual((await ben.evaluate(() => window.said))[0], { type: "push", config: { projectId: "time-test", senderId: "12", appId: "1:12:android:ab", apiKey: "public-key" } });
+  // Google is given nothing but the call's id, and the server's key stays on the server.
+  assert.doesNotMatch(await ben.content(), /PRIVATE KEY|ring@time-test/);
+  await ben.goto("about:blank");
+
+  const call = async () => {
+    await ama.goto(`${URL_BASE}/people/${await idOf(PEOPLE.ben)}`);
+    await ama.click('button:has-text("Voice call")');
+    await ama.waitForURL(/\/call\//);
+    return ama.url().split("/").pop();
+  };
+  let id = await call();
+  assert.deepEqual(await pushed("call", token), { token, data: { type: "call", id }, android: { priority: "HIGH", ttl: "45s" } });
+
+  // What the app does then: asks who is calling, and declines.
+  const ring = await (await ben.request.get(`${URL_BASE}/api/calls/ringing`)).json();
+  assert.equal(ring.ring.id, id);
+  assert.equal(ring.ring.from, PEOPLE.ama.name);
+  const outsider = await as(ctx, PEOPLE.registrar);
+  await outsider.request.post(`${URL_BASE}/api/calls/${id}/decline`);
+  assert.equal(await open(), 1, "nobody else can decline it");
+  assert.equal((await ben.request.post(`${URL_BASE}/api/calls/${id}/decline`)).status(), 204);
+  await ama.locator('.call-over:has-text("could not take your call")').waitFor();
+  assert.equal((await pushed("ended", token)).data.id, id);
+
+  // Answering stops the person's other phones, and the app is told to keep the call going.
+  pushes.length = 0;
+  id = await call();
+  await pushed("call", token);
+  await ben.goto(`${URL_BASE}/call/${id}`);
+  await receiving(ben, "audio");
+  assert.equal((await pushed("answered", token)).data.id, id);
+  assert.ok((await ben.evaluate(() => window.said)).some((m) => m.type === "in-call" && m.on));
+  await ben.click('button[title="End call"]');
+  await ben.waitForURL(/\/messages\//);
+  // Sent as the call screen goes away, which can be just after the address has changed.
+  await ben.waitForFunction(() => window.said.some((m) => m.type === "in-call" && !m.on));
+
+  // Signed out: that phone no longer rings. A phone without the app any more is forgotten.
+  await submit(ben, ".signout");
+  assert.equal((await testDb("SELECT count(*)::int AS n FROM push_device"))[0].n, 0);
+  assert.equal((await ben.request.post(`${URL_BASE}/api/push`, { data: { token } })).status(), 401);
+  const again = await as(ctx, PEOPLE.ben);
+  assert.equal((await again.request.post(`${URL_BASE}/api/push`, { data: { token: "removed-phone-0123456789" } })).status(), 204);
+  await again.goto("about:blank");
+  await call();
+  await pushed("call", "removed-phone-0123456789");
+  for (let i = 0; i < 25 && (await testDb("SELECT count(*)::int AS n FROM push_device"))[0].n; i++) await new Promise((r) => { setTimeout(r, 200); });
+  assert.equal((await testDb("SELECT count(*)::int AS n FROM push_device"))[0].n, 0);
+  for (const p of [ama, ben, outsider, again]) await p.context().close();
 });
